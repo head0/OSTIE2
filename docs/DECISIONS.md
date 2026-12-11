@@ -562,3 +562,11 @@ Statuses: **accepted**, **proposed** (to be validated), **replaced**.
 4. **Above 2,000 m:** contours every 5 m are kept.
 **The orchestrator's reading, for Hugo to reverse with a word:** "the Länder along the border" are those that touch Belgium, Luxembourg and France (North Rhine-Westphalia, Rhineland-Palatinate, Saarland, Baden-Württemberg), next to the regions OSTIE already covers.
 **What it changes:** ADR 0007 is accepted with its sources. Block C9 starts with Belgium (Wallonia MNT 2021-2022, Flanders and Brussels DHMV II), after the French regions of C5. France stays first (D-82). No map is published without Hugo's go.
+
+### D-84 — Order of the French regions: Provence-Alpes-Côte d'Azur, Grand Est, the north, the Alps, then the rest · accepted · 11/12/2026
+**Context:** block C5b measured one whole French region (Grand Est, 5 h 35 of build) and proposed France as its 13 regions. Hugo lives in Luxembourg: what matters most to him is the Greater Region around it, then France.
+**Choice (Hugo):** "on va faire d'abord la région PACA, la région Grand Est, Champagne-Ardenne, enfin tout le nord de la France, les Alpes, et puis après on peut se taper l'Aquitaine et tout le reste."
+1. Luxembourg is the first region tried with each change of the build method (same method, same data as today).
+2. France, in this order: Provence-Alpes-Côte d'Azur; Grand Est (Champagne-Ardenne is part of it); the north of France; the Alps; then Nouvelle-Aquitaine and everything else.
+**The orchestrator's reading, for Hugo to reverse with a word:** "the north" is Hauts-de-France, then Normandie and Île-de-France; "the Alps" is Auvergne-Rhône-Alpes (Provence-Alpes-Côte d'Azur already holds the southern Alps).
+**What it changes:** the order in which the regions of C5 are built and published. It fits D-83 (Belgium, then the German Länder along the border). No map is published without Hugo's go.
