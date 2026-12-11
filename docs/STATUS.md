@@ -120,6 +120,7 @@ Plan: [`PLAN-phase1.md`](PLAN-phase1.md). Core and transport: 170 tests pass (ru
 
 ## Open questions for Hugo
 
+- **Block C9, elevation sources of the other countries ([ADR 0007](adr/0007-elevation-sources-other-countries.md), 11/12/2026):** every country of D-79 has an open bare-ground model fine enough for 5 m contours (swissALTI3D, AHN, Wallonia MNT, Flanders DHMV II, Spain MDT02, the Länder DGM1), except Italy, where only some regions publish LiDAR. To pick: the order (proposed: Switzerland, Benelux, Spain, Germany, Italy) and four questions at the end of the page.
 - **Order since 11/12/2026 (D-82):** the maps first (C5, then C3 and C9), the list of regions shown as a tree by country; then the night style (N1); the track with the screen off (block 2) last. Blocks X1a and X1b (the text to paste) are done in code, checked on the emulator only; the Galaxy S7 still runs the APK of e60bb15, without them.
 - **Since 11/12/2026 the repository is `head0/OSTIE2` (D-81).** OSTIE means *Open Source Terrain & Information Engine*. `head0/OSTIE` is frozen at dc69030 (#112). Pull request numbers up to #112 on this page are those of `head0/OSTIE`; new ones are those of `head0/OSTIE2`.
 - **Settled on 11/12/2026:** the map gets a real night style (D-77, block N1; the veil stays until then); the text to paste is designed for SMS, Rattlegram or a mesh later (D-78, block X1). The name OSTIE stays for now: Hugo has not decided (proposals of 10/12/2026: Jalon, Vallon, Ubac). The APK of `main` at e60bb15 is on the Galaxy S7 since 11/12/2026; nothing tried yet.
