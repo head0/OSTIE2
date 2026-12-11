@@ -1,0 +1,47 @@
+# The map workshop (Hugo's PC)
+
+Maps are built on Hugo's PC, inside WSL (a small Ubuntu inside Windows), with the same `build.sh` and the same tools as the GitHub workflow *Build one region*. Set up on 11/12/2026 (block W1). It builds and keeps files; it publishes nothing.
+
+## What is installed, and where
+
+| What | Where |
+| --- | --- |
+| Ubuntu 24.04 in WSL (user `h`) | its disk file is `D:\WSL\Ubuntu-24.04\ext4.vhdx` (moved off C:) |
+| WSL memory: 26 GB, all processors | `%UserProfile%\.wslconfig` (`[wsl2]`, `memory=26GB`) |
+| Tools, same as the workflow | GDAL 3.8.4, tippecanoe 2.49, jq, 7-zip and Java 25 (Ubuntu packages); `pmtiles` 1.31.0 (the repository's `install_pmtiles.sh`, checksum checked); Python tools in `/home/h/ostie/venv` from `requirements.txt` |
+| The build scripts | `/home/h/ostie/maps`, a read-only clone of `head0/OSTIE-Maps` (no credentials in WSL, nothing is pushed from there) |
+| The work (maps, grids, logs) | `/home/h/ostie/work-<region>`, inside WSL's own disk, never under `/mnt` |
+| Kept downloads (OpenStreetMap extracts) | `H:\OSTIE-data\downloads` (`/mnt/h/OSTIE-data/downloads`) |
+| Finished maps | `H:\OSTIE-data\out\<region>` |
+
+## Open it
+
+In a Windows terminal: `wsl -d Ubuntu-24.04`. It opens in `/mnt/c/Users/H`: `cd ~/ostie` first.
+
+## Build one region
+
+```bash
+cd ~/ostie && ./build-region.sh luxembourg
+```
+
+(any `id` of `regions.json`). It updates the clone (`git pull`, read-only), builds with `build.sh` while sampling time, disk and memory every 20 s, prints the figures per step, then copies the files to `H:\OSTIE-data\out\<region>`: the map, relief, contours, names, `catalogue.json`, `TOOLS` (versions used), the figures and the usage log. Long builds: start it with `nohup ./build-region.sh <id> > ~/ostie/last.log 2>&1 &` and close the window; the figures are in `~/ostie/figures-<region>.txt`. Keep a WSL window open meanwhile: Windows may stop an idle WSL.
+
+The script is not in a repository. If WSL is lost, recreate it from the step list above: it is `build.sh` run on a folder in `~/ostie` with `KEEP_INPUTS=1` and the `pbf` folder of that work folder pointing to `/mnt/h/OSTIE-data/downloads`, plus the sampling loop of `build-region.yml`.
+
+## How the downloads are kept
+
+`build.sh` with `KEEP_INPUTS=1` leaves the OpenStreetMap extracts (Geofabrik) in its `pbf` folder, which is a link to `H:\OSTIE-data\downloads`, and it skips a file that is already there. So the second build of a region does not download its extract again. To get a fresher one, delete the file. Not kept: the Protomaps base map (read in pieces by `pmtiles extract`), the elevation blocks (fetched again each time).
+
+## Undo everything
+
+1. `wsl --unregister Ubuntu-24.04` (deletes the distribution and its disk file, the Linux side is gone).
+2. Delete `D:\WSL` and `H:\OSTIE-data`.
+3. Delete `%UserProfile%\.wslconfig`.
+
+## Not there yet
+
+- Building from the kept downloads without the network (only the OSM extract is kept).
+- Uploading to a release: stays Hugo's call (`gh release upload`, then *Publish maps* is not involved).
+- A monthly run, and a build that skips regions whose sources did not change.
+- Sources in `bdtopo` (France) were not tried here: they need what `sources/bdtopo.sh` lists.
+- WSL copies the Windows `PATH` into Linux (default); harmless, nothing uses it.
