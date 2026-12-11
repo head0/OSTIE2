@@ -25,7 +25,8 @@ A fork can publish its own catalogue in the same format and point its app to it.
       "bytes": 126000000,
       "sha256": "…",
       "bbox": [5.60, 49.38, 6.60, 50.25],
-      "maxzoom": 15
+      "maxzoom": 15,
+      "group": ["benelux"]
     }
   ],
   "world": { "id": "world", "name": "World", "file": "world.pmtiles", "url": "…", "bytes": 15000000, "sha256": "…", "bbox": [-180, -85, 180, 85], "maxzoom": 5 }
@@ -47,6 +48,7 @@ A fork can publish its own catalogue in the same format and point its app to it.
 | `relief` | Optional, for a region: its elevation file (D-19), with `file`, `url`, `bytes`, `sha256` as above. Format: [`relief-file.md`](relief-file.md). Downloaded with the map. |
 | `contours` | Optional, for a region: its contour lines file (D-31), with `file`, `url`, `bytes`, `sha256` as above. Format: [`contours-file.md`](contours-file.md). Downloaded with the map. |
 | `attribution` (in a region) | Optional: the credit to show with that map when it is not made from OpenStreetMap (for example `© IGN, BD TOPO® 2026-09-15, Licence Ouverte 2.0`). Without it, the catalogue's `attribution` applies. Added 08/12/2026; older readers ignore it. |
+| `group` (in a region) | Optional: where the region sits in the app's list of regions (D-82), as the ids of its groups from the top: `["france"]`, `["benelux"]`, `["benelux", "belgium"]`. The app shows the groups first, a press opens the next level; it names in French and English the ids it knows (`france`, `benelux`, `belgium`, `netherlands`, `luxembourg`, `germany`, `switzerland`, `italy`, `spain`) and shows any other id as written. A region without it (or with a blank id) shows on the first level. Added 11/12/2026 (block C5a); older readers ignore it and show a flat list. |
 | `world` | The light world map, same keys. The app ships its own copy; this one is for updating it. |
 
 Every map file is a PMTiles version 3 file. What a base map holds, whatever its source: [`map-tiles.md`](map-tiles.md).

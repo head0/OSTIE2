@@ -131,6 +131,17 @@
     <string name="drop_point">Poser un point</string>
     <string name="maps_installed">Sur le téléphone, la carte du dessus en premier</string>
     <string name="maps_available">Régions toutes faites</string>
+    <!-- Groups of the list of regions (D-82): the ids of the catalogue the app knows. -->
+    <string name="group_france">France</string>
+    <string name="group_benelux">Benelux</string>
+    <string name="group_belgium">Belgique</string>
+    <string name="group_netherlands">Pays-Bas</string>
+    <string name="group_luxembourg">Luxembourg</string>
+    <string name="group_germany">Allemagne</string>
+    <string name="group_switzerland">Suisse</string>
+    <string name="group_italy">Italie</string>
+    <string name="open_group">Ouvrir</string>
+    <string name="group_spain">Espagne</string>
     <string name="look">Aspect : %1$s</string>
     <string name="look_complete">complet</string>
     <string name="look_lines_only">traits seuls</string>

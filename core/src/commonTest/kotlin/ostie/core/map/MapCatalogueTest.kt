@@ -93,10 +93,66 @@ class MapCatalogueTest {
         assertEquals(null, region.names)
     }
 
+    /** A region placed in the tree (D-82) with `group`, on made-up addresses. */
+    private fun placed(
+        id: String,
+        vararg group: String,
+    ) = """{"id":"$id","name":"$id","file":"$id.pmtiles","url":"https://example.invalid/$id.pmtiles",""" +
+        """"bytes":1,"sha256":"s","bbox":[0,0,1,1],"maxzoom":15""" +
+        (if (group.isEmpty()) "" else ""","group":[${group.joinToString(",") { "\"$it\"" }}]""") + "}"
+
+    private fun tree(vararg regions: String) =
+        MapCatalogue
+            .parse(
+                """{"format":"ostie-map-catalogue","version":"1","build":"b","attribution":"a",""" +
+                    """"regions":[${regions.joinToString(",")}]}""",
+            ).regions
+
+    private fun shown(
+        regions: List<CatalogueEntry>,
+        vararg path: String,
+    ) = regionsUnder(regions, path.toList()).map {
+        when (it) {
+            is RegionNode.Group -> "group ${it.id}"
+            is RegionNode.Region -> it.entry.id
+        }
+    }
+
     @Test
-    fun F01_offersLuxembourgFirstWhenAvailable() {
-        assertEquals(1, MapCatalogue.parse(catalogue("provence", "luxembourg")).defaultIndex())
-        assertEquals(0, MapCatalogue.parse(catalogue("provence", "normandie")).defaultIndex())
+    fun D82_regionsAreATreeOfGroups() {
+        val regions =
+            tree(
+                placed("provence", "france"),
+                placed("luxembourg", "benelux"),
+                placed("flanders", "benelux", "belgium"),
+                placed("normandie", "france"),
+                placed("brussels", "benelux", "belgium"),
+            )
+        assertEquals(listOf("benelux", "belgium"), regions[2].group)
+        // Groups in the order of the catalogue, then the regions placed exactly there.
+        assertEquals(listOf("group france", "group benelux"), shown(regions))
+        assertEquals(listOf("provence", "normandie"), shown(regions, "france"))
+        assertEquals(listOf("group belgium", "luxembourg"), shown(regions, "benelux"))
+        assertEquals(listOf("flanders", "brussels"), shown(regions, "benelux", "belgium"))
+        assertEquals(emptyList(), shown(regions, "germany"))
+    }
+
+    @Test
+    fun D82_aRegionWithNoPlaceInTheTreeStaysAtTheTop() {
+        // Today's published catalogue has no group: its regions all show, as a flat list.
+        val flat = MapCatalogue.parse(catalogue("luxembourg", "provence")).regions
+        assertEquals(emptyList(), flat[0].group)
+        assertEquals(listOf("luxembourg", "provence"), shown(flat))
+        // Mixed, and an empty list or blank ids count as no place.
+        val mixed = tree(placed("a", "france"), placed("b"), placed("c", " "), placed("d"))
+        assertEquals(listOf("group france", "b", "c", "d"), shown(mixed))
+    }
+
+    @Test
+    fun D82_anUnknownGroupIdIsKeptAsWritten() {
+        val regions = tree(placed("x", "atlantis"), placed("y", "france"))
+        assertEquals(listOf("group atlantis", "group france"), shown(regions))
+        assertEquals(listOf("x"), shown(regions, "atlantis"))
     }
 
     @Test

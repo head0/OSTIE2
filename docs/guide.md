@@ -7,7 +7,7 @@ OSTIE is a map that works without a network. You download a region once; after t
 ## 1. Getting started
 
 1. Install the app (the `.apk` file) and open it.
-2. At first launch it opens **My maps** on the regions. Pick one and download it, preferably over Wi-Fi: a region weighs 70 to 400 MB.
+2. At first launch it opens **My maps** on the regions, sorted by country: France, Benelux… Nothing is downloaded yet beyond the light world map that comes with the app. Press a country (**A · Open**) to see its regions, and **B · Back** to go up one level. Pick a region and download it, preferably over Wi-Fi: a region weighs 70 to 400 MB.
 3. That is all. The map stays on the phone and never expires.
 
 No network, or a map made elsewhere? On **My maps** the line **Import a map file…** takes a map file (`.pmtiles`) from the phone: one received from someone, or made on a computer with the scripts of the OSTIE-Maps repository. A map imported this way comes without its place names, relief and contour lines for now. Four ways to make your own map: *Your own maps, step by step* below.
@@ -121,6 +121,7 @@ The regions of the catalogue are built by the `OSTIE-Maps` repository on GitHub.
        {
          "id": "my-area",
          "name": "My area",
+         "group": ["france"],
          "maxzoom": 15,
          "osm": ["europe/france/lorraine"],
          "elevation": "rgealti",
@@ -130,7 +131,7 @@ The regions of the catalogue are built by the `OSTIE-Maps` repository on GitHub.
 
    You should see your block above the `luxembourg` one, with the same indentation.
 4. Change it to your area:
-   - `id`: a short name in lowercase, with dashes, no spaces. `name`: the name shown in the app.
+   - `id`: a short name in lowercase, with dashes, no spaces. `name`: the name shown in the app. `group`: where it goes in the app's list, the country or group from the top (`["france"]`, `["benelux"]`, `["benelux", "belgium"]`…).
    - `polygon`: the corners of your area, each as `[longitude, latitude]`, the last one the same as the first. On openstreetmap.org a right click → **Show address** gives *latitude, longitude* of a place (note the other order). Start small: 0.1° is about 7 to 11 km.
    - `osm`: the Geofabrik extract that covers the area (the path on download.geofabrik.de without `-latest.osm.pbf`), for the place names: `europe/luxembourg`, `europe/france/lorraine`, `europe/france/alsace`…
    - `elevation`: `rgealti` in France, `lidar-lu` in Luxembourg. The *Build one region* check below needs one of those two.

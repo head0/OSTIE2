@@ -132,6 +132,17 @@
     <string name="drop_point">Drop a point</string>
     <string name="maps_installed">On the phone, the upper map first</string>
     <string name="maps_available">Ready-made regions</string>
+    <!-- Groups of the list of regions (D-82): the ids of the catalogue the app knows. -->
+    <string name="group_france">France</string>
+    <string name="group_benelux">Benelux</string>
+    <string name="group_belgium">Belgium</string>
+    <string name="group_netherlands">Netherlands</string>
+    <string name="group_luxembourg">Luxembourg</string>
+    <string name="group_germany">Germany</string>
+    <string name="group_switzerland">Switzerland</string>
+    <string name="group_italy">Italy</string>
+    <string name="open_group">Open</string>
+    <string name="group_spain">Spain</string>
     <string name="look">Look: %1$s</string>
     <string name="look_complete">complete</string>
     <string name="look_lines_only">lines only</string>
