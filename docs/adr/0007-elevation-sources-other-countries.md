@@ -1,6 +1,6 @@
 # ADR 0007 — Elevation sources for the other countries (block C9)
 
-**Status:** proposed · written 11/12/2026 · for D-79, D-82, block C9 · study only, no code
+**Status:** accepted by D-83 (Belgium first, then the German Länder along the border; yes to the three other questions) · written 11/12/2026 · for D-79, D-82, block C9 · study only, no code
 
 ## In one table
 
