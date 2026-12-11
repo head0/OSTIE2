@@ -228,7 +228,7 @@ fun Style.addGrid() {
         addSource(GeoJsonSource(id))
         addLayer(
             LineLayer("$id-layer", id).withProperties(
-                PropertyFactory.lineColor(COLOR),
+                PropertyFactory.lineColor(MapNight.overlay(COLOR, Look.theme)),
                 PropertyFactory.lineWidth(width),
                 PropertyFactory.lineOpacity(opacity),
             ),
@@ -241,8 +241,8 @@ fun Style.addGrid() {
             // The only fonts shipped with the app.
             PropertyFactory.textFont(arrayOf("NotoSans-Regular")),
             PropertyFactory.textSize(14f),
-            PropertyFactory.textColor(COLOR),
-            PropertyFactory.textHaloColor("#FFFFFF"),
+            PropertyFactory.textColor(MapNight.overlay(COLOR, Look.theme)),
+            PropertyFactory.textHaloColor(MapNight.overlay("#FFFFFF", Look.theme)),
             PropertyFactory.textHaloWidth(2f),
             PropertyFactory.symbolPlacement(Property.SYMBOL_PLACEMENT_LINE),
             // One number per stretch, in the middle of it, upright whatever the line's slope.

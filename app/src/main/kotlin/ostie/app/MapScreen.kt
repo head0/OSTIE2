@@ -144,8 +144,6 @@ fun MapScreen(
             },
         ) {
             AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
-            // The night themes dim the map, red night turns it red (D-74).
-            Box(Modifier.fillMaxSize().background(Look.palette.mapFilter))
             Crosshair(Modifier.align(Alignment.Center))
         }
         // Everything on top of the map keeps clear of the system bars and the camera cut-out, in

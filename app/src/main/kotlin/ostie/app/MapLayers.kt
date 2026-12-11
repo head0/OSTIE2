@@ -47,7 +47,7 @@ fun Style.addLine(
     addSource(GeoJsonSource(id, lines))
     addLayer(
         LineLayer("$id-layer", id).withProperties(
-            PropertyFactory.lineColor(color),
+            PropertyFactory.lineColor(ink(color)),
             PropertyFactory.lineWidth(width),
         ),
     )
@@ -63,14 +63,17 @@ fun Style.addDot(
     addLayer(
         CircleLayer("$id-layer", id).withProperties(
             PropertyFactory.circleRadius(7f),
-            PropertyFactory.circleColor(color),
+            PropertyFactory.circleColor(ink(color)),
             PropertyFactory.circleStrokeWidth(2f),
-            PropertyFactory.circleStrokeColor("#FFFFFF"),
+            PropertyFactory.circleStrokeColor(ink("#FFFFFF")),
         ),
     )
 }
 
 private const val ICON = "icon"
+
+/** A colour drawn on the map, in the colours of the theme (D-77): the veil of old is gone, the map has night colours. */
+private fun ink(hex: String) = MapNight.overlay(hex, Look.theme)
 
 /** The user's points, each drawn with its symbol (F-03). `density` is the screen's, for sharp images. */
 fun Style.addPoints(
@@ -122,17 +125,19 @@ private fun shapeFeature(
             else -> return null
         }
     return Feature.fromGeometry(geometry).apply {
-        addStringProperty(COLOUR, colourHex(colour))
+        addStringProperty(COLOUR, ink(colourHex(colour)))
         // A pale edge under a dark line, a dark one under a pale line: readable over the map and over a photo.
         addStringProperty(
             HALO,
-            if (colour in
-                setOf(Colours.BLACK, Colours.BLUE, Colours.PURPLE)
-            ) {
-                "#FFFFFF"
-            } else {
-                "#000000"
-            },
+            ink(
+                if (colour in
+                    setOf(Colours.BLACK, Colours.BLUE, Colours.PURPLE)
+                ) {
+                    "#FFFFFF"
+                } else {
+                    "#000000"
+                },
+            ),
         )
     }
 }
@@ -151,8 +156,8 @@ fun draftFeatures(d: Drawing?): FeatureCollection {
     val dots =
         d.points.map { p ->
             Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply {
-                addStringProperty(COLOUR, colourHex(d.colour))
-                addStringProperty(HALO, "#FFFFFF")
+                addStringProperty(COLOUR, ink(colourHex(d.colour)))
+                addStringProperty(HALO, ink("#FFFFFF"))
             }
         }
     return FeatureCollection.fromFeatures(listOfNotNull(shapeFeature(d.points, d.area, d.colour)) + dots)

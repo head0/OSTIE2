@@ -273,7 +273,7 @@ Le relief et les courbes de niveau sont dans le panneau Carte. Chaque choix est 
 
 ### Jour, nuit, nuit rouge
 
-**Menu** → **Réglages** → **Thème** : **Jour**, **Nuit** ou **Nuit rouge** ; le choix est gardé après un redémarrage. Depuis le bloc I4, le thème n'est plus une ligne de **Toutes les actions**. **Nuit** assombrit la carte et les panneaux ; **nuit rouge** rend rouge toute la lumière d'OSTIE, pour des yeux habitués au noir. La barre du téléphone (heure, batterie) ne change pas.
+**Menu** → **Réglages** → **Thème** : **Jour**, **Nuit** ou **Nuit rouge** ; le choix est gardé après un redémarrage. Depuis le bloc I4, le thème n'est plus une ligne de **Toutes les actions**. **Nuit** et **nuit rouge** changent la carte elle-même (bloc N1) : de nuit elle est dessinée sur un fond sombre, avec des traits et des noms clairs, en nuit rouge en rouges seulement, pour des yeux habitués au noir. Le changement est immédiat, là où tu es, avec tes points, tes traces et tes lignes dessus. Une carte photo ne peut pas être recolorée : elle reste sous un voile sombre, pas les traits des cartes au-dessus. La barre du téléphone (heure, batterie) ne change pas.
 
 ## 3. Les gestes de base
 
