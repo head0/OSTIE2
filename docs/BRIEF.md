@@ -4,7 +4,7 @@
 
 ## What it is
 
-OSTIE (*Open Source Tactical and Informational Exchange*; the name stays, D-67) is an open-source **offline map app**, the best one we can make: the most detail possible, the tools that go with a map, and one's own maps. In Hugo's words: "en gros OSM en plus performant et avec ses propres cartes", what the OpenStreetMap-based map apps do, but faster and with one's own maps. Simple enough to use without training, with gloves or the direction pad. Android first; the core stays portable to iOS. GPL-3.0.
+OSTIE (*Open Source Terrain & Information Engine*; the name stays, its meaning changed with D-81) is an open-source **offline map app**, the best one we can make: the most detail possible, the tools that go with a map, and one's own maps. In Hugo's words: "en gros OSM en plus performant et avec ses propres cartes", what the OpenStreetMap-based map apps do, but faster and with one's own maps. Simple enough to use without training, with gloves or the direction pad. Android first; the core stays portable to iOS. GPL-3.0.
 
 ## Rules that settle trade-offs
 
