@@ -79,3 +79,4 @@ Parked ideas. Nothing here is decided or coded; an entry leaves this file by bec
 | Several sessions: create, name, open (F-16; was block 7) | Parked by D-68 | D-68, 10/12/2026 |
 | Giving a session as one `.ostie` file, imported on another install (F-18, D-47; was block 8) | Parked by D-68 | D-68, 10/12/2026 |
 | GPX, KML and GeoJSON, in and out, lines and areas included (F-18, F-20; was block 9) | Parked by D-68 | D-68, 10/12/2026 |
+| **OSTIE Marine:** a fork of the app once the land version is finished, the same thing with nautical charts instead of the topographic map. To study when it starts: which open chart data exists per country and under which licence, what a chart needs that the land map lacks (depths, buoys and lights, tides), and what is shared with OSTIE (the app, the map files, the tools) | For later, in Hugo's words: "Prévois-moi un fork pour plus tard du logiciel quand ce sera fini" | Hugo, 11/12/2026 |
