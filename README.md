@@ -49,13 +49,13 @@ The up-to-date state, with how each part was checked, is always [`docs/STATUS.md
 - **Measure** with an elevation profile and line of sight; **go there** with an arrow, bearing and distance.
 - **Search** places, addresses and coordinates, offline.
 - **Track** recording.
+- **Pass points, lines and areas from phone to phone** as a short text to copy and paste, by any messaging app: no server, nothing sent by the app itself.
 - **Three themes:** day, night and red night.
 
-The new interface (the map screen, the action wheel, the Map panel, lines and areas) was written in December 2026 and checked on the emulator; it is being tried on the phone now.
+The new interface (the map screen, the action wheel, the Map panel, lines and areas, the text to paste) was written in December 2026 and checked on the emulator; it is being tried on the phone now.
 
 **Next** ([plan](docs/PLAN-phase2.md)):
 
-- Points, lines and areas passed from phone to phone as a short text to paste (the format is decided, the screens are being written).
 - A real map style for the night.
 - The track recorded with the screen off, the phone in a pocket.
 - France by regions, then Belgium, the Netherlands, Luxembourg, Germany, Switzerland, Italy and Spain.
@@ -107,4 +107,4 @@ Nothing to install: GitHub Actions builds and tests every change. With a local A
 
 Code: GPL-3.0. See [LICENSE](LICENSE).
 
-Maps: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), tiles made with [Protomaps](https://protomaps.com). Elevation of Luxembourg: LiDAR terrain model, Administration du cadastre et de la topographie (CC0). Details in [OSTIE maps](https://github.com/head0/OSTIE-Maps).
+Maps: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), tiles made with [Protomaps](https://protomaps.com). French regions: BD TOPO and RGE ALTI, IGN (Licence Ouverte 2.0). Elevation of Luxembourg: LiDAR terrain model, Administration du cadastre et de la topographie (CC0). Details in [OSTIE maps](https://github.com/head0/OSTIE-Maps).
