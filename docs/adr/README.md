@@ -31,3 +31,4 @@ Longer records for decisions that are expensive to reverse: options, trade-offs,
 | No. | Decision | Proposal |
 | --- | --- | --- |
 | [0006](0006-text-to-paste.md) | Elements as a text to paste (F-30, D-75, D-78) | Capitals and digits (Crockford base32) after the marker `OST1`; Protocol Buffers in columns, positions to 1 m as differences; pieces of at most 160 characters (one SMS), each with a 4-symbol check; preview, duplicates skipped, the receiving phone is the creator |
+| [0007](0007-elevation-sources-other-countries.md) | Elevation sources for the other countries of D-79 (block C9) | Switzerland swissALTI3D, Netherlands AHN, Wallonia MNT 2021-2022, Flanders and Brussels DHMV II, Spain MDT02/MDT05, Germany the DGM1 of each Land: all open, 5 m contours; Italy only regional LiDAR (Alto Adige, Tuscany), else 10 m. Order: Switzerland, Benelux, Spain, Germany, Italy |
