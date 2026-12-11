@@ -120,6 +120,23 @@ Plan: [`PLAN-phase1.md`](PLAN-phase1.md). Core and transport: 170 tests pass (ru
 
 - **The release clean-up of *Publish maps*** sorted by the date of the commit and removed the wrong release (the 03/12 one, then the 17/11 13:38 one). Fixed in `OSTIE-Maps` #6: it sorts by date of publication, with a test in CI. Seen on the publication of 08/12/2026: the two releases published last were kept.
 
+## Map workshop on Hugo's PC (W1, 11/12/2026)
+
+Set up in WSL (Ubuntu 24.04, 26 GB, disk on D:, files on H:), described in [`WORKSHOP.md`](WORKSHOP.md): `cd ~/ostie && ./build-region.sh luxembourg`. Luxembourg built there with `main`'s `build.sh` (OSTIE-Maps c8b5be4), same Protomaps build 20261211, files copied to `H:\OSTIE-data\out`. Same sizes as the runner's (133.0, 25.5, 14.2, 4.0 MB and the world map 15.1 MB); `pmtiles verify` and `check.py contours` pass; `check_schema.py` says `places-region` is empty on both (the GitHub job still showed green because its `| tee` hides the exit code: not mine to fix here).
+
+| Luxembourg | GitHub runner (run of 11/12, 4 cores, 16 GB) | Hugo's PC (6 cores / 12 threads, 26 GB) |
+| --- | --- | --- |
+| Whole `build.sh` | 8 min 13 s | 5 min 34 s (4 min 56 s the second time, extract already kept) |
+| Setup before it | 6 min (install) | none (installed once) |
+| Elevation grid | 1.7 min | 0.7 min |
+| Contours | 3.7 min | 2.0 min |
+| Relief | 1.3 min | 0.7 min |
+| Map, names, other | about 1.2 min | about 2.2 min the first time (downloads the 48 MB extract), 1.5 min after |
+| Peak memory | 3.2 GB | 3.5 GB |
+| Peak disk | 63 GB of the runner's 145 GB (it starts at 61 GB) | 4.4 GB (starts at 2.7 GB) |
+
+Not done: building without the network, upload to a release, monthly run (`WORKSHOP.md`, last section). The Luxembourg grid is tiny against Grand Est: its speed-up (about 1.5x) is a first figure, not a forecast for France.
+
 ## Open questions for Hugo
 
 - **Proposal, how France is cut, what it costs (C5b, measured on Grand Est; Hugo picks, nothing else is built).**
