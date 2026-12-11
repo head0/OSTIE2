@@ -1,6 +1,6 @@
 # OSTIE — specification
 
-*Open Source Tactical and Informational Exchange*
+*Open Source Terrain & Information Engine* (D-81; formerly *Open Source Tactical and Informational Exchange*)
 
 First version 2 November 2026; rewritten 10 December 2026 for the course of D-67 (the best offline map app, team mode shelved) and Hugo's answers of the same day (D-68, D-69). Requirement numbers never change: a requirement that leaves the course is marked, not deleted.
 

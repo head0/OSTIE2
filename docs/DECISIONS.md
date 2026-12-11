@@ -528,3 +528,11 @@ Statuses: **accepted**, **proposed** (to be validated), **replaced**.
 ### D-80 — The format of the text to paste is accepted (ADR 0006) · accepted · 11/12/2026
 **Choice (Hugo):** the five picks of [ADR 0006](adr/0006-text-to-paste.md) are accepted as a whole, with his answers of the same day (positions to 1 m, an element already on the phone is skipped, notes stay on the phone, tracks go lightened, two actions *send everything* and *choose what to send*). "Valide le code": the second half of block X1, the code, can start.
 **With it (the orchestrator's reading of the ADR's two open points, for Hugo to reverse with a word):** the marker `OST1` is the name of the format and stays whatever the app is called; an element marked private can be pasted, the mark being ignored while F-17 is shelved (D-68).
+
+### D-81 — OSTIE now means *Open Source Terrain & Information Engine*, and lives in `head0/OSTIE2` · accepted · 11/12/2026
+**Choice (Hugo, 11/12/2026):**
+1. The name stays **OSTIE**. It now stands for *Open Source Terrain & Information Engine*; it used to stand for *Open Source Tactical and Informational Exchange*. The proposals of 10/12/2026 (Jalon, Vallon, Ubac) are not taken.
+2. The course of D-67 lives in a new repository, **`head0/OSTIE2`**, which carries the whole history of `head0/OSTIE`. It was created on 11/12/2026 and its `main` was brought to the same commit as OSTIE's (dc69030, after #112) before anything else was merged in it.
+3. **`head0/OSTIE` stays where it is**, frozen at that commit: not archived, not deleted, description unchanged. Nothing more is merged there.
+4. `head0/OSTIE-Maps` keeps its name.
+**What it changes:** D-67 said "same repository, no new name": the repository changes, the name does not. `CLAUDE.md` names the new repository. Pull request numbers written before this entry (#1 to #112 in `STATUS.md`, `PLAN-phase2.md` and the decisions) are those of `head0/OSTIE`; numbers start again at #1 in `head0/OSTIE2`. Older pages (`NEXT.md`, `HANDOFF.md`, earlier decisions) keep the old repository and the old meaning as they were written.

@@ -7,6 +7,7 @@ Read `docs/STATUS.md` first: current state, what is next, open questions. Then r
 - Project rules: `CONTRIBUTING.md`. Decisions: `docs/DECISIONS.md` (a decision is only changed by a new entry). Requirements: `docs/specification.md`.
 - One-page brief: `docs/BRIEF.md`. Plans: `docs/PLAN-phase1.md` (done), `docs/PLAN-phase2.md` (current). Parked ideas: `docs/BACKLOG.md`, never in code.
 - Maps are built in `head0/OSTIE-Maps`.
+- The repository is `head0/OSTIE2` since 11/12/2026 (D-81). `head0/OSTIE` is the frozen first version: nothing is pushed or merged there. Pull request numbers up to #112 in the docs are those of `head0/OSTIE`.
 
 ## Budget (D-41)
 
@@ -24,10 +25,10 @@ On 08/12/2026 five parallel agents on the largest model used up Hugo's plan limi
 
 Each Claude Code session works on its own branch and does not see the other sessions. Hugo's folder can be open in several sessions at once: do not switch branch in it. Work in your own worktree (`git worktree add ../OSTIE-<task> -b claude/<task> origin/main`), remove it when the pull request is merged, and check `git branch --show-current` before every commit (on 08/12/2026 a commit landed on another session's pull request). `main` and `docs/STATUS.md` on `main` are the only shared state.
 
-- **At the start**, list the open pull requests (`gh api repos/head0/OSTIE/pulls`). If one touches the files of your task, tell Hugo before writing anything: another session may be on it.
+- **At the start**, list the open pull requests (`gh api repos/head0/OSTIE2/pulls`). If one touches the files of your task, tell Hugo before writing anything: another session may be on it.
 - **A `claude/*` branch is not open work by itself.** Pull requests are squash-merged, so a merged branch still shows commits "ahead" of `main`. Before calling a branch unfinished, compare its files with `main` (`git diff main <branch> -- <its files>`); if they match, it is done.
 - **The `docs/STATUS.md` update goes in the pull request of the task**, not on a separate branch. A STATUS change that never reaches `main` is invisible to the next session.
-- **After merging, delete the branch** (`gh api -X DELETE repos/head0/OSTIE/git/refs/heads/<branch>`), so that the branch list shows only what is really open.
+- **After merging, delete the branch** (`gh api -X DELETE repos/head0/OSTIE2/git/refs/heads/<branch>`), so that the branch list shows only what is really open.
 
 ## Scope
 
