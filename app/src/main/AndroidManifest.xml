@@ -37,6 +37,12 @@
                 <data android:mimeType="application/vnd.sqlite3" />
                 <data android:mimeType="application/x-sqlite3" />
             </intent-filter>
+            <!-- A text shared to OSTIE from a messaging app: mission elements to paste (F-30, block X1). -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

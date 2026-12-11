@@ -58,6 +58,30 @@ class PasteObjectsTest {
     }
 
     @Test
+    fun F30_whatTheOtherPhoneCouldNotDrawIsNotSent() {
+        val s = session("hugo")
+        val oneFix =
+            s.createObject(
+                Kinds.TRACK,
+                mapOf(
+                    Fields.NAME to "Trace",
+                    LinePath.field(0) to LinePath.encode(listOf(a)),
+                ),
+            )
+        val twoPointArea =
+            s.createObject(
+                Kinds.AREA,
+                mapOf(
+                    Fields.NAME to "Zone",
+                    LinePath.field(0) to LinePath.encode(listOf(a, b)),
+                ),
+            )
+        val objects = s.state().objects
+        assertNull(PasteObjects.element(objects.getValue(oneFix)))
+        assertNull(PasteObjects.element(objects.getValue(twoPointArea)))
+    }
+
+    @Test
     fun F30_aTrackIsLightenedToItsBendsOfMoreThan10m() {
         // 200 fixes along a straight line, a 30 m detour in the middle, and 3 m of noise elsewhere.
         val fixes =

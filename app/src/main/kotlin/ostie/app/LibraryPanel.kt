@@ -40,14 +40,17 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import ostie.core.Kinds
 import ostie.core.PointSymbols
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
+import ostie.core.paste.PasteResult
 
 /** A line of the mock-up: 54 dp, for gloves (D-64, point 9). The eye button beside a line is 60 dp wide. */
 private val ROW = 54.dp
@@ -78,6 +81,9 @@ fun LibraryPanel(
             LibraryScreen.Settings -> stringResource(R.string.settings)
             is LibraryScreen.Note -> stringResource(settingLabel(s.line))
             is LibraryScreen.Formats -> stringResource(R.string.position_formats)
+            is LibraryScreen.Exchange, is LibraryScreen.Sent -> stringResource(R.string.send_paste)
+            is LibraryScreen.Choose -> stringResource(R.string.choose_what_to_send)
+            is LibraryScreen.Paste, is LibraryScreen.Added -> stringResource(R.string.paste_a_text)
         }
     Column(modifier.background(Look.SHEET, Look.CORNERS)) {
         Header(
@@ -116,6 +122,17 @@ fun LibraryPanel(
                     modifier = Modifier.padding(14.dp),
                 )
             is LibraryScreen.Formats -> FormatsScreen(lib, s.place)
+            is LibraryScreen.Exchange -> ExchangeScreen(lib)
+            is LibraryScreen.Choose -> ChooseScreen(lib, s)
+            is LibraryScreen.Sent -> SentScreen(lib, s)
+            is LibraryScreen.Paste -> PasteScreen(lib, s)
+            is LibraryScreen.Added -> {
+                Note(stringResource(R.string.added_n, s.ids.size), bold = true)
+                Lines(lib.selected) {
+                    item { Line(lib.selected == 0, { lib.choose(0) }, stringResource(R.string.draw_undo)) }
+                    item { Line(lib.selected == 1, { lib.choose(1) }, stringResource(R.string.close)) }
+                }
+            }
             is LibraryScreen.Confirm -> {
                 val name = lib.objectOf(s.sheet.id)?.name.orEmpty()
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -161,6 +178,9 @@ private fun ColumnScope.ListScreen(
     }
     if (items.isEmpty()) {
         BasicText(stringResource(R.string.nothing_yet), style = smallStyle(), modifier = Modifier.padding(14.dp))
+        Lines(lib.selected) {
+            item { Line(lib.selected == 0, { lib.choose(0) }, stringResource(R.string.send_paste), value = "›") }
+        }
         return
     }
     val density = LocalDensity.current.density
@@ -220,6 +240,12 @@ private fun ColumnScope.ListScreen(
             val label = if (items.any { it.shown }) R.string.hide_all else R.string.show_all
             Line(items.size == lib.selected, { lib.choose(items.size) }, keyLabel("X", stringResource(label))) {
                 Icon(R.drawable.ic_eye)
+            }
+        }
+        item {
+            val i = items.size + 1
+            Line(i == lib.selected, { lib.choose(i) }, stringResource(R.string.send_paste), value = "›") {
+                Icon(R.drawable.ic_share)
             }
         }
     }
@@ -445,6 +471,200 @@ private fun ColumnScope.FormatsScreen(
         SheetButton(keyLabel("X", stringResource(R.string.show)), false) { lib.showFormat() }
     }
 }
+
+@Composable
+private fun ColumnScope.ExchangeScreen(lib: LibraryController) {
+    val count = lib.sendable().size
+    Lines(lib.selected) {
+        ExchangeLine.entries.forEachIndexed { i, line ->
+            item {
+                Line(
+                    i == lib.selected,
+                    { lib.choose(i) },
+                    stringResource(line.label),
+                    sub =
+                        when (line) {
+                            ExchangeLine.SEND_EVERYTHING -> pluralStringResource(R.plurals.n_elements, count, count)
+                            ExchangeLine.PASTE -> stringResource(R.string.paste_a_text_sub)
+                            ExchangeLine.CHOOSE -> null
+                        },
+                    value = "›",
+                ) { Icon(if (line == ExchangeLine.PASTE) R.drawable.ic_copy else R.drawable.ic_share) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.ChooseScreen(
+    lib: LibraryController,
+    s: LibraryScreen.Choose,
+) {
+    val all = lib.sendable()
+    Lines(lib.selected) {
+        all.forEachIndexed { i, o ->
+            item {
+                Line(
+                    i == lib.selected,
+                    { lib.choose(i) },
+                    o.name.orEmpty(),
+                    sub = pluralStringResource(kindLabel(o.kind), 1, 1).substringAfter(' '),
+                    value = if (o.id in s.ticked) "✓" else "○",
+                )
+            }
+        }
+        item {
+            Line(
+                all.size == lib.selected,
+                { lib.choose(all.size) },
+                stringResource(R.string.send_ticked, s.ticked.size),
+                value = "›",
+            ) { Icon(R.drawable.ic_share) }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.SentScreen(
+    lib: LibraryController,
+    s: LibraryScreen.Sent,
+) {
+    if (s.pieces.isEmpty()) {
+        Note(stringResource(R.string.too_long))
+        return
+    }
+    val n = s.pieces.size
+    Note(stringResource(R.string.copied_messages, pluralStringResource(R.plurals.messages, n, n)), bold = true)
+    Lines(lib.selected) {
+        item {
+            Line(lib.selected == 0, { lib.choose(0) }, keyLabel("A", stringResource(R.string.share_in_a_message))) {
+                Icon(R.drawable.ic_share)
+            }
+        }
+        item {
+            Line(
+                lib.selected == 1,
+                { lib.choose(1) },
+                stringResource(R.string.copy_again),
+            ) { Icon(R.drawable.ic_copy) }
+        }
+        if (n > 1) {
+            s.pieces.forEachIndexed { k, piece ->
+                item {
+                    val i = k + 2
+                    // Inside the first message's item, so that item numbers stay those of the lines.
+                    if (k == 0) Section(R.string.one_by_one)
+                    Row(Modifier.fillMaxWidth().lineBelow()) {
+                        Line(
+                            i == lib.selected,
+                            { lib.choose(i) },
+                            stringResource(R.string.message_k_of_n, k + 1, n),
+                            sub = piece,
+                            subLines = 2,
+                            modifier = Modifier.weight(1f),
+                            below = false,
+                        ) { Icon(R.drawable.ic_copy) }
+                        // A shares this message alone; the line itself copies it.
+                        Box(
+                            Modifier.width(EYE).heightIn(min = ROW).clickable {
+                                lib.select(i)
+                                lib.shareSelected()
+                            },
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(R.drawable.ic_share, description = stringResource(R.string.share_in_a_message)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.PasteScreen(
+    lib: LibraryController,
+    s: LibraryScreen.Paste,
+) {
+    val preview = s.preview
+    if (preview == null) {
+        when (val r = s.result) {
+            is PasteResult.Waiting -> {
+                Note(
+                    stringResource(R.string.messages_here, r.pieces - r.missing.size - r.damaged.size, r.pieces),
+                    bold = true,
+                )
+                if (r.missing.isNotEmpty()) {
+                    Note(
+                        stringResource(R.string.messages_missing, r.missing.joinToString(", ")),
+                    )
+                }
+                if (r.damaged.isNotEmpty()) {
+                    Note(
+                        stringResource(R.string.messages_damaged, r.damaged.joinToString(", ")),
+                        Look.ERROR,
+                    )
+                }
+            }
+            PasteResult.NewerVersion -> Note(stringResource(R.string.newer_version))
+            PasteResult.Damaged -> Note(stringResource(R.string.text_damaged), Look.ERROR)
+            else -> Note(stringResource(R.string.nothing_found))
+        }
+        Lines(lib.selected) {
+            item {
+                Line(lib.selected == 0, {
+                    lib.choose(0)
+                }, keyLabel("A", stringResource(R.string.paste_again))) { Icon(R.drawable.ic_copy) }
+            }
+            item { Line(lib.selected == 1, { lib.choose(1) }, keyLabel("B", stringResource(R.string.cancel))) }
+        }
+        return
+    }
+    val unreadable = (s.result as? PasteResult.Complete)?.unreadable ?: 0
+    if (preview.toAdd.isEmpty()) {
+        Note(stringResource(R.string.nothing_new), bold = true)
+    } else {
+        val counts =
+            listOf(Kinds.POI, Kinds.LINE, Kinds.AREA, Kinds.TRACK).mapNotNull { kind ->
+                val n = preview.toAdd.count { it.kind == kind }
+                if (n == 0) null else pluralStringResource(kindLabel(kind), n, n)
+            }
+        Note(stringResource(R.string.to_add, counts.joinToString(", ")), bold = true)
+    }
+    if (preview.already.isNotEmpty()) Note(stringResource(R.string.already_here, preview.already.size))
+    if (unreadable > 0) Note(stringResource(R.string.cannot_draw, unreadable))
+    Lines(lib.selected) {
+        if (preview.toAdd.isEmpty()) {
+            item { Line(true, { lib.choose(0) }, stringResource(R.string.close)) }
+        } else {
+            item {
+                Line(lib.selected == 0, {
+                    lib.choose(0)
+                }, keyLabel("A", stringResource(R.string.add)), value = "${preview.toAdd.size}")
+            }
+            item { Line(lib.selected == 1, { lib.choose(1) }, stringResource(R.string.see_them_on_map)) }
+            item { Line(lib.selected == 2, { lib.choose(2) }, keyLabel("B", stringResource(R.string.cancel))) }
+        }
+    }
+}
+
+private fun kindLabel(kind: String): Int =
+    when (kind) {
+        Kinds.LINE -> R.plurals.n_lines
+        Kinds.AREA -> R.plurals.n_areas
+        Kinds.TRACK -> R.plurals.n_tracks
+        else -> R.plurals.n_points
+    }
+
+/** A short text above the lines of a screen. */
+@Composable
+private fun Note(
+    text: String,
+    colour: Color = Look.TEXT,
+    bold: Boolean = false,
+) = BasicText(
+    text,
+    style = lineStyle().copy(color = colour, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal),
+    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+)
 
 @Composable
 private fun Section(

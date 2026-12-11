@@ -20,9 +20,21 @@ enum class ShortMenuLine(
     @StringRes val label: Int,
 ) {
     MY_THINGS(R.string.my_things),
+
+    /** Mission elements as a text to paste (F-30, block X1). */
+    SEND_PASTE(R.string.send_paste),
     MY_MAPS(R.string.my_maps),
     SETTINGS(R.string.settings),
     ALL_ACTIONS(R.string.all_actions),
+}
+
+/** The lines of *Send or paste* (block X1, ADR 0006). */
+enum class ExchangeLine(
+    @StringRes val label: Int,
+) {
+    SEND_EVERYTHING(R.string.send_everything),
+    CHOOSE(R.string.choose_what_to_send),
+    PASTE(R.string.paste_a_text),
 }
 
 enum class LibraryTab(

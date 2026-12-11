@@ -209,12 +209,24 @@ class MainActivity : ComponentActivity() {
         // After setContent, which replaces whatever the window held.
         addContentView(keyCatcher, ViewGroup.LayoutParams(1, 1))
         installOpenedMap(intent)
+        pasteSharedText(intent)
     }
 
     /** OSTIE was asked to open a file while already running ("Open with OSTIE"). */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         installOpenedMap(intent)
+        pasteSharedText(intent)
+    }
+
+    /** A text shared to OSTIE from a messaging app (block X1): read like a paste, its preview shown. */
+    private fun pasteSharedText(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND) return
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
+        setIntent(Intent())
+        closePanels()
+        keyCatcher.requestFocus()
+        library.pasteText(text)
     }
 
     // --- Maps (F-01, D-23) ---
@@ -924,6 +936,32 @@ class MainActivity : ComponentActivity() {
                 override fun setLayers(l: MapLayers) = this@MainActivity.setLayers(l)
 
                 override fun keepArea() = this@MainActivity.keepArea()
+
+                override fun copyMessages(text: String) =
+                    getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("OSTIE", text))
+
+                override fun shareText(text: String) =
+                    startActivity(
+                        Intent.createChooser(
+                            Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text),
+                            getString(R.string.share_in_a_message),
+                        ),
+                    )
+
+                override fun clipboardText(): String? =
+                    getSystemService(ClipboardManager::class.java)
+                        .primaryClip
+                        ?.takeIf { it.itemCount > 0 }
+                        ?.getItemAt(0)
+                        ?.coerceToText(this@MainActivity)
+                        ?.toString()
+
+                override fun objectsChanged() {
+                    saveSession()
+                    refreshPoints()
+                    refreshTracks()
+                    refreshShapes()
+                }
             },
         )
     }

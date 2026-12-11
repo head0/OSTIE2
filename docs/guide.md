@@ -243,7 +243,7 @@ Touch an action to do it; touch the map around it, or **Back**, to close the whe
 
 ### The short menu
 
-**Menu** opens a short menu: **My points and tracks**, **My maps**, **Settings** and **All actions**. **All actions** is the menu of every action, in its three groups, as before: in this guide, **Menu** → **Grid** means **Menu** → **All actions** → **Grid**. **Back** (or **B**) in it comes back to the short menu.
+**Menu** opens a short menu: **My points and tracks**, **Send or paste**, **My maps**, **Settings** and **All actions**. **All actions** is the menu of every action, in its three groups, as before: in this guide, **Menu** → **Grid** means **Menu** → **All actions** → **Grid**. **Back** (or **B**) in it comes back to the short menu.
 
 ### My points and tracks
 
@@ -379,6 +379,17 @@ Touch the position at the top left (or **Menu** → **Position formats**). The p
 - **degrees, minutes, seconds**: for a hiking or marine GPS.
 
 Touch a line, or move to it with the arrows, then **A · Copy** puts it in the clipboard, ready to paste in a message, and **X · Show** changes the format shown at the top left (as **Settings** → **Position format** does).
+
+### Sending points, lines and tracks to another phone
+
+**Menu** → **Send or paste** (also the last line of **My points and tracks**). OSTIE writes your points, lines, areas and tracks as a short text that any messaging app carries: SMS, WhatsApp, Signal, an e-mail. The other phone pastes it in OSTIE and gets them, same place, name, symbol and colour. Nothing goes through a server: you send the text yourself.
+
+- **Send everything**: every point, line, area and track of the phone. **Choose what to send**: tick the ones you want (**A** ticks), then the last line sends them. A track goes lightened: every bend of more than 10 m is kept. Notes and photos stay on your phone.
+- The text is copied at once, and the screen says how many messages it takes (*2 messages*: each one fits one SMS). **Share in a message** opens Android's list of apps. For a radio, each message has its own line: touch it to copy it alone, its share button (or **X**) to share it alone.
+- **Paste a text** reads what you copied from the message. On a phone that received it as a share, **Share** → **OSTIE** does the same. If a message is missing, OSTIE says which one: copy it, then **Paste again**; the messages can come in any order.
+- OSTIE then shows what it will add and what is already on the phone (skipped). **Add** adds them; they are yours, like your own points. Right after, **Undo** takes them all back.
+
+The text looks like `OST1 1/2 EAE1 182000…2S87.`: capitals and digits only, so that an SMS, a messaging app or a hand copy cannot spoil it. Small letters, spaces, or `O` written for `0` are read all the same.
 
 ## 9. The bearing and the arrow
 

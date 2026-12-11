@@ -243,7 +243,7 @@ Touche une action pour la faire ; touche la carte autour, ou **Retour**, pour fe
 
 ### Le menu court
 
-**Menu** ouvre un menu court : **Mes points et traces**, **Mes cartes**, **Réglages** et **Toutes les actions**. **Toutes les actions** est le menu de toutes les actions, en trois groupes, comme avant : dans ce guide, **Menu** → **Grille** veut dire **Menu** → **Toutes les actions** → **Grille**. **Retour** (ou **B**) y ramène au menu court.
+**Menu** ouvre un menu court : **Mes points et traces**, **Envoyer ou coller**, **Mes cartes**, **Réglages** et **Toutes les actions**. **Toutes les actions** est le menu de toutes les actions, en trois groupes, comme avant : dans ce guide, **Menu** → **Grille** veut dire **Menu** → **Toutes les actions** → **Grille**. **Retour** (ou **B**) y ramène au menu court.
 
 ### Mes points et traces
 
@@ -379,6 +379,17 @@ Touche la position en haut à gauche (ou **Menu** → **Formats de position**). 
 - **degrés, minutes, secondes** : pour un GPS de randonnée ou marin.
 
 Touche une ligne, ou vas-y avec les flèches, puis **A · Copier** la met dans le presse-papiers, prête à coller dans un message, et **X · Afficher** change le format affiché en haut à gauche (comme **Réglages** → **Format de position**).
+
+### Envoyer des points, des lignes et des traces à un autre téléphone
+
+**Menu** → **Envoyer ou coller** (aussi la dernière ligne de **Mes points et traces**). OSTIE écrit tes points, lignes, zones et traces en un court texte que n'importe quelle messagerie transporte : SMS, WhatsApp, Signal, un e-mail. L'autre téléphone le colle dans OSTIE et les retrouve, même endroit, même nom, même symbole et même couleur. Rien ne passe par un serveur : c'est toi qui envoies le texte.
+
+- **Tout envoyer** : tous les points, lignes, zones et traces du téléphone. **Choisir quoi envoyer** : coche ceux que tu veux (**A** coche), puis la dernière ligne les envoie. Une trace part allégée : chaque détour de plus de 10 m est gardé. Les notes et les photos restent sur ton téléphone.
+- Le texte est copié tout de suite, et l'écran dit combien de messages il faut (*2 messages* : chacun tient dans un SMS). **Partager dans un message** ouvre la liste des applis d'Android. Pour une radio, chaque message a sa ligne : touche-la pour le copier seul, son bouton de partage (ou **X**) pour le partager seul.
+- **Coller un texte** lit ce que tu as copié du message. Sur un téléphone qui l'a reçu en partage, **Partager** → **OSTIE** fait pareil. S'il manque un message, OSTIE dit lequel : copie-le, puis **Coller à nouveau** ; les messages peuvent arriver dans n'importe quel ordre.
+- OSTIE montre alors ce qu'il va ajouter et ce qui est déjà sur le téléphone (laissé de côté). **Ajouter** les ajoute ; ils sont à toi, comme tes propres points. Juste après, **Annuler** les retire tous.
+
+Le texte ressemble à `OST1 1/2 EAE1 182000…2S87.` : seulement des majuscules et des chiffres, pour qu'un SMS, une messagerie ou une recopie à la main ne puisse pas l'abîmer. Des minuscules, des espaces, ou un `O` écrit pour un `0` sont lus quand même.
 
 ## 9. Le cap et la flèche
 

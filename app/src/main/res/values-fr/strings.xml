@@ -261,4 +261,56 @@
     <string name="tab_shapes">Lignes %1$d</string>
     <string name="shape_deleted">Supprimé : %1$s</string>
     <string name="kept_as_line">Gardée : %1$s, dans Mes points et traces, onglet Lignes</string>
+
+    <!-- Block X1b: mission elements as a text to paste (F-30, ADR 0006). -->
+    <string name="send_paste">Envoyer ou coller</string>
+    <string name="send_everything">Tout envoyer</string>
+    <string name="choose_what_to_send">Choisir quoi envoyer</string>
+    <string name="paste_a_text">Coller un texte</string>
+    <string name="paste_a_text_sub">Un message copié, ou partagé vers OSTIE</string>
+    <string name="send_ticked">Envoyer les %1$d cochés</string>
+    <string name="copied_messages">Copié · %1$s</string>
+    <string name="too_long">Trop long pour 99 messages : choisis moins d\'éléments</string>
+    <string name="share_in_a_message">Partager dans un message</string>
+    <string name="copy_again">Copier à nouveau</string>
+    <string name="one_by_one">Un par un, pour une radio</string>
+    <string name="message_k_of_n">Message %1$d sur %2$d</string>
+    <string name="paste_again">Coller à nouveau</string>
+    <string name="nothing_found">Pas de texte OSTIE dans ce qui a été collé. Copie le message, puis Coller à nouveau.</string>
+    <string name="newer_version">Fait par un OSTIE plus récent : mets l\'appli à jour.</string>
+    <string name="text_damaged">Le texte est abîmé : redemande-le.</string>
+    <string name="messages_here">%1$d messages sur %2$d sont là</string>
+    <string name="messages_missing">Il manque : message %1$s</string>
+    <string name="messages_damaged">Abîmé, redemande-le : message %1$s</string>
+    <string name="to_add">À ajouter : %1$s</string>
+    <string name="already_here">Déjà sur le téléphone, laissés : %1$d</string>
+    <string name="cannot_draw">Impossibles à dessiner, laissés : %1$d</string>
+    <string name="nothing_new">Rien de nouveau : tout est déjà sur le téléphone.</string>
+    <string name="add">Ajouter</string>
+    <string name="see_them_on_map">Les voir sur la carte</string>
+    <string name="added_n">Ajoutés : %1$d</string>
+    <plurals name="messages">
+        <item quantity="one">%1$d message</item>
+        <item quantity="other">%1$d messages</item>
+    </plurals>
+    <plurals name="n_points">
+        <item quantity="one">%1$d point</item>
+        <item quantity="other">%1$d points</item>
+    </plurals>
+    <plurals name="n_lines">
+        <item quantity="one">%1$d ligne</item>
+        <item quantity="other">%1$d lignes</item>
+    </plurals>
+    <plurals name="n_areas">
+        <item quantity="one">%1$d zone</item>
+        <item quantity="other">%1$d zones</item>
+    </plurals>
+    <plurals name="n_tracks">
+        <item quantity="one">%1$d trace</item>
+        <item quantity="other">%1$d traces</item>
+    </plurals>
+    <plurals name="n_elements">
+        <item quantity="one">%1$d élément</item>
+        <item quantity="other">%1$d éléments</item>
+    </plurals>
 </resources>

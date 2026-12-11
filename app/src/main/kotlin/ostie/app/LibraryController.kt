@@ -9,6 +9,10 @@ import ostie.core.ObjectId
 import ostie.core.Session
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
+import ostie.core.paste.PasteFormat
+import ostie.core.paste.PasteObjects
+import ostie.core.paste.PasteReader
+import ostie.core.paste.PasteResult
 
 /** The screens of the short menu (block I2), each one step from the one it goes back to. */
 sealed interface LibraryScreen {
@@ -49,6 +53,35 @@ sealed interface LibraryScreen {
     /** The position of `place` in every format (F-23): A copies the one selected, X makes it the one shown. */
     data class Formats(
         val place: LatLon,
+    ) : LibraryScreen
+
+    /** *Send or paste* (block X1): `back` is the short menu or the list it was opened from. */
+    data class Exchange(
+        val back: LibraryScreen,
+    ) : LibraryScreen
+
+    /** The elements to tick, then the last line sends them. */
+    data class Choose(
+        val ticked: Set<ObjectId>,
+        val exchange: Exchange,
+    ) : LibraryScreen
+
+    /** The text made and copied. Empty `pieces`: too long, choose fewer. */
+    data class Sent(
+        val pieces: List<String>,
+        val exchange: Exchange,
+    ) : LibraryScreen
+
+    /** What a paste gave; `preview` once every piece is there. `exchange` is `null` for a text shared to OSTIE. */
+    data class Paste(
+        val result: PasteResult,
+        val preview: PasteObjects.Preview?,
+        val exchange: Exchange?,
+    ) : LibraryScreen
+
+    /** What was just added, for one *Undo*. */
+    data class Added(
+        val ids: List<ObjectId>,
     ) : LibraryScreen
 }
 
@@ -116,6 +149,17 @@ class LibraryController(
         fun copyText(text: String)
 
         fun version(): String
+
+        /** Puts the text to paste on the clipboard; the screen says it, no toast. */
+        fun copyMessages(text: String)
+
+        /** Offers a text to Android's share sheet: any messaging app. */
+        fun shareText(text: String)
+
+        fun clipboardText(): String?
+
+        /** Objects were added or removed by a paste or its undo: save and draw again. */
+        fun objectsChanged()
     }
 
     var screen by mutableStateOf<LibraryScreen?>(null)
@@ -244,6 +288,21 @@ class LibraryController(
             LibraryScreen.Settings -> show(LibraryScreen.Menu, ShortMenuLine.SETTINGS.ordinal)
             is LibraryScreen.Note -> show(LibraryScreen.Settings, settingLines().indexOf(s.line))
             is LibraryScreen.Formats -> close()
+            is LibraryScreen.Exchange ->
+                show(
+                    s.back,
+                    if (s.back ==
+                        LibraryScreen.Menu
+                    ) {
+                        ShortMenuLine.SEND_PASTE.ordinal
+                    } else {
+                        0
+                    },
+                )
+            is LibraryScreen.Choose -> show(s.exchange, ExchangeLine.CHOOSE.ordinal)
+            is LibraryScreen.Sent -> show(s.exchange, ExchangeLine.SEND_EVERYTHING.ordinal)
+            is LibraryScreen.Paste -> s.exchange?.let { show(it, ExchangeLine.PASTE.ordinal) } ?: close()
+            is LibraryScreen.Added -> close()
         }
     }
 
@@ -253,6 +312,7 @@ class LibraryController(
             LibraryScreen.Menu ->
                 when (ShortMenuLine.entries.getOrNull(selected)) {
                     ShortMenuLine.MY_THINGS -> show(LibraryScreen.Lists(LibraryTab.POINTS))
+                    ShortMenuLine.SEND_PASTE -> show(LibraryScreen.Exchange(LibraryScreen.Menu))
                     ShortMenuLine.MY_MAPS -> host.openMaps()
                     ShortMenuLine.SETTINGS -> openSettings()
                     ShortMenuLine.ALL_ACTIONS -> host.openAllActions()
@@ -262,7 +322,9 @@ class LibraryController(
                 val items = items(s.tab)
                 if (selected < items.size) {
                     show(LibraryScreen.Sheet(items[selected].id, s.tab, back = s))
-                } else if (items.isNotEmpty()) {
+                } else if (selected == listRows(items.size) - 1) {
+                    show(LibraryScreen.Exchange(s))
+                } else {
                     eye(selected)
                 }
             }
@@ -313,6 +375,47 @@ class LibraryController(
             }
             is LibraryScreen.Note -> Unit
             is LibraryScreen.Formats -> copyFormat()
+            is LibraryScreen.Exchange ->
+                when (ExchangeLine.entries.getOrNull(selected)) {
+                    ExchangeLine.SEND_EVERYTHING -> send(sendable(), s)
+                    ExchangeLine.CHOOSE -> show(LibraryScreen.Choose(emptySet(), s))
+                    ExchangeLine.PASTE -> paste(host.clipboardText(), s)
+                    null -> Unit
+                }
+            is LibraryScreen.Choose -> {
+                val all = sendable()
+                if (selected < all.size) {
+                    screen = s.copy(ticked = toggled(s.ticked, all[selected].id))
+                } else {
+                    send(all.filter { it.id in s.ticked }, s.exchange)
+                }
+            }
+            is LibraryScreen.Sent ->
+                when (selected) {
+                    0 -> host.shareText(s.pieces.joinToString("\n"))
+                    1 -> host.copyMessages(s.pieces.joinToString("\n"))
+                    else -> s.pieces.getOrNull(selected - 2)?.let(host::copyMessages)
+                }
+            is LibraryScreen.Paste -> {
+                val preview = s.preview
+                when {
+                    preview == null -> if (selected == 0) paste(host.clipboardText(), s.exchange) else back()
+                    preview.toAdd.isEmpty() || selected == 2 -> back()
+                    selected == 0 -> {
+                        val ids = PasteObjects.add(session(), preview.toAdd)
+                        host.objectsChanged()
+                        show(LibraryScreen.Added(ids))
+                    }
+                    selected == 1 -> host.seeOnMap(preview.toAdd.flatMap { it.points })
+                }
+            }
+            is LibraryScreen.Added -> {
+                if (selected == 0) {
+                    s.ids.forEach { id -> if (session().state().objects.containsKey(id)) session().delete(id) }
+                    host.objectsChanged()
+                }
+                close()
+            }
             is LibraryScreen.Confirm -> {
                 if (selected == 0) return back()
                 objectOf(s.sheet.id)?.let(host::delete)
@@ -346,7 +449,13 @@ class LibraryController(
                     else -> Unit
                 }
             ListKey.Confirm -> confirm()
-            ListKey.Eye -> if (s is LibraryScreen.Formats) showFormat() else eye(selected)
+            ListKey.Eye ->
+                when (s) {
+                    is LibraryScreen.Formats -> showFormat()
+                    is LibraryScreen.Sent -> shareSelected()
+                    is LibraryScreen.Choose -> confirm()
+                    else -> eye(selected)
+                }
             ListKey.Back -> back()
             ListKey.Close -> close()
         }
@@ -411,7 +520,7 @@ class LibraryController(
     private fun rows(s: LibraryScreen): Int =
         when (s) {
             LibraryScreen.Menu -> ShortMenuLine.entries.size
-            is LibraryScreen.Lists -> items(s.tab).size.let { if (it == 0) 0 else it + 1 }
+            is LibraryScreen.Lists -> listRows(items(s.tab).size)
             is LibraryScreen.Sheet -> objectOf(s.id)?.let { actions(it).size } ?: 0
             is LibraryScreen.Rename -> 0
             is LibraryScreen.Confirm -> 2
@@ -419,7 +528,72 @@ class LibraryController(
             LibraryScreen.Settings -> settingLines().size
             is LibraryScreen.Note -> 0
             is LibraryScreen.Formats -> CoordinateFormat.entries.size
+            is LibraryScreen.Exchange -> ExchangeLine.entries.size
+            is LibraryScreen.Choose -> sendable().size + 1
+            is LibraryScreen.Sent -> if (s.pieces.isEmpty()) 0 else 2 + if (s.pieces.size > 1) s.pieces.size else 0
+            is LibraryScreen.Paste ->
+                when {
+                    s.preview == null -> 2
+                    s.preview.toAdd.isEmpty() -> 1
+                    else -> 3
+                }
+            is LibraryScreen.Added -> 2
         }
+
+    /** The objects of a list, then *Hide all* when there is one, then *Send or paste*. */
+    private fun listRows(objects: Int): Int = if (objects == 0) 1 else objects + 2
+
+    // --- Send or paste (block X1, ADR 0006) ---
+
+    private val reader = PasteReader()
+
+    /** What a text can carry, in the order of the lists: points, lines and areas, tracks. Notes stay. */
+    fun sendable(): List<MapObject> {
+        val objects = session().state().objects
+        val listed =
+            listOf(LibraryTab.POINTS, LibraryTab.SHAPES, LibraryTab.TRACKS)
+                .flatMap { items(it) }
+                .mapNotNull { objects[it.id] }
+                .ifEmpty { objects.values.toList() }
+        return listed.filter { PasteObjects.element(it) != null }
+    }
+
+    /** Offers the selected message alone to the share sheet: X, or the share button of its line. */
+    fun shareSelected() {
+        val s = screen as? LibraryScreen.Sent ?: return
+        s.pieces.getOrNull(selected - 2)?.let(host::shareText)
+    }
+
+    private fun send(
+        objects: List<MapObject>,
+        exchange: LibraryScreen.Exchange,
+    ) {
+        if (objects.isEmpty()) return
+        val pieces =
+            runCatching {
+                PasteFormat.write(objects.mapNotNull { PasteObjects.element(it) })
+            }.getOrDefault(emptyList())
+        if (pieces.isNotEmpty()) host.copyMessages(pieces.joinToString("\n"))
+        show(LibraryScreen.Sent(pieces, exchange))
+    }
+
+    /**
+     * Reads a pasted text, from the clipboard or shared to OSTIE. The pieces found are kept until
+     * the text is whole, so they can come one message at a time.
+     */
+    fun pasteText(text: String?) = paste(text ?: host.clipboardText(), null)
+
+    private fun paste(
+        text: String?,
+        exchange: LibraryScreen.Exchange?,
+    ) {
+        val result = reader.paste(text.orEmpty())
+        val preview =
+            (result as? PasteResult.Complete)?.let {
+                PasteObjects.preview(it.elements, session().state().objects.values)
+            }
+        show(LibraryScreen.Paste(result, preview, exchange))
+    }
 
     /** Left and right on the photo's percent, or its − and + buttons: by 10 %, from 10 % to 90 %. */
     fun alpha(

@@ -7,6 +7,7 @@ import ostie.core.MapObject
 import ostie.core.ObjectId
 import ostie.core.PointSymbols
 import ostie.core.Session
+import ostie.core.Shapes
 import ostie.core.grid.LatLon
 import kotlin.math.abs
 import kotlin.math.cos
@@ -43,9 +44,10 @@ object PasteObjects {
                     PasteElement(Kinds.POI, name, listOf(point), symbol = symbol ?: PointSymbols.POINT)
                 }
             }
+            // What the other phone could not draw is not sent: a line or a track of one point, an area of two.
             Kinds.LINE, Kinds.AREA ->
                 PasteElement(o.kind, name, LinePath.decode(o.fields), colour = o.colour).takeIf {
-                    it.points.isNotEmpty()
+                    it.points.size >= Shapes.minPoints(o.kind)
                 }
             Kinds.TRACK -> {
                 val points = LinePath.decode(o.fields)
@@ -53,7 +55,7 @@ object PasteObjects {
                     Kinds.TRACK,
                     name,
                     if (lightenTracks) lighten(points) else points,
-                ).takeIf { it.points.isNotEmpty() }
+                ).takeIf { it.points.size >= 2 }
             }
             else -> null
         }

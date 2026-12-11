@@ -262,4 +262,56 @@
     <string name="tab_shapes">Lines %1$d</string>
     <string name="shape_deleted">Deleted: %1$s</string>
     <string name="kept_as_line">Kept: %1$s, in My points and tracks, tab Lines</string>
+
+    <!-- Block X1b: mission elements as a text to paste (F-30, ADR 0006). -->
+    <string name="send_paste">Send or paste</string>
+    <string name="send_everything">Send everything</string>
+    <string name="choose_what_to_send">Choose what to send</string>
+    <string name="paste_a_text">Paste a text</string>
+    <string name="paste_a_text_sub">A message copied, or shared to OSTIE</string>
+    <string name="send_ticked">Send the %1$d ticked</string>
+    <string name="copied_messages">Copied · %1$s</string>
+    <string name="too_long">Too long for 99 messages: choose fewer elements</string>
+    <string name="share_in_a_message">Share in a message</string>
+    <string name="copy_again">Copy again</string>
+    <string name="one_by_one">One by one, for a radio</string>
+    <string name="message_k_of_n">Message %1$d of %2$d</string>
+    <string name="paste_again">Paste again</string>
+    <string name="nothing_found">No OSTIE text in what was pasted. Copy the message, then Paste again.</string>
+    <string name="newer_version">Made by a newer OSTIE: update the app.</string>
+    <string name="text_damaged">The text is damaged: ask for it again.</string>
+    <string name="messages_here">%1$d of %2$d messages here</string>
+    <string name="messages_missing">Missing: message %1$s</string>
+    <string name="messages_damaged">Damaged, ask for it again: message %1$s</string>
+    <string name="to_add">To add: %1$s</string>
+    <string name="already_here">Already on the phone, skipped: %1$d</string>
+    <string name="cannot_draw">Cannot be drawn, skipped: %1$d</string>
+    <string name="nothing_new">Nothing new: everything is already on the phone.</string>
+    <string name="add">Add</string>
+    <string name="see_them_on_map">See them on the map</string>
+    <string name="added_n">Added: %1$d</string>
+    <plurals name="messages">
+        <item quantity="one">%1$d message</item>
+        <item quantity="other">%1$d messages</item>
+    </plurals>
+    <plurals name="n_points">
+        <item quantity="one">%1$d point</item>
+        <item quantity="other">%1$d points</item>
+    </plurals>
+    <plurals name="n_lines">
+        <item quantity="one">%1$d line</item>
+        <item quantity="other">%1$d lines</item>
+    </plurals>
+    <plurals name="n_areas">
+        <item quantity="one">%1$d area</item>
+        <item quantity="other">%1$d areas</item>
+    </plurals>
+    <plurals name="n_tracks">
+        <item quantity="one">%1$d track</item>
+        <item quantity="other">%1$d tracks</item>
+    </plurals>
+    <plurals name="n_elements">
+        <item quantity="one">%1$d element</item>
+        <item quantity="other">%1$d elements</item>
+    </plurals>
 </resources>

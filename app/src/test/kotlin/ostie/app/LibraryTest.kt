@@ -12,6 +12,9 @@ import ostie.core.Session
 import ostie.core.Shapes
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
+import ostie.core.paste.PasteFormat
+import ostie.core.paste.PasteReader
+import ostie.core.paste.PasteResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -45,11 +48,11 @@ class LibraryTest {
     @Test
     fun theShortMenuLeadsToMyThingsMyMapsAndEveryOtherAction() {
         assertEquals(
-            listOf("My points and tracks", "My maps", "Settings", "All actions"),
+            listOf("My points and tracks", "Send or paste", "My maps", "Settings", "All actions"),
             ShortMenuLine.entries.map { textOf(it.label) },
         )
         assertEquals(
-            listOf("Mes points et traces", "Mes cartes", "Réglages", "Toutes les actions"),
+            listOf("Mes points et traces", "Envoyer ou coller", "Mes cartes", "Réglages", "Toutes les actions"),
             ShortMenuLine.entries.map { textOf(it.label, "values-fr") },
         )
     }
@@ -232,8 +235,24 @@ class LibraryTest {
                 }
 
                 override fun version() = "0.1.0-dev"
+
+                override fun copyMessages(text: String) {
+                    did += "copied $text"
+                }
+
+                override fun shareText(text: String) {
+                    did += "shared $text"
+                }
+
+                override fun clipboardText() = clipboard
+
+                override fun objectsChanged() {
+                    did += "changed"
+                }
             },
         )
+
+    private var clipboard: String? = null
 
     private var settingsNow = AppSettings(Theme.DAY, CoordinateFormat.MGRS, grid = true, overLock = false)
 
@@ -298,8 +317,8 @@ class LibraryTest {
 
     @Test
     fun theShortMenuOpensMyMapsAndTheMenuOfAllActions() {
-        lib.openMenu()
-        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        lib.openMenu(ShortMenuLine.MY_MAPS.ordinal)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
         lib.openMenu(ShortMenuLine.ALL_ACTIONS.ordinal)
         keys(KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(listOf("maps", "all"), did)
@@ -344,8 +363,13 @@ class LibraryTest {
     @Test
     fun I4_settingsWithKeysOnly() {
         lib.openMenu()
-        // Settings is the third line of the short menu; it opens on the theme in use.
-        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        // Settings is the fourth line of the short menu; it opens on the theme in use.
+        keys(
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_CENTER,
+        )
         assertEquals(LibraryScreen.Settings, lib.screen)
         assertEquals(0, lib.selected)
         keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
@@ -476,5 +500,187 @@ class LibraryTest {
         )
         assertFalse(line in session.state().objects)
         assertEquals(LibraryScreen.Lists(LibraryTab.SHAPES), lib.screen)
+    }
+
+    // --- Block X1b: send and paste mission elements as a text (F-30, ADR 0006) ---
+
+    private fun copied(): String = did.last { it.startsWith("copied ") }.removePrefix("copied ")
+
+    private fun readBack(text: String): List<String> =
+        (PasteReader().paste(text) as PasteResult.Complete).elements.map { it.name }
+
+    @Test
+    fun X1_sendEverythingCopiesTheTextAndSaysHowManyMessages() {
+        point("Near", 49.801, 6.30)
+        point("Far", 49.90, 6.30)
+        shape(Kinds.LINE, "Montée", LatLon(49.8, 6.3), LatLon(49.801, 6.301))
+        val track = session.createObject(Kinds.TRACK, mapOf(Fields.NAME to "Trace"))
+        session.update(
+            track,
+            mapOf(LinePath.field(0) to LinePath.encode(listOf(LatLon(49.8, 6.3), LatLon(49.81, 6.31)))),
+        )
+        session.createObject(Kinds.NOTE, mapOf(Fields.NOTE to "Stays here"))
+        lib.openMenu(ShortMenuLine.SEND_PASTE.ordinal)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(LibraryScreen.Exchange(LibraryScreen.Menu), lib.screen)
+        assertEquals(4, lib.sendable().size)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        val sent = lib.screen as LibraryScreen.Sent
+        assertEquals(sent.pieces.joinToString("\n"), copied())
+        assertEquals(setOf("Near", "Far", "Montée", "Trace"), readBack(copied()).toSet())
+        // Share the whole text, then each message alone: A copies it, X shares it.
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals("shared ${copied()}", did.last())
+        if (sent.pieces.size > 1) {
+            keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_BUTTON_X)
+            assertEquals("shared ${sent.pieces[0]}", did.last())
+        }
+        keys(KeyEvent.KEYCODE_BACK)
+        assertEquals(LibraryScreen.Exchange(LibraryScreen.Menu), lib.screen)
+    }
+
+    @Test
+    fun X1_theNumberOfMessagesIsSaidInWords() {
+        assertEquals("1 message", messagesText(1, "values"))
+        assertEquals("2 messages", messagesText(2, "values"))
+        assertEquals("1 message", messagesText(1, "values-fr"))
+        assertEquals("2 messages", messagesText(2, "values-fr"))
+        for (id in listOf(
+            R.string.send_paste,
+            R.string.send_everything,
+            R.string.choose_what_to_send,
+            R.string.paste_a_text,
+        )) {
+            assertTrue(textOf(id)!!.isNotBlank())
+            assertTrue(textOf(id, "values-fr")!!.isNotBlank())
+        }
+    }
+
+    @Test
+    fun X1_chooseWhatToSendWithKeysOnly() {
+        point("Near", 49.801, 6.30)
+        point("Far", 49.90, 6.30)
+        lib.openMenu(ShortMenuLine.SEND_PASTE.ordinal)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertTrue(lib.screen is LibraryScreen.Choose)
+        // The second line is ticked with A, then the last line sends what is ticked.
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        repeat(3) { keys(KeyEvent.KEYCODE_DPAD_DOWN) }
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertTrue(lib.screen is LibraryScreen.Sent)
+        assertEquals(listOf("Far"), readBack(copied()))
+    }
+
+    @Test
+    fun X1_theListsLeadToSendOrPaste() {
+        point("A", 49.801, 6.30)
+        lib.openMenu()
+        // One object, Hide all, then Send or paste.
+        keys(
+            KeyEvent.KEYCODE_DPAD_CENTER,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_CENTER,
+        )
+        assertEquals(LibraryScreen.Exchange(LibraryScreen.Lists(LibraryTab.POINTS)), lib.screen)
+        keys(KeyEvent.KEYCODE_BACK)
+        assertEquals(LibraryScreen.Lists(LibraryTab.POINTS), lib.screen)
+    }
+
+    @Test
+    fun X1_pasteInTheWrongOrderAMissingPieceThenAddAndUndo() {
+        val other =
+            run {
+                var t = 1L
+                Session.create("Other", AuthorId("ami"), HybridClock(AuthorId("ami")) { t++ })
+            }
+        repeat(12) {
+            other.createObject(
+                Kinds.POI,
+                mapOf(
+                    Fields.NAME to "Point numéro $it",
+                    Fields.LAT to "49.8$it",
+                    Fields.LON to "6.3$it",
+                ),
+            )
+        }
+        val pieces =
+            PasteFormat.write(
+                other
+                    .state()
+                    .objects.values
+                    .mapNotNull {
+                        ostie.core.paste.PasteObjects
+                            .element(it)
+                    },
+            )
+        assertTrue(pieces.size >= 2)
+        val mine = point("Point numéro 0", 49.80, 6.30)
+
+        // Every piece but the first, last one first.
+        clipboard = "Voilà : " + pieces.drop(1).reversed().joinToString("\n")
+        lib.openMenu(ShortMenuLine.SEND_PASTE.ordinal)
+        keys(
+            KeyEvent.KEYCODE_DPAD_CENTER,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_CENTER,
+        )
+        val waiting = (lib.screen as LibraryScreen.Paste).result
+        assertEquals(PasteResult.Waiting(pieces.size, missing = listOf(1), damaged = emptyList()), waiting)
+
+        // The missing piece, then Paste again.
+        clipboard = pieces.first()
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        val preview = (lib.screen as LibraryScreen.Paste).preview!!
+        assertEquals(11, preview.toAdd.size)
+        assertEquals(listOf("Point numéro 0"), preview.already.map { it.name })
+
+        // Add: the phone is the creator of what it added; Undo takes it all back.
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        val added = (lib.screen as LibraryScreen.Added).ids
+        assertEquals(12, session.state().objects.size)
+        assertTrue(added.all { session.mayDecide(it) })
+        assertTrue("changed" in did)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(
+            listOf(mine),
+            session
+                .state()
+                .objects.keys
+                .toList(),
+        )
+        assertNull(lib.screen)
+    }
+
+    @Test
+    fun X1_aTextSharedToOstieOpensItsPreview() {
+        val text =
+            PasteFormat.write(
+                listOf(ostie.core.paste.PasteElement(Kinds.POI, "Source", listOf(LatLon(49.8, 6.3)))),
+            )
+        lib.pasteText(text.single())
+        val s = lib.screen as LibraryScreen.Paste
+        assertEquals(listOf("Source"), s.preview!!.toAdd.map { it.name })
+        // Nothing on the clipboard: said, nothing added.
+        clipboard = "Rendez-vous à 8 h"
+        lib.pasteText(null)
+        assertEquals(PasteResult.NothingFound, (lib.screen as LibraryScreen.Paste).result)
+    }
+
+    private fun messagesText(
+        n: Int,
+        dir: String,
+    ): String {
+        val xml = java.io.File("src/main/res/$dir/strings.xml").readText()
+        val block =
+            Regex(
+                """<plurals name="messages">(.*?)</plurals>""",
+                RegexOption.DOT_MATCHES_ALL,
+            ).find(xml)!!.groupValues[1]
+        val quantity = if (n == 1) "one" else "other"
+        return Regex(
+            """<item quantity="$quantity">([^<]*)</item>""",
+        ).find(block)!!.groupValues[1].replace("%1\$d", "$n")
     }
 }
