@@ -7,7 +7,7 @@ OSTIE est une carte qui marche sans réseau. Tu télécharges une région une fo
 ## 1. Démarrer
 
 1. Installe l'appli (le fichier `.apk`) et ouvre-la.
-2. Au premier lancement, elle ouvre **Mes cartes** sur les régions. Choisis-en une et télécharge-la, en Wi-Fi de préférence : une région pèse entre 70 et 400 Mo.
+2. Au premier lancement, elle ouvre **Mes cartes** sur les régions, rangées par pays : France, Benelux… Rien n'est encore téléchargé, à part la carte du monde légère livrée avec l'appli. Appuie sur un pays (**A · Ouvrir**) pour voir ses régions, et sur **B · Retour** pour remonter d'un niveau. Choisis une région et télécharge-la, en Wi-Fi de préférence : une région pèse entre 70 et 400 Mo.
 3. C'est tout. La carte reste sur le téléphone et n'expire jamais.
 
 Pas de réseau, ou une carte faite ailleurs ? Sur **Mes cartes** la ligne **Importer un fichier carte…** prend un fichier carte (`.pmtiles`) présent sur le téléphone : reçu de quelqu'un, ou fabriqué sur un ordinateur avec les scripts du dépôt OSTIE-Maps. Une carte importée ainsi vient pour l'instant sans ses noms de lieux, son relief ni ses courbes de niveau. Quatre façons de faire ta propre carte : *Tes propres cartes, pas à pas* plus bas.
@@ -121,6 +121,7 @@ Les régions du catalogue sont fabriquées par le dépôt `OSTIE-Maps` sur GitHu
        {
          "id": "my-area",
          "name": "My area",
+         "group": ["france"],
          "maxzoom": 15,
          "osm": ["europe/france/lorraine"],
          "elevation": "rgealti",
@@ -130,7 +131,7 @@ Les régions du catalogue sont fabriquées par le dépôt `OSTIE-Maps` sur GitHu
 
    Tu dois voir ton bloc au-dessus de celui de `luxembourg`, avec le même retrait.
 4. Adapte-le à ta zone :
-   - `id` : un nom court en minuscules, avec des tirets, sans espace. `name` : le nom affiché dans l'appli.
+   - `id` : un nom court en minuscules, avec des tirets, sans espace. `name` : le nom affiché dans l'appli. `group` : sa place dans la liste de l'appli, le pays ou le groupe depuis le haut (`["france"]`, `["benelux"]`, `["benelux", "belgium"]`…).
    - `polygon` : les coins de ta zone, chacun en `[longitude, latitude]`, le dernier identique au premier. Sur openstreetmap.org, un clic droit → **Afficher l'adresse** donne *latitude, longitude* d'un endroit (attention, dans l'autre ordre). Commence petit : 0,1° fait environ 7 à 11 km.
    - `osm` : l'extrait Geofabrik qui couvre la zone (son chemin sur download.geofabrik.de sans `-latest.osm.pbf`), pour les noms de lieux : `europe/luxembourg`, `europe/france/lorraine`, `europe/france/alsace`…
    - `elevation` : `rgealti` en France, `lidar-lu` au Luxembourg. La vérification de *Build one region* ci-dessous a besoin de l'un des deux.

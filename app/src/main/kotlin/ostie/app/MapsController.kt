@@ -83,22 +83,10 @@ class MapsController(
             activity.lifecycleScope.launch {
                 val installed = installedMaps()
                 (state as? ChooserState.Browsing)?.let { state = it.copy(installed = installed) }
-                val regions = downloader.catalogue()?.let { c -> c.regions to c.defaultIndex() }
+                val regions = downloader.catalogue()?.regions
                 val browsing = state as? ChooserState.Browsing ?: return@launch
-                val loaded =
-                    browsing.copy(
-                        regions = regions?.first.orEmpty(),
-                        offline = regions == null,
-                        // The suggested region, when no map is installed yet and the user has not moved down the list.
-                        selected =
-                            if (browsing.selected == 0 &&
-                                browsing.installed.isEmpty()
-                            ) {
-                                regions?.second ?: 0
-                            } else {
-                                browsing.selected
-                            },
-                    )
+                // No region is suggested (D-82): the selection stays where it is.
+                val loaded = browsing.copy(regions = regions.orEmpty(), offline = regions == null)
                 // From *Keep the map*: the selection starts on the first source, past the regions.
                 val firstSource = loaded.rows.indexOfFirst { it is MapRow.Source || it is MapRow.AddSource }
                 state = if (showSources && firstSource >= 0) loaded.copy(selected = firstSource) else loaded
@@ -147,6 +135,7 @@ class MapsController(
                 when (val row = now.current) {
                     null -> Unit
                     is MapRow.Installed -> putOnTop(now, row.map)
+                    is MapRow.Group -> state = now.copy(path = now.path + row.id, selected = 0, message = null)
                     is MapRow.Region -> download(now, row.entry)
                     is MapRow.Source -> startCut(now, row.source)
                     MapRow.Import -> {
@@ -175,9 +164,15 @@ class MapsController(
         }
     }
 
-    /** B inside a step goes back to the list; on the list it closes. */
+    /** B inside a step goes back to the list; inside a group, up one level, on the group left; on the list it closes. */
     fun back() {
-        when (val now = state) {
+        val now = state
+        if (now is ChooserState.Browsing && now.path.isNotEmpty()) {
+            val up = now.copy(path = now.path.dropLast(1), message = null)
+            state = up.copy(selected = up.rows.indexOf(MapRow.Group(now.path.last())).coerceAtLeast(0))
+            return
+        }
+        when (now) {
             is ChooserState.ConfirmDelete -> state = now.browsing
             is ChooserState.AddingSource, is ChooserState.Cutting -> open()
             else -> close()

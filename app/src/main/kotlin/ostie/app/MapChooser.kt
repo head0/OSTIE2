@@ -34,10 +34,12 @@ import ostie.core.map.CatalogueFile
 import ostie.core.map.CutDetail
 import ostie.core.map.InstalledMap
 import ostie.core.map.MapPart
+import ostie.core.map.RegionNode
 import ostie.core.map.SeeThrough
 import ostie.core.map.TileArea
 import ostie.core.map.TileSource
 import ostie.core.map.missing
+import ostie.core.map.regionsUnder
 import ostie.core.map.toFetch
 import ostie.core.map.updateAvailable
 import java.text.NumberFormat
@@ -67,6 +69,11 @@ sealed interface MapRow {
         /** What Y downloads, in bytes: the region again, or the missing files. */
         val fixBytes: Long get() = if (update) entry?.downloadBytes ?: 0L else fetch.values.sumOf { it.bytes }
     }
+
+    /** A country or group of the list of regions (D-82): A opens what is under it. */
+    data class Group(
+        val id: String,
+    ) : MapRow
 
     /** A ready-made region of the catalogue, to download. */
     data class Region(
@@ -135,11 +142,27 @@ sealed interface ChooserState {
         val message: String? = null,
         /** The user's own see-through value, in percent (D-55). */
         val own: Int = SeeThrough.OWN_DEFAULT,
+        /** The groups opened in the list of regions (D-82), from the top; empty on the first level. */
+        val path: List<String> = emptyList(),
     ) : ChooserState {
         /** The selected line; `null` when the list is empty. */
         val current: MapRow? get() = rows.getOrNull(selected)
 
+        /** The countries or groups and the regions of the level opened (D-82). */
+        private val level: List<MapRow>
+            get() =
+                regionsUnder(regions.orEmpty(), path).map {
+                    when (it) {
+                        is RegionNode.Group -> MapRow.Group(it.id)
+                        is RegionNode.Region -> MapRow.Region(it.entry)
+                    }
+                }
+
+        // Inside a group, only that level; the maps on the phone and one's own maps are on the first.
         val rows: List<MapRow>
+            get() = if (path.isNotEmpty()) level else firstLevel
+
+        private val firstLevel: List<MapRow>
             get() =
                 installed.mapIndexed { i, p ->
                     val entry = regions?.firstOrNull { it.id == p.map.regionId && p.map.regionId != null }
@@ -154,7 +177,7 @@ sealed interface ChooserState {
                         fetch = p.map.toFetch(p.present, entry),
                     )
                 } +
-                    regions.orEmpty().map(MapRow::Region) +
+                    level +
                     // One's own maps are for everyone since D-72: no expert mode.
                     sources.map(MapRow::Source) + MapRow.Import + MapRow.AddSource
     }
@@ -255,10 +278,20 @@ private fun ColumnScope.Browsing(
             val heading =
                 when {
                     row is MapRow.Installed && i == 0 -> R.string.maps_installed
-                    row is MapRow.Region && state.rows.getOrNull(i - 1) !is MapRow.Region -> R.string.maps_available
+                    (row is MapRow.Region || row is MapRow.Group) &&
+                        state.rows.getOrNull(i - 1).let {
+                            it !is MapRow.Region && it !is MapRow.Group
+                        } -> R.string.maps_available
                     else -> null
                 }
-            heading?.let { BasicText(stringResource(it), style = MUTED.copy(fontWeight = FontWeight.Bold)) }
+            // Inside a group, the heading says where: "Ready-made regions · Benelux › Belgium".
+            heading?.let { id ->
+                val where = state.path.map { groupName(it) }.joinToString(" › ")
+                BasicText(
+                    stringResource(id) + if (where.isEmpty() || i > 0) "" else " · $where",
+                    style = MUTED.copy(fontWeight = FontWeight.Bold),
+                )
+            }
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -286,6 +319,7 @@ private fun ColumnScope.Browsing(
                                 ).joinToString(" · ")
                             row.map.name to sizeText(row.bytes)
                         }
+                        is MapRow.Group -> groupName(row.id) to "›"
                         is MapRow.Region ->
                             row.entry.name to
                                 (
@@ -325,6 +359,7 @@ private fun ColumnScope.Browsing(
     val action =
         when (current) {
             is MapRow.Installed -> if (current.top) null else R.string.put_on_top
+            is MapRow.Group -> R.string.open_group
             is MapRow.Region -> R.string.download
             is MapRow.Source -> R.string.source_cut
             MapRow.Import -> R.string.choose
@@ -367,9 +402,30 @@ private fun ColumnScope.Browsing(
             }
             else -> Unit
         }
-        PanelButton(keyLabel("B", stringResource(R.string.close)), primary = false, maps::close)
+        // Inside a group B goes up one level; on the first level it closes.
+        if (state.path.isEmpty()) {
+            PanelButton(keyLabel("B", stringResource(R.string.close)), primary = false, maps::close)
+        } else {
+            PanelButton(keyLabel("B", stringResource(R.string.back)), primary = false, maps::back)
+        }
     }
 }
+
+/** The name of a group of the list of regions (D-82) in the app's language; an id the app does not know, as written. */
+@Composable
+private fun groupName(id: String): String =
+    when (id) {
+        "france" -> R.string.group_france
+        "benelux" -> R.string.group_benelux
+        "belgium" -> R.string.group_belgium
+        "netherlands" -> R.string.group_netherlands
+        "luxembourg" -> R.string.group_luxembourg
+        "germany" -> R.string.group_germany
+        "switzerland" -> R.string.group_switzerland
+        "italy" -> R.string.group_italy
+        "spain" -> R.string.group_spain
+        else -> null
+    }?.let { stringResource(it) } ?: id
 
 @Composable
 private fun ConfirmDelete(

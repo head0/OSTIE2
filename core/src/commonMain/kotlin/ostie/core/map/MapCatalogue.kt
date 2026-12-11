@@ -29,6 +29,11 @@ data class CatalogueEntry(
     val relief: CatalogueFile? = null,
     /** Contour lines of the region (D-31). Absent in older catalogues and for regions without an elevation source. */
     val contours: CatalogueFile? = null,
+    /**
+     * Where the region sits in the list (D-82): the ids of its groups from the top, e.g. `["benelux", "belgium"]`.
+     * Empty in older catalogues and for a region with no place: it shows at the top.
+     */
+    val group: List<String> = emptyList(),
 ) {
     /** Everything downloaded with the map, as shown before downloading. */
     val downloadBytes: Long
@@ -44,10 +49,31 @@ data class Catalogue(
     val attribution: String,
     val regions: List<CatalogueEntry>,
     val world: CatalogueEntry? = null,
-) {
-    /** Index of the region offered first: `preferredId` if the catalogue has it, else the first one. */
-    fun defaultIndex(preferredId: String = MapSettings.DEFAULT_REGION_ID): Int =
-        regions.indexOfFirst { it.id == preferredId }.coerceAtLeast(0)
+)
+
+/** One line of the list of regions at one level of the tree (D-82). */
+sealed interface RegionNode {
+    /** A country or group: a press opens what is under it. */
+    data class Group(
+        val id: String,
+    ) : RegionNode
+
+    data class Region(
+        val entry: CatalogueEntry,
+    ) : RegionNode
+}
+
+/**
+ * What the list shows under `path` (empty for the top): the groups one level down, in the order of
+ * the catalogue, then the regions placed exactly there.
+ */
+fun regionsUnder(
+    regions: List<CatalogueEntry>,
+    path: List<String>,
+): List<RegionNode> {
+    val groups = regions.filter { it.group.size > path.size && it.group.take(path.size) == path }
+    return groups.map { it.group[path.size] }.distinct().map(RegionNode::Group) +
+        regions.filter { it.group == path }.map(RegionNode::Region)
 }
 
 object MapCatalogue {
@@ -71,6 +97,8 @@ object MapCatalogue {
                 .filter { isPlainFileName(it.file) }
                 .map { region ->
                     region.copy(
+                        // A blank id would be a line with no name: such a region has no place.
+                        group = region.group.takeIf { g -> g.none { it.isBlank() } }.orEmpty(),
                         names = region.names?.takeIf { isPlainFileName(it.file) },
                         relief = region.relief?.takeIf { isPlainFileName(it.file) },
                         contours = region.contours?.takeIf { isPlainFileName(it.file) },
@@ -93,5 +121,4 @@ object MapCatalogue {
  */
 object MapSettings {
     const val CATALOGUE_URL = "https://github.com/head0/OSTIE-Maps/releases/latest/download/catalogue.json"
-    const val DEFAULT_REGION_ID = "luxembourg"
 }
