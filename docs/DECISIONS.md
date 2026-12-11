@@ -442,6 +442,15 @@ Statuses: **accepted**, **proposed** (to be validated), **replaced**.
 **Limits, unchanged from D-65:** only sources that answer without a key (IGN SCAN 25 asks for one and is not listed); never a Google address; the app never fills an address in; code, tests and fixtures carry no real tile server address.
 **Widens D-65.**
 
+---
+
+# ⬇ The fork: OSTIE, second version (from D-67, 10/12/2026)
+
+**Above this line:** the first OSTIE, a team app (shared positions, radio, voice), kept as it was in `head0/OSTIE`.
+**Below this line:** the best offline map app, team mode shelved (D-67), in `head0/OSTIE2` since D-81.
+
+---
+
 ### D-67 — New course: the best offline map app, team mode shelved · accepted · 10/12/2026
 **Context:** on 10/12/2026 Hugo found TacSync, an existing app whose feature list covers almost all of OSTIE's team mode (shared positions, markers, chat, LoRa radios, sessions joined by a code) on Android, iPhone and the web. Read on its site only, not tried. What it does not show: the IGN map, French LiDAR, one's own base maps, use with no account and no server.
 **Choice (Hugo):** OSTIE becomes the best offline map app: the most detail possible, the tools that go with a map, and one's own maps. In his words: "en gros OSM en plus performant et avec ses propres cartes" (read here as: what the OpenStreetMap-based map apps do, but faster and with its own maps).
@@ -543,3 +552,13 @@ Statuses: **accepted**, **proposed** (to be validated), **replaced**.
 2. **The list of regions is a tree:** a first level of countries or groups (France, Benelux, Germany…), and under each a sub-menu. France opens on its regions. Benelux opens on its countries; a country too heavy for one download is cut further (Belgium into Flanders, Wallonia and Brussels, for example). The same rule for Germany and the others.
 3. **Nothing is installed at the start beyond the light world map:** the user picks what they need, region by region.
 **What it changes:** replaces the order of D-69 for what is left (C5, C3, C9, then N1, then block 2; routing and places by kind after, as before). The catalogue (`OSTIE-Maps`) must carry the tree (country or group, then region, then sub-region when a region is cut), and the app's list must show it; how the catalogue file says it is settled in block C5, keeping older app versions able to read the list.
+
+### D-83 — Other countries: Belgium first, then the German Länder along the border; ADR 0007 accepted · accepted · 11/12/2026
+**Context:** [ADR 0007](adr/0007-elevation-sources-other-countries.md) proposes an open terrain model per country of D-79 and asks four questions: the order of the countries, TINITALY for Italy outside the regional LiDAR, contours every 5 m in the flat Netherlands, and contours every 5 m above 2,000 m.
+**Choice (Hugo, answered in the former orchestrator session and relayed word for word):** "l'ordre / belgique / landerlimitrophe de l'allemagne le reste m'en fout de l'ordre / le reste oui".
+1. **Order:** Belgium first, then the German Länder along the border. The rest in whatever order is practical.
+2. **Italy** outside the regional LiDAR: TINITALY (10 m) rather than Copernicus.
+3. **Netherlands:** contours every 5 m are kept, the same rule everywhere.
+4. **Above 2,000 m:** contours every 5 m are kept.
+**The orchestrator's reading, for Hugo to reverse with a word:** "the Länder along the border" are those that touch Belgium, Luxembourg and France (North Rhine-Westphalia, Rhineland-Palatinate, Saarland, Baden-Württemberg), next to the regions OSTIE already covers.
+**What it changes:** ADR 0007 is accepted with its sources. Block C9 starts with Belgium (Wallonia MNT 2021-2022, Flanders and Brussels DHMV II), after the French regions of C5. France stays first (D-82). No map is published without Hugo's go.
