@@ -536,3 +536,10 @@ Statuses: **accepted**, **proposed** (to be validated), **replaced**.
 3. **`head0/OSTIE` stays where it is**, frozen at that commit: not archived, not deleted, description unchanged. Nothing more is merged there.
 4. `head0/OSTIE-Maps` keeps its name.
 **What it changes:** D-67 said "same repository, no new name": the repository changes, the name does not. `CLAUDE.md` names the new repository. Pull request numbers written before this entry (#1 to #112 in `STATUS.md`, `PLAN-phase2.md` and the decisions) are those of `head0/OSTIE`; numbers start again at #1 in `head0/OSTIE2`. Older pages (`NEXT.md`, `HANDOFF.md`, earlier decisions) keep the old repository and the old meaning as they were written.
+
+### D-82 — The maps come first; the list of regions is a tree by country · accepted · 11/12/2026
+**Choice (Hugo):**
+1. **Order:** the maps first, starting with C5 (France), then the other countries of D-79. The night style (N1) and the track with the screen off (block 2) are less urgent; the track is the least urgent of all.
+2. **The list of regions is a tree:** a first level of countries or groups (France, Benelux, Germany…), and under each a sub-menu. France opens on its regions. Benelux opens on its countries; a country too heavy for one download is cut further (Belgium into Flanders, Wallonia and Brussels, for example). The same rule for Germany and the others.
+3. **Nothing is installed at the start beyond the light world map:** the user picks what they need, region by region.
+**What it changes:** replaces the order of D-69 for what is left (C5, C3, C9, then N1, then block 2; routing and places by kind after, as before). The catalogue (`OSTIE-Maps`) must carry the tree (country or group, then region, then sub-region when a region is cut), and the app's list must show it; how the catalogue file says it is settled in block C5, keeping older app versions able to read the list.
