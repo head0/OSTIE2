@@ -32,6 +32,12 @@ The app is used in landscape most of the time, so these are landscape first. The
 | <img src="docs/img/night-line.png" alt="Night theme while drawing a line" width="400"> | <img src="docs/img/red-night-points.png" alt="Red night theme with the list of points" width="400"> |
 | Night theme, drawing a line: three points, 3.7 km. | Red night theme, *My points and tracks*: each point with its distance and magnetic bearing, and an eye to hide it. |
 
+The night themes have their own map colours (block N1): the same place, forest with paths and contour lines.
+
+| Day | Night | Red night |
+| --- | --- | --- |
+| <img src="docs/img/map-style-day.jpg" alt="The same place by day" width="270"> | <img src="docs/img/map-style-night.jpg" alt="The same place at night: dark ground, light lines" width="270"> | <img src="docs/img/map-style-red-night.jpg" alt="The same place in red night: reds only" width="270"> |
+
 <div align="center">
 <img src="docs/img/area-portrait.png" alt="Drawing an area in portrait" width="300">
 

@@ -23,6 +23,9 @@ import androidx.compose.ui.unit.sp
 internal object Look {
     var palette by mutableStateOf(palette(Theme.DAY))
 
+    /** The theme of [palette]: what the drawings on the map take their colours from (D-77). */
+    val theme get() = Theme.entries.first { palette(it) == palette }
+
     /** The panels and buttons on the map: position, navigation, measure. */
     val PANEL get() = palette.panel
 

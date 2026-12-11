@@ -3,8 +3,11 @@ package ostie.app
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
 import android.graphics.RectF
 import ostie.core.PointSymbols
 
@@ -63,8 +66,44 @@ object SymbolIcons {
             text.isNullOrBlank() -> dot(canvas, size, density)
             else -> badge(canvas, size, text, density)
         }
-        return bitmap
+        return tinted(bitmap)
     }
+
+    /** The symbol in the colours of the theme (D-77): a little dimmer at night, in one red in red night. */
+    private fun tinted(bitmap: Bitmap): Bitmap =
+        when (Look.theme) {
+            Theme.DAY -> bitmap
+            Theme.NIGHT -> bitmap.also { Canvas(it).drawColor(Color.argb(60, 0, 0, 0), PorterDuff.Mode.SRC_ATOP) }
+            Theme.RED_NIGHT ->
+                Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888).also {
+                    val red =
+                        ColorMatrix(
+                            floatArrayOf(
+                                0.3f,
+                                0.59f,
+                                0.11f,
+                                0f,
+                                40f,
+                                0f,
+                                0f,
+                                0f,
+                                0f,
+                                0f,
+                                0f,
+                                0f,
+                                0f,
+                                0f,
+                                0f,
+                                0f,
+                                0f,
+                                0f,
+                                1f,
+                                0f,
+                            ),
+                        )
+                    Canvas(it).drawBitmap(bitmap, 0f, 0f, Paint().apply { colorFilter = ColorMatrixColorFilter(red) })
+                }
+        }
 
     private fun stroke(
         color: Int,

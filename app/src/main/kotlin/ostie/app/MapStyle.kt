@@ -5,6 +5,7 @@ import org.json.JSONObject
 import ostie.core.grid.LatLon
 import ostie.core.map.MapLook
 import java.io.File
+import kotlin.math.pow
 
 /** One installed map as the style draws it (D-53). The rectangle and `minZoom` come from the map's header. */
 class StyleMap(
@@ -43,9 +44,23 @@ object MapStyle {
         /** The Map panel's *Relief* and *Contour lines* (block I3). */
         relief: Boolean = true,
         contours: Boolean = true,
+        /** D-77: the night colours (`assets/map/night.json`) put over the day ones for the night themes. */
+        theme: Theme = Theme.DAY,
+        night: String? = null,
     ): String {
         val style = JSONObject(template)
         val templateLayers = style.getJSONArray("layers")
+        val table = if (theme == Theme.DAY || night == null) null else JSONObject(night)
+        val contoursJson = contoursLayers?.let { JSONObject(it) }
+        if (table != null) {
+            MapNight.apply(templateLayers, table, theme)
+            contoursJson?.let { MapNight.apply(it.getJSONArray("layers"), table, theme) }
+        }
+        val ink =
+            Ink(
+                halo = MapNight.colour(table, "_softHalo", "#FFFFFF", theme),
+                edge = MapNight.colour(table, "_waterEdge", WATER_EDGE, theme),
+            )
         val templateSource = style.getJSONObject("sources").getJSONObject("base")
 
         val sources = JSONObject()
@@ -64,7 +79,7 @@ object MapStyle {
         }
 
         fun url(file: File) = "pmtiles://file://${file.absolutePath}"
-        world?.let { addLayers("world", "", it, templateLayers, templateSource, sources, layers) }
+        world?.let { addLayers("world", "", it, templateLayers, templateSource, sources, layers, ink) }
         for ((index, map) in maps.withIndex()) {
             // The first map keeps the names of the single-map style; the others get a number.
             val suffix = if (index == 0) "" else "${index + 1}"
@@ -90,9 +105,43 @@ object MapStyle {
                 val images = JSONObject().put("id", "$name-images").put("type", "raster").put("source", name)
                 if (seeThrough) images.put("paint", JSONObject().put("raster-opacity", map.look.opacity))
                 layers.put(images)
+                // A photo cannot be recoloured: it keeps a veil, under the lines of the maps above it (D-77).
+                if (table != null) {
+                    val (colour, opacity) = MapNight.veil(table, theme)
+                    // The photo's tiles reach past its rectangle by up to one tile of its first zoom.
+                    val pad = 360.0 / 2.0.pow(map.minZoom)
+                    sources.put(
+                        "$name-veil-area",
+                        if (sw == null || ne == null) {
+                            cover(LatLon(-85.0, -180.0), LatLon(85.0, 180.0))
+                        } else {
+                            cover(
+                                LatLon((sw.lat - pad).coerceAtLeast(-85.0), (sw.lon - pad).coerceAtLeast(-180.0)),
+                                LatLon((ne.lat + pad).coerceAtMost(85.0), (ne.lon + pad).coerceAtMost(180.0)),
+                            )
+                        },
+                    )
+                    layers.put(
+                        JSONObject()
+                            .put("id", "$name-veil")
+                            .put("type", "fill")
+                            .put("source", "$name-veil-area")
+                            .put("paint", JSONObject().put("fill-color", colour).put("fill-opacity", opacity)),
+                    )
+                }
                 continue
             }
-            addLayers(name, suffix, map.file, templateLayers, templateSource, sources, layers, linesOnly) { layer ->
+            addLayers(
+                name,
+                suffix,
+                map.file,
+                templateLayers,
+                templateSource,
+                sources,
+                layers,
+                ink,
+                linesOnly,
+            ) { layer ->
                 if (layer.getString("id") != SHADE_BELOW) return@addLayers
                 // A photo has its own shadows: lines only drops the hillshade too.
                 if (relief && map.relief != null && !linesOnly) {
@@ -113,22 +162,34 @@ object MapStyle {
                             .put(
                                 "paint",
                                 JSONObject()
-                                    .put("hillshade-exaggeration", 0.6)
-                                    .put("hillshade-shadow-color", "#473B24")
-                                    .put("hillshade-highlight-color", "#FFFFFF"),
+                                    .put(
+                                        "hillshade-exaggeration",
+                                        table?.getJSONObject("_hillshade")?.getDouble("exaggeration") ?: 0.6,
+                                    ).put(
+                                        "hillshade-shadow-color",
+                                        MapNight.colour(table?.getJSONObject("_hillshade"), "shadow", "#473B24", theme),
+                                    ).put(
+                                        "hillshade-highlight-color",
+                                        MapNight.colour(
+                                            table?.getJSONObject("_hillshade"),
+                                            "highlight",
+                                            "#FFFFFF",
+                                            theme,
+                                        ),
+                                    ),
                             ),
                     )
                 }
-                if (contours && map.contours != null && contoursLayers != null) {
+                if (contours && map.contours != null && contoursJson != null) {
                     sources.put(
                         "contours$suffix",
                         JSONObject().put("type", "vector").put("url", url(map.contours)),
                     )
-                    val lines = JSONObject(contoursLayers).getJSONArray("layers")
+                    val lines = contoursJson.getJSONArray("layers")
                     for (j in 0 until lines.length()) {
                         val line = lines.getJSONObject(j)
                         if (linesOnly && line.getString("type") == "line") {
-                            layers.put(contoursHalo(line, "contours$suffix", suffix))
+                            layers.put(contoursHalo(line, "contours$suffix", suffix, ink))
                         }
                         layers.put(
                             JSONObject(line.toString())
@@ -151,6 +212,7 @@ object MapStyle {
         templateSource: JSONObject,
         sources: JSONObject,
         layers: JSONArray,
+        ink: Ink,
         linesOnly: Boolean = false,
         before: (JSONObject) -> Unit = {},
     ) {
@@ -164,9 +226,9 @@ object MapStyle {
             val copy = JSONObject(layer.toString()).put("id", "$name-$id").put("source", name)
             // A lake keeps its edge, as a line, when its colour is gone.
             if (linesOnly && id == WATER_AREA) {
-                copy.put("type", "line").put("paint", JSONObject().put("line-color", WATER_EDGE).put("line-width", 1.2))
+                copy.put("type", "line").put("paint", JSONObject().put("line-color", ink.edge).put("line-width", 1.2))
             }
-            if (linesOnly && id == PATHS_HALO) copy.put("paint", softHalo())
+            if (linesOnly && id == PATHS_HALO) copy.put("paint", softHalo(ink))
             layers.put(copy)
         }
     }
@@ -176,16 +238,17 @@ object MapStyle {
         line: JSONObject,
         source: String,
         suffix: String,
+        ink: Ink,
     ): JSONObject =
         JSONObject(line.toString())
             .put("id", line.getString("id") + "-halo" + suffix)
             .put("source", source)
-            .put("paint", softHalo())
+            .put("paint", softHalo(ink))
 
     /** The pale edge under a line in lines only: thin, faint and blurred, so a photo still shows around it (D-62). */
-    private fun softHalo() =
+    private fun softHalo(ink: Ink) =
         JSONObject()
-            .put("line-color", "#FFFFFF")
+            .put("line-color", ink.halo)
             .put("line-opacity", 0.4)
             .put("line-blur", 1)
             .put("line-width", JSONArray("[\"interpolate\",[\"linear\"],[\"zoom\"],10,1.4,13,2,16,3]"))
@@ -219,4 +282,10 @@ object MapStyle {
     private const val WATER_AREA = "water"
     private const val PATHS_HALO = "paths-halo"
     private const val WATER_EDGE = "#2F7FBF"
+
+    /** The two colours of lines only that are not in a layer of the template: the pale edge under a line, a lake's edge. */
+    private class Ink(
+        val halo: String,
+        val edge: String,
+    )
 }

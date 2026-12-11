@@ -328,6 +328,7 @@ class MainActivity : ComponentActivity() {
                 drawing.writeText("")
                 val template = assets.open("map/style.json").bufferedReader().use { it.readText() }
                 val contoursLayers = assets.open("map/contours-layers.json").bufferedReader().use { it.readText() }
+                val night = assets.open("map/night.json").bufferedReader().use { it.readText() }
                 val world = maps.world()
                 // The altitudes are read from the same files the hillshade is drawn from.
                 stack.load()
@@ -342,6 +343,8 @@ class MainActivity : ComponentActivity() {
                         contoursLayers,
                         viewSetting.relief,
                         viewSetting.contours,
+                        themeSetting.theme,
+                        night,
                     )
                 }
             }
@@ -600,6 +603,8 @@ class MainActivity : ComponentActivity() {
         if (a.theme != themeSetting.theme) {
             themeSetting.theme = a.theme
             Look.palette = palette(a.theme)
+            // The map has its own night colours (D-77): drawn again, where it is, with what is on it.
+            lifecycleScope.launch { loadStyle(false) }
         }
         if (a.format != coordinateFormat) {
             coordinateFormat = a.format

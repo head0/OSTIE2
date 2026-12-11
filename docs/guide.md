@@ -273,7 +273,7 @@ The relief and the contour lines are in the Map panel. Every choice is kept afte
 
 ### Day, night, red night
 
-**Menu** → **Settings** → **Theme**: **Day**, **Night** or **Red night**; the choice is kept after a restart. Since block I4 the theme is no longer a line of **All actions**. **Night** darkens the map and the panels; **red night** turns every light of OSTIE red, for eyes used to the dark. The bar of the phone (time, battery) does not change.
+**Menu** → **Settings** → **Theme**: **Day**, **Night** or **Red night**; the choice is kept after a restart. Since block I4 the theme is no longer a line of **All actions**. **Night** and **red night** change the map itself (block N1): at night it is drawn on a dark ground with light lines and names, in red night in reds only, for eyes used to the dark. The change is at once, where you are, with your points, tracks and lines on it. A photo map cannot be recoloured: it stays under a dark veil, the lines of the maps above it do not. The bar of the phone (time, battery) does not change.
 
 ## 3. The basics
 
