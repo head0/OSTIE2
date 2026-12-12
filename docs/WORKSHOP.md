@@ -32,11 +32,13 @@ The script is not in a repository. If WSL is lost, recreate it from the step lis
 
 `build.sh` with `KEEP_INPUTS=1` leaves the OpenStreetMap extracts (Geofabrik) in its `pbf` folder, which is a link to `H:\OSTIE-data\downloads`, and it skips a file that is already there. So the second build of a region does not download its extract again. To get a fresher one, delete the file. Not kept: the Protomaps base map (read in pieces by `pmtiles extract`), the BD TOPO file of a French region (12 GB for Grand Est, fetched again each time) and the elevation blocks (about 290 for Grand Est, fetched again each time).
 
-## What a big region showed (Grand Est, 11 to 12/12/2026)
+## What big regions showed (Grand Est and PACA, 12/12/2026)
 
-- It takes about 4 hours, 3 of them waiting for the IGN elevation service (one block at a time). Peak memory 8 GB, peak disk 47 GB.
-- If IGN refuses a block for more than about a minute, `elevation.py` gives up and the whole build stops (it happened once, after 31 min); run it again.
-- The Linux disk file `D:\WSL\Ubuntu-24.04\ext4.vhdx` grows with the work (46 GB after Grand Est) and does not shrink by itself; deleting `~/ostie/work-*` frees space inside Linux only. The script removes the work folder at the end of a good build.
+- About 2 hours each (Grand Est 2 h 09, Provence-Alpes-Côte d'Azur 2 h 08) since the elevation blocks come 3 at a time. Peak memory up to 11 GB, peak disk 60 to 76 GB.
+- A refused IGN block is retried 10 times (C5c). If the build still fails, run it again; nothing downloaded from IGN is kept.
+- A failed build leaves `~/ostie/work-<region>` (tens of GB) in WSL until the next build of that region removes it: delete it by hand if unused.
+- The Linux disk file `D:\WSL\Ubuntu-24.04\ext4.vhdx` grows with the work and does not shrink by itself.
+- To build from a branch of `OSTIE-Maps`: `git -C ~/ostie/maps checkout <branch>` first, and go back to `main` afterwards.
 
 ## Undo everything
 
