@@ -51,14 +51,6 @@ final class Grid: NSObject, MLNMapViewDelegate {
         text.textRotationAlignment = NSExpression(forConstantValue: "viewport")
         text.textAllowsOverlap = NSExpression(forConstantValue: true)
         style.addLayer(text)
-        // At night the logo and the credit button take the theme's light too: no white or blue left in red night (D-74).
-        let ornament = theme == .day ? nil : colour("#FFFFFF")
-        view.logoView.image = view.logoView.image?.withRenderingMode(theme == .day ? .alwaysOriginal : .alwaysTemplate)
-        view.logoView.tintColor = ornament
-        view.attributionButton.tintColor = ornament
-        // MapLibre gives its logo and button the map's own tint again whenever the tint is redrawn (the credits sheet
-        // opened by the button dims it, then undims it): the map's tint is the theme's too, else they come back blue.
-        view.tintColor = ornament
         view.userLocation.flatMap { view.view(for: $0) as? Me }?.update() // my position takes the new theme
         draw(view)
     }

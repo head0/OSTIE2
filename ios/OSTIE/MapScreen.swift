@@ -121,10 +121,9 @@ struct MapView: UIViewRepresentable {
         let grid = context.coordinator
         // Given at once: without it MapLibre would start on its demo style, from the network.
         let view = MLNMapView(frame: .zero, styleURL: grid.changedStyle())
-        // As on Android: the credit button (the map's licences) just right of MapLibre's logo, at the bottom left,
-        // clear of the home indicator in the middle; MapLibre keeps both inside the safe area.
-        view.attributionButtonPosition = .bottomLeft
-        view.attributionButtonMargins = CGPoint(x: 8 + (view.logoView.image?.size.width ?? 85) + 4, y: 8)
+        // No MapLibre logo nor credit button on the map (D-90), as on Android: the credits are in the README.
+        view.logoView.isHidden = true
+        view.attributionButton.isHidden = true
         view.delegate = grid
         view.allowsTilting = false // a tilted view reaches the horizon, where the grid has no box
         // shortcut: north stays up, as the grid's numbers are placed in a north-up box; the heading is shown on my position instead.

@@ -113,4 +113,4 @@ Nothing to install: GitHub Actions builds and tests every change. With a local A
 
 Code: GPL-3.0. See [LICENSE](LICENSE).
 
-Maps: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), tiles made with [Protomaps](https://protomaps.com). French regions: BD TOPO and RGE ALTI, IGN (Licence Ouverte 2.0). Elevation of Luxembourg: LiDAR terrain model, Administration du cadastre et de la topographie (CC0). Details in [OSTIE maps](https://github.com/head0/OSTIE-Maps).
+Maps: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), tiles made with [Protomaps](https://protomaps.com). French regions: BD TOPO and RGE ALTI, IGN (Licence Ouverte 2.0). Elevation of Luxembourg: LiDAR terrain model, Administration du cadastre et de la topographie (CC0). Details in [OSTIE maps](https://github.com/head0/OSTIE-Maps). Maps drawn with [MapLibre Native](https://maplibre.org) (BSD 2-Clause).
