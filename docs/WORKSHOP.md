@@ -26,17 +26,23 @@ cd ~/ostie && ./build-region.sh luxembourg
 
 (any `id` of `regions.json`; for a region of the trial file: `FILE=regions-trial.json ./build-region.sh grand-est`). It updates the clone (`git pull`, read-only), builds with `build.sh` while sampling time, disk and memory every 20 s, prints the figures per step, then copies the files to `H:\OSTIE-data\out\<region>`: the map, relief, contours, names, `catalogue.json`, `TOOLS` (versions used), the figures and the usage log. Long builds: start it with `nohup ./build-region.sh <id> > ~/ostie/last.log 2>&1 &` and close the window; the figures are in `~/ostie/figures-<region>.txt`. Keep a WSL window open meanwhile: Windows may stop an idle WSL.
 
-The script is not in a repository. If WSL is lost, recreate it from the step list above: it is `build.sh` run on a folder in `~/ostie` with `KEEP_INPUTS=1` and the `pbf` folder of that work folder pointing to `/mnt/h/OSTIE-data/downloads`, plus the sampling loop of `build-region.yml`.
+The script is in `OSTIE-Maps` (`build-region.sh`, see *Several regions in a row*).
 
 ## How the downloads are kept
 
-`build.sh` with `KEEP_INPUTS=1` leaves the OpenStreetMap extracts (Geofabrik) in its `pbf` folder, which is a link to `H:\OSTIE-data\downloads`, and it skips a file that is already there. So the second build of a region does not download its extract again. To get a fresher one, delete the file. Not kept: the Protomaps base map (read in pieces by `pmtiles extract`), the BD TOPO file of a French region (12 GB for Grand Est, fetched again each time) and the elevation blocks (about 290 for Grand Est, fetched again each time).
+`build.sh` with `KEEP_INPUTS=1` leaves the OpenStreetMap extracts (Geofabrik) in its `pbf` folder, which is a link to `H:\OSTIE-data\downloads`, and it skips a file that is already there. So the second build of a region does not download its extract again. To get a fresher one, delete the file. IGN's files are kept too, in `H:\OSTIE-data\downloads\ign` (from Normandie on, 12/12/2026): the BD TOPO archives and the RGE ALTI blocks, taken from there next time; a file takes its name only once it is whole. Nothing is added under 300 GB free on H:, and nothing is deleted by the scripts. A kept block does not follow IGN's updates: delete `ign\elevation` to fetch afresh. Not kept: the Protomaps base map (read in pieces by `pmtiles extract`), the Copernicus and Luxembourg elevation.
 
-## What a big region showed (Grand Est, 11 to 12/12/2026)
+## What big regions showed (Grand Est and PACA, 12/12/2026)
 
-- It takes about 4 hours, 3 of them waiting for the IGN elevation service (one block at a time). Peak memory 8 GB, peak disk 47 GB.
-- If IGN refuses a block for more than about a minute, `elevation.py` gives up and the whole build stops (it happened once, after 31 min); run it again.
-- The Linux disk file `D:\WSL\Ubuntu-24.04\ext4.vhdx` grows with the work (46 GB after Grand Est) and does not shrink by itself; deleting `~/ostie/work-*` frees space inside Linux only. The script removes the work folder at the end of a good build.
+- About 2 hours each (Grand Est 2 h 09, Provence-Alpes-Côte d'Azur 2 h 08) since the elevation blocks come 3 at a time. Peak memory up to 11 GB, peak disk 60 to 76 GB.
+- A refused IGN block is retried 10 times (C5c). If the build still fails, run it again; what was already downloaded whole is not fetched again.
+- A failed build leaves `~/ostie/work-<region>` (tens of GB) in WSL until the next build of that region removes it: delete it by hand if unused.
+- The Linux disk file `D:\WSL\Ubuntu-24.04\ext4.vhdx` grows with the work and does not shrink by itself.
+- To build from a branch of `OSTIE-Maps`: `git -C ~/ostie/maps checkout <branch>` first, and go back to `main` afterwards.
+
+## Several regions in a row
+
+`build-region.sh` and `build-queue.sh` are in `OSTIE-Maps` (pull request #16 until it is merged), so WSL's clone holds them: `cd ~/ostie && maps/build-queue.sh corse bretagne`. Each region is checked; its work folder is deleted only if the checks pass; a failure does not stop the next one; the queue stops if D: has less than 100 GB free. To keep it running after closing windows, start it from Windows: `Start-Process -WindowStyle Hidden wsl.exe -ArgumentList '-d','Ubuntu-24.04','--','bash','/home/h/ostie/start-queue.sh'`. The PC must stay on and awake.
 
 ## Undo everything
 
@@ -46,7 +52,7 @@ The script is not in a repository. If WSL is lost, recreate it from the step lis
 
 ## Not there yet
 
-- Building from the kept downloads without the network (only the OSM extract is kept).
+- Building from the kept downloads without the network (the script still asks IGN which edition is the latest).
 - Uploading to a release: stays Hugo's call (`gh release upload`, then *Publish maps* is not involved).
 - A monthly run, and a build that skips regions whose sources did not change.
 - Sources in `bdtopo` (France) were not tried here: they need what `sources/bdtopo.sh` lists.

@@ -153,6 +153,35 @@ Set up in WSL (Ubuntu 24.04, 26 GB, disk on D:, files on H:), described in [`WOR
 
 Checks on the PC files: `pmtiles verify` passes on all four; `check.py contours`: 55,634 tiles, 1,672,181 lines, elevations 5 to 1490 m, all multiples of 5, nothing below -500 m (the C5b border fix works on the real region); `check_schema.py`: every style layer finds features. **To explain, not done here:** the contours file is 134 MB smaller than the runner's 410 MB (same lines rule, same tippecanoe 2.49 / GDAL 3.8.4 as far as the logs say); the C5b figure may predate the border fix, to compare against the artifact of that run. The step times come from a 20 s sampling of the running programs; the "other" bucket is not reliable.
 
+**Grand Est again and PACA (W2, 12/12/2026).** The first try with C5c on `main` (43d2131) ran out of memory in the contours step, twice (8 workers: killed at 3.7 min, one process at 22 GB; 2 workers: 25 GB after 40 of 73 strips). Cause: the parent process kept the coordinates of every line piece cut at a strip seam. Fixed in `OSTIE-Maps` #17 (merged, fc0be9b): the pieces go to disk, the parent keeps only their ends. Old and new code give byte-identical files on Luxembourg.
+
+| Grand Est on the PC | before C5c (c8b5be4) | with the fix (C5d) |
+| --- | --- | --- |
+| BD TOPO, map, names | about 3 + 8.5 + 1.4 min | 8.7 min map, 1.3 min names |
+| Elevation grid | 3 h 02 (one block at a time) | 1 h 04 (3 at a time) |
+| Contours | 31 min | 38 min |
+| Relief | 14 min | 15 min |
+| **Total** | **3 h 59** | **2 h 09** |
+| Contours peak memory (whole machine) | about 8 GB | 5.9 GB (6.2 GB when run alone) |
+| Peak disk | 47 GB | about 60 GB |
+| Contours file | 276.5 MB | 276.6 MB |
+
+Checks on the new Grand Est: `pmtiles verify`, `check.py contours` (55,634 tiles, 1,672,185 lines in tiles against 1,672,181, 5 to 1490 m), `check_schema.py` pass. Against the first file: same tile ids; on 300 random zoom-14 tiles no unmatched piece, worst distance 11.9 m (150 tiles on strip seams 15.7 m; 150 on the region's border 7.6 m, except one 9.6 m fragment at a tile edge with no counterpart). Likely the GDAL 3.8 single-pass difference C5c describes; not proven for every place. The 410 MB of the runner against about 276 MB here is still not explained.
+
+**Provence-Alpes-Côte d'Azur built** (trial entry, `OSTIE-Maps` #16 not merged, BD TOPO `R93` 15/09/2026), same code: **2 h 08** total; map 17 min, names 1 min, elevation 40 min (195 blocks), contours 61 min, relief 6 min; peak memory 11.1 GB, peak disk 76 GB. Files: map 562 MB, relief 101 MB, contours 430 MB, names 15 MB. Checks pass; contours run from -30 to 4070 m (the -30 m was not looked into). Not seen in the app.
+
+**The rest of France, queued on the PC since 12/12/2026 11:04** (`OSTIE-Maps` #16, not merged: the French regions in `regions-trial.json`, `build-region.sh`, `build-queue.sh`; nothing published). One region after the other, each checked (`pmtiles verify`, `check.py contours`), no retry. Status on the PC: `~/ostie/queue-status.txt`; files in `H:\OSTIE-data\out\<id>`. Nouvelle-Aquitaine is cut at 45.1° N.
+
+| Region | Result | Time | Map / relief / contours / names |
+| --- | --- | --- | --- |
+| Grand Est | built | 2 h 09 | 696 / 177 / 277 / 29 MB |
+| Provence-Alpes-Côte d'Azur | built | 2 h 08 | 562 / 101 / 430 / 15 MB |
+| Hauts-de-France | built | 58 min | 473 / 71 / 66 / 25 MB |
+| Normandie | building | | |
+| Île-de-France, Auvergne-Rhône-Alpes, Nouvelle-Aquitaine (north, south), Bourgogne-Franche-Comté, Occitanie, Centre-Val de Loire, Pays de la Loire, Bretagne, Corse | waiting | | |
+
+**Sending a region to GitHub** (`OSTIE-Maps` #18, not merged): `send.py`, run from Windows, dry run unless `--upload`; a new release per upload, the regions already published keep their addresses; it also writes the table of what the phone can download in the `OSTIE-Maps` README; the monthly schedule of *Publish maps* is removed. Nothing has been uploaded: the real upload has never run, it waits for Hugo's go after the merge.
+
 Not done: building without the network, upload to a release, monthly run (`WORKSHOP.md`, last section). The Luxembourg grid is tiny against Grand Est: its speed-up (about 1.5x) is a first figure, not a forecast for France.
 
 ## Open questions for Hugo
