@@ -42,7 +42,7 @@ A line is a smoothed reading of the ground: it can be a few metres away from whe
 
 ## Drawing
 
-The layers that draw this file are in `app/src/main/assets/map/contours-layers.json`: thin bistre (brown) lines from zoom 13, thicker dark-brown index lines from zoom 11, and the altitude written in brown along the index lines from zoom 13. They read a source named `contours` and go just above the hillshade, under the water, the roads and the names. They are kept out of `style.json` because the app copies every layer of that file onto each map file it has; `MapStyle.kt` adds the `contours` source and these layers only when the region map on the phone has a contours file. The app stores it next to the map as `<map>.contours` and shows it by default, with no switch: contours are the base of a topographic map (Hugo, 08/12/2026).
+The layers that draw this file are in `app/src/main/assets/map/contours-layers.json`: thin bistre (brown) lines from zoom 13, thicker dark-brown index lines from zoom 11, and the altitude written in brown along the index lines from zoom 13. They read a source named `contours` and go just above the hillshade, under the water, the roads and the names. They are kept out of `style.json` because the app copies every layer of that file onto each map file it has; the style code (`core/src/commonMain/kotlin/ostie/core/map/MapStyle.kt`, since block iP2) adds the `contours` source and these layers only when the region map on the phone has a contours file. The app stores it next to the map as `<map>.contours` and shows it by default, with no switch: contours are the base of a topographic map (Hugo, 08/12/2026).
 
 ## Rules
 

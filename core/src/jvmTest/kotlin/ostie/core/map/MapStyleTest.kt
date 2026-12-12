@@ -1,10 +1,7 @@
-package ostie.app
+package ostie.core.map
 
 import org.json.JSONObject
 import ostie.core.grid.LatLon
-import ostie.core.map.InstalledMap
-import ostie.core.map.MapLook
-import ostie.core.map.SeeThrough
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,9 +9,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MapStyleTest {
-    private val template = File("src/main/assets/map/style.json").readText()
-    private val contoursLayers = File("src/main/assets/map/contours-layers.json").readText()
-    private val region = File("/maps/region-1.pmtiles")
+    private val template = File("../app/src/main/assets/map/style.json").readText()
+    private val contoursLayers = File("../app/src/main/assets/map/contours-layers.json").readText()
+    private val region = "/maps/region-1.pmtiles"
 
     private fun layerIds(style: String): List<String> {
         val layers = JSONObject(style).getJSONArray("layers")
@@ -31,8 +28,8 @@ class MapStyleTest {
                     listOf(
                         StyleMap(
                             region,
-                            relief = File("/maps/region-1.relief"),
-                            contours = File("/maps/region-1.contours"),
+                            relief = "/maps/region-1.relief",
+                            contours = "/maps/region-1.contours",
                         ),
                     ),
                 contoursLayers = contoursLayers,
@@ -45,27 +42,27 @@ class MapStyleTest {
         )
         val source = JSONObject(style).getJSONObject("sources").getJSONObject("contours")
         assertEquals("vector", source.getString("type"))
-        assertEquals("pmtiles://file://${File("/maps/region-1.contours").absolutePath}", source.getString("url"))
+        assertEquals("pmtiles://file:///maps/region-1.contours", source.getString("url"))
     }
 
     @Test
     fun D31_contoursWithoutRelief() {
         val ids =
-            layerIds(MapStyle.compose(template, null, listOf(StyleMap(region, contours = File("/c"))), contoursLayers))
+            layerIds(MapStyle.compose(template, null, listOf(StyleMap(region, contours = "/c")), contoursLayers))
         assertEquals("contours-labels", ids[ids.indexOf("region-water") - 1])
         assertFalse("relief-hillshade" in ids)
     }
 
     @Test
     fun D31_noContoursFileNoContours() {
-        val style = MapStyle.compose(template, null, listOf(StyleMap(region, relief = File("/r"))), contoursLayers)
+        val style = MapStyle.compose(template, null, listOf(StyleMap(region, relief = "/r")), contoursLayers)
         assertFalse(layerIds(style).any { it.startsWith("contours") })
         assertFalse(JSONObject(style).getJSONObject("sources").has("contours"))
     }
 
     @Test
     fun I3_reliefAndContoursCanBeTurnedOffInTheMapPanel() {
-        val both = StyleMap(region, relief = File("/r"), contours = File("/c"))
+        val both = StyleMap(region, relief = "/r", contours = "/c")
         val noRelief = layerIds(MapStyle.compose(template, null, listOf(both), contoursLayers, relief = false))
         assertFalse("relief-hillshade" in noRelief)
         assertTrue(noRelief.any { it.startsWith("contours") })
@@ -75,11 +72,11 @@ class MapStyleTest {
     }
 
     private val lower =
-        StyleMap(File("/maps/a.pmtiles"), relief = File("/maps/a.relief"), contours = File("/maps/a.contours"))
+        StyleMap("/maps/a.pmtiles", relief = "/maps/a.relief", contours = "/maps/a.contours")
     private val upper =
         StyleMap(
-            File("/maps/b.pmtiles"),
-            contours = File("/maps/b.contours"),
+            "/maps/b.pmtiles",
+            contours = "/maps/b.contours",
             southWest = LatLon(49.0, 5.5),
             northEast = LatLon(50.0, 6.5),
             minZoom = 4,
@@ -87,7 +84,7 @@ class MapStyleTest {
 
     @Test
     fun D53_twoMaps_theUpperOnesGroundHidesTheLowerOneBetweenTheTwo() {
-        val ids = layerIds(MapStyle.compose(template, File("/world.pmtiles"), listOf(lower, upper), contoursLayers))
+        val ids = layerIds(MapStyle.compose(template, "/world.pmtiles", listOf(lower, upper), contoursLayers))
         val firstOfUpper = ids.indexOf("region2-cover")
         // The lower map's layers (its last one is the place names), then the ground rectangle, then the upper map's.
         assertEquals("region-places-country", ids[firstOfUpper - 1])
@@ -142,7 +139,7 @@ class MapStyleTest {
 
     @Test
     fun D53_aSingleMapIsDrawnExactlyAsBefore() {
-        val ids = layerIds(MapStyle.compose(template, File("/w.pmtiles"), listOf(StyleMap(region)), contoursLayers))
+        val ids = layerIds(MapStyle.compose(template, "/w.pmtiles", listOf(StyleMap(region)), contoursLayers))
         assertFalse(ids.any { it.contains("cover") })
         assertTrue(ids.all { it == "background" || it.startsWith("world-") || it.startsWith("region-") })
     }
@@ -151,7 +148,7 @@ class MapStyleTest {
     fun D53_aMapOfImagesAboveIsStillOneLayerAboveItsGround() {
         val images =
             StyleMap(
-                File("/maps/c.pmtiles"),
+                "/maps/c.pmtiles",
                 vector = false,
                 southWest = LatLon(49.0, 5.5),
                 northEast = LatLon(50.0, 6.5),
@@ -166,7 +163,7 @@ class MapStyleTest {
 
     private fun images(look: MapLook = MapLook()) =
         StyleMap(
-            File("/maps/c.pmtiles"),
+            "/maps/c.pmtiles",
             vector = false,
             southWest = corner.first,
             northEast = corner.second,
@@ -197,9 +194,9 @@ class MapStyleTest {
 
     private val reliefAndContours =
         StyleMap(
-            File("/maps/d.pmtiles"),
-            relief = File("/maps/d.relief"),
-            contours = File("/maps/d.contours"),
+            "/maps/d.pmtiles",
+            relief = "/maps/d.relief",
+            contours = "/maps/d.contours",
             southWest = corner.first,
             northEast = corner.second,
             minZoom = 4,
@@ -310,7 +307,7 @@ class MapStyleTest {
         val fresh = InstalledMap("a", "A")
 
         fun styled(look: MapLook) =
-            MapStyle.compose(template, File("/w.pmtiles"), listOf(lower, upper.withLook(look)), contoursLayers)
+            MapStyle.compose(template, "/w.pmtiles", listOf(lower, upper.withLook(look)), contoursLayers)
         assertEquals(styled(MapLook()), styled(fresh.look(expert = true, vector = true, own = 50)))
         // The ground rectangle, the hillshade of the lower map and the order are what C2a had.
         val ids = layerIds(styled(MapLook()))

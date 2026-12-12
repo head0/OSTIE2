@@ -1,26 +1,30 @@
-package ostie.app
+package ostie.core.map.legacy
 
 import org.json.JSONArray
 import org.json.JSONObject
+import ostie.core.map.MapTheme
 import kotlin.math.pow
+
+// Frozen copy of the Android code before block iP2 (app/src/main/kotlin/ostie/app/), kept only to prove the
+// core gives the same style. Not to be edited.
 
 /**
  * The night colours of the map (D-77): the day style stays the one source of layers, their order, filters and
  * widths; `assets/map/night.json` only says which colour each layer has at night. Red night is computed from those
  * colours ([red]), so it is never a second table to keep in step.
  */
-internal object MapNight {
+object LegacyMapNight {
     /** Puts the night colour of each layer of `layers` (a template's) over its day colour. In place. */
     fun apply(
         layers: JSONArray,
         table: JSONObject,
-        theme: Theme,
+        theme: MapTheme,
     ) {
         for (i in 0 until layers.length()) {
             val paint = layers.getJSONObject(i).optJSONObject("paint") ?: continue
             val night = table.optJSONObject(layers.getJSONObject(i).getString("id"))
             night?.keys()?.forEach { paint.put(it, night.get(it)) }
-            if (theme == Theme.RED_NIGHT) {
+            if (theme == MapTheme.RED_NIGHT) {
                 paint
                     .keys()
                     .asSequence()
@@ -39,15 +43,15 @@ internal object MapNight {
         table: JSONObject?,
         key: String,
         day: String,
-        theme: Theme,
-    ): String = if (theme == Theme.DAY || table == null) day else red(table.getString(key)) as String
+        theme: MapTheme,
+    ): String = if (theme == MapTheme.DAY || table == null) day else red(table.getString(key)) as String
 
     /** The dark layer put over a photo, which cannot be recoloured: its colour and opacity (D-77). */
     fun veil(
         table: JSONObject,
-        theme: Theme,
+        theme: MapTheme,
     ): Pair<String, Double> =
-        table.getJSONObject("_veil").getJSONArray(if (theme == Theme.RED_NIGHT) "red" else "night").let {
+        table.getJSONObject("_veil").getJSONArray(if (theme == MapTheme.RED_NIGHT) "red" else "night").let {
             it.getString(0) to it.getDouble(1)
         }
 
@@ -74,11 +78,11 @@ internal object MapNight {
      */
     fun overlay(
         hex: String,
-        theme: Theme,
+        theme: MapTheme,
     ): String {
-        if (theme == Theme.DAY || hex.length != 7 || hex[0] != '#') return hex
+        if (theme == MapTheme.DAY || hex.length != 7 || hex[0] != '#') return hex
         val v = hex.substring(1).toInt(16)
-        if (theme == Theme.RED_NIGHT) return "#%02X0000".format((40 + lightness(hex) * 0.82).toInt())
+        if (theme == MapTheme.RED_NIGHT) return "#%02X0000".format((40 + lightness(hex) * 0.82).toInt())
 
         fun dim(shift: Int) = minOf(v shr shift and 255, 0xD8)
         return "#%02X%02X%02X".format(dim(16), dim(8), dim(0))

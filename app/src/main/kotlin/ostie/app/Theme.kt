@@ -2,6 +2,7 @@ package ostie.app
 
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
+import ostie.core.map.MapTheme
 import java.io.File
 
 /** The three themes of the *Instrument* look (D-73, D-74), in the order the menu line goes through them. */
@@ -14,6 +15,9 @@ enum class Theme(
     ;
 
     fun next(): Theme = entries[(ordinal + 1) % entries.size]
+
+    /** The same theme for the map style built by the core. */
+    val map: MapTheme get() = MapTheme.valueOf(name)
 }
 
 /** The colours of one theme, from the mock-up (`docs/mockup/index.html`, *Instrument* style). */
