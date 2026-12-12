@@ -178,10 +178,11 @@ Checks on the new Grand Est: `pmtiles verify`, `check.py contours` (55,634 tiles
 | Provence-Alpes-Côte d'Azur | built | 2 h 08 | 562 / 101 / 430 / 15 MB |
 | Hauts-de-France | built | 58 min | 473 / 71 / 66 / 25 MB |
 | Normandie | built | 1 h 10 | 404 / 62 / 62 / 21 MB |
-| Île-de-France | building | | |
-| Auvergne-Rhône-Alpes, Nouvelle-Aquitaine (north, south), Bourgogne-Franche-Comté, Occitanie, Centre-Val de Loire, Pays de la Loire, Bretagne, Corse | waiting | | |
+| Île-de-France | built | 29 min | 302 / 26 / 23 / 20 MB |
+| Auvergne-Rhône-Alpes | building | | |
+| Nouvelle-Aquitaine (north, south), Bourgogne-Franche-Comté, Occitanie, Centre-Val de Loire, Pays de la Loire, Bretagne, Corse | waiting | | |
 
-**Sending a region to GitHub** (`OSTIE-Maps` #18, merged): `send.py`, run from Windows, dry run unless `--upload`; a new release per upload, the regions already published keep their addresses; it also writes the table of what the phone can download in the `OSTIE-Maps` README; the monthly schedule of *Publish maps* is removed. Grand Est, PACA and Hauts-de-France were published on 12/12/2026 (release `maps-20261212-1110`); Normandie is built and not sent yet.
+**Sending a region to GitHub** (`OSTIE-Maps` #18, merged): `send.py`, run from Windows, dry run unless `--upload`; a new release per upload, the regions already published keep their addresses; it also writes the table of what the phone can download in the `OSTIE-Maps` README; the monthly schedule of *Publish maps* is removed. Grand Est, PACA and Hauts-de-France were published on 12/12/2026 (release `maps-20261212-1110`); Normandie and Île-de-France are built and not sent yet.
 
 **IGN downloads kept, one region measured (Normandie):** 11.6 GB on `H:`, that is 1.6 GB of BD TOPO archive and 9.9 GB of RGE ALTI blocks, against 0.55 GB of files built.
 
