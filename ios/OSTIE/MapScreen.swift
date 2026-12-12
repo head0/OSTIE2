@@ -9,6 +9,8 @@ struct MapScreen: View {
     @AppStorage("coordinate-format") private var format = "MGRS"
     // The launch argument `-maps YES` opens the maps screen, `-maps download` on *Download* (screenshots on the simulator).
     @State private var showMaps = UserDefaults.standard.string(forKey: "maps") != nil
+    @StateObject private var finder = Finder()
+    @State private var searching = false
 
     var body: some View {
         let theme = Maps.theme
@@ -46,6 +48,20 @@ struct MapScreen: View {
             .accessibilityLabel("Maps")
             .padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            Button { openSearch() } label: {
+                Image(systemName: "magnifyingglass").font(.system(size: 22)).foregroundStyle(palette.ink)
+                    .frame(width: 56, height: 56)
+                    .background(palette.panel, in: Circle())
+            }
+            .accessibilityLabel("Search")
+            .padding(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8 + 56 + 8))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            if searching {
+                SearchPanel(finder: finder, near: here.place, theme: theme, onGo: go) { closeSearch() }
+                    .frame(maxWidth: 640)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
         }
         .sheet(isPresented: $showMaps) { MapsSheet() }
         // A file opened with OSTIE (Files, AirDrop): installed, and the maps screen says how it went.
@@ -56,10 +72,41 @@ struct MapScreen: View {
         .onAppear {
             // The launch argument `-open <path>` opens that file as if sent to OSTIE (screenshots on the simulator).
             if let path = UserDefaults.standard.string(forKey: "open") { Import.open(URL(fileURLWithPath: path)) }
+            // The launch argument `-search <text>` opens the search with that text typed (screenshots on the simulator),
+            // `-searchGo YES` then goes to its first result.
+            if let text = UserDefaults.standard.string(forKey: "search") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                    openSearch()
+                    finder.type(text, near: here.place)
+                    if UserDefaults.standard.bool(forKey: "searchGo"), let first = finder.hits.first {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { go(first) }
+                    }
+                }
+            }
             // The launch argument `-locate YES` presses *My position* once the map is up (screenshots on the simulator).
             guard UserDefaults.standard.bool(forKey: "locate") else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { here.recenter() }
         }
+    }
+}
+
+extension MapScreen {
+    private func openSearch() {
+        finder.open(near: here.place)
+        searching = true
+    }
+
+    private func closeSearch() {
+        searching = false
+        finder.close()
+    }
+
+    /// Centres the map on the result, under the crosshair, and closes the search.
+    private func go(_ hit: Hit) {
+        closeSearch()
+        guard let map = here.map else { return }
+        let at = CLLocationCoordinate2D(latitude: hit.position.lat, longitude: hit.position.lon)
+        map.setCenter(at, zoomLevel: max(map.zoomLevel, Finder.goToMinZoom), animated: true)
     }
 }
 
