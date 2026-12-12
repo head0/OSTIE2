@@ -585,3 +585,8 @@ Statuses: **accepted**, **proposed** (to be validated), **replaced**.
 3. **Lowest iOS version:** iOS 18.
 4. **When:** iP0 (the core's tests on an iPhone simulator in CI) and iP1 (Luxembourg offline with its style, relief, contours and the grid) now, then back to the Android order; the later iPhone blocks go between Android blocks when Hugo wants.
 **What it changes:** ADR 0008 is accepted. Blocks iP0 and iP1 can start, each on Hugo's word as every block. One design for both phones stays the rule (D-70).
+
+### D-87 — A region built on the PC is published as soon as its checks pass · accepted · 12/12/2026
+**Context:** D-85 kept the sending of finished maps to a release on Hugo's go each time. Since `send.py` (`OSTIE-Maps` #18) five French regions went out that way, each waiting for his word while the build queue ran on.
+**Choice (Hugo):** "publie toutes les régions des que disponible".
+**What it changes:** replaces the last sentence of D-85 for the regions of the build queue. A region whose build ended and whose checks pass is sent with `send.py` without asking, and the downloads table of `OSTIE-Maps` is updated in the same go. A region whose checks fail is never sent. Anything else that changes what phones download (removing a region, a new catalogue format, another country's first region) still waits for Hugo's word.
