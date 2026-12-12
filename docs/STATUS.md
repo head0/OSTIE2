@@ -135,6 +135,23 @@ Set up in WSL (Ubuntu 24.04, 26 GB, disk on D:, files on H:), described in [`WOR
 | Peak memory | 3.2 GB | 3.5 GB |
 | Peak disk | 63 GB of the runner's 145 GB (it starts at 61 GB) | 4.4 GB (starts at 2.7 GB) |
 
+**Grand Est on the PC (W1b, night of 11 to 12/12/2026)**, `regions-trial.json`, OSTIE-Maps c8b5be4, BD TOPO of 15/09/2026, same sources as the runner. Whole build 3 h 59 min against 5 h 35 on the runner. A first attempt stopped after 31 min: the IGN elevation service refused one block for over a minute and `elevation.py`'s five tries gave up; it answered normally right after, and the second attempt ran through with no change.
+
+| Grand Est | GitHub runner (4 cores, 16 GB) | Hugo's PC (12 threads, 26 GB) |
+| --- | --- | --- |
+| BD TOPO download and unpack | 2.5 min | about 3 min (12 GB, not kept) |
+| Map (planetiler) | 15 min | 8.5 min |
+| Names | 4 min | 1.4 min |
+| Elevation grid | 2 h 48 | 3 h 02 (waits for IGN: about 54 s per block of 4000 x 4000, one at a time) |
+| Contours | 2 h 03 | 31 min |
+| Relief | 22 min | 14 min |
+| **Total** | **5 h 35** | **3 h 59** |
+| Peak memory | 15.8 GB of 16 | 8.0 GB (contours) |
+| Peak disk | 116 GB of 145 | 47 GB |
+| Files | map 696 MB, relief 177 MB, contours 410 MB, names 29 MB | map 696.1 MB, relief 176.7 MB, contours **276.5 MB**, names 28.7 MB |
+
+Checks on the PC files: `pmtiles verify` passes on all four; `check.py contours`: 55,634 tiles, 1,672,181 lines, elevations 5 to 1490 m, all multiples of 5, nothing below -500 m (the C5b border fix works on the real region); `check_schema.py`: every style layer finds features. **To explain, not done here:** the contours file is 134 MB smaller than the runner's 410 MB (same lines rule, same tippecanoe 2.49 / GDAL 3.8.4 as far as the logs say); the C5b figure may predate the border fix, to compare against the artifact of that run. The step times come from a 20 s sampling of the running programs; the "other" bucket is not reliable.
+
 Not done: building without the network, upload to a release, monthly run (`WORKSHOP.md`, last section). The Luxembourg grid is tiny against Grand Est: its speed-up (about 1.5x) is a first figure, not a forecast for France.
 
 ## Open questions for Hugo
