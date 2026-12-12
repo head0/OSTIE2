@@ -8,7 +8,7 @@ Longer records for decisions that are expensive to reverse: options, trade-offs,
 | --- | --- |
 | Map renderer | **Already accepted:** MapLibre Native (D-09), in use since pull request #2. Not reopened. |
 | Package format | **Already accepted:** PMTiles files listed by a catalogue (D-09, D-23, `formats/map-catalogue.md`). What is still open is how the files are *built* from other sources and where contours go: [0001](0001-map-build-pipeline.md), [0002](0002-contours-and-elevation-sources.md). |
-| How the iOS-portable core is shared | **Already accepted:** Kotlin Multiplatform common code (D-17), compiled for iOS at every build. How Swift consumes it (framework packaging) is decided when the iPhone app starts: proposed in [0008](0008-iphone-app.md). |
+| How the iOS-portable core is shared | **Already accepted:** Kotlin Multiplatform common code (D-17), compiled for iOS at every build. How Swift consumes it (framework packaging) is decided when the iPhone app starts: accepted in [0008](0008-iphone-app.md). |
 | Crypto library | **Accepted in principle:** Google Tink on Android, CryptoKit on iOS, behind core interfaces (D-20). What is still open is the exact envelope both must produce: [0003](0003-crypto-envelope.md), and how the message inside is encoded: [0004](0004-message-encoding.md). |
 
 ## Accepted on 08/12/2026 (D-30 to D-33)

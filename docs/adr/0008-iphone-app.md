@@ -1,6 +1,6 @@
 # ADR 0008 — How the iPhone version of OSTIE is made
 
-**Status:** proposed · 12/12/2026 · to be validated by Hugo · study only, no code · builds on D-17, D-20, D-70
+**Status:** accepted · 12/12/2026 (D-86) · study only, no code · builds on D-17, D-20, D-70
 
 ## In five lines
 
