@@ -8,7 +8,7 @@ Longer records for decisions that are expensive to reverse: options, trade-offs,
 | --- | --- |
 | Map renderer | **Already accepted:** MapLibre Native (D-09), in use since pull request #2. Not reopened. |
 | Package format | **Already accepted:** PMTiles files listed by a catalogue (D-09, D-23, `formats/map-catalogue.md`). What is still open is how the files are *built* from other sources and where contours go: [0001](0001-map-build-pipeline.md), [0002](0002-contours-and-elevation-sources.md). |
-| How the iOS-portable core is shared | **Already accepted:** Kotlin Multiplatform common code (D-17), compiled for iOS at every build. How Swift consumes it (framework packaging) is decided when the iPhone app starts, not now. |
+| How the iOS-portable core is shared | **Already accepted:** Kotlin Multiplatform common code (D-17), compiled for iOS at every build. How Swift consumes it (framework packaging) is decided when the iPhone app starts: proposed in [0008](0008-iphone-app.md). |
 | Crypto library | **Accepted in principle:** Google Tink on Android, CryptoKit on iOS, behind core interfaces (D-20). What is still open is the exact envelope both must produce: [0003](0003-crypto-envelope.md), and how the message inside is encoded: [0004](0004-message-encoding.md). |
 
 ## Accepted on 08/12/2026 (D-30 to D-33)
@@ -32,3 +32,9 @@ Longer records for decisions that are expensive to reverse: options, trade-offs,
 | --- | --- | --- |
 | [0006](0006-text-to-paste.md) | Elements as a text to paste (F-30, D-75, D-78) | Capitals and digits (Crockford base32) after the marker `OST1`; Protocol Buffers in columns, positions to 1 m as differences; pieces of at most 160 characters (one SMS), each with a 4-symbol check; preview, duplicates skipped, the receiving phone is the creator |
 | [0007](0007-elevation-sources-other-countries.md) | Elevation sources for the other countries of D-79 (block C9) | Switzerland swissALTI3D, Netherlands AHN, Wallonia MNT 2021-2022, Flanders and Brussels DHMV II, Spain MDT02/MDT05, Germany the DGM1 of each Land: all open, 5 m contours; Italy only regional LiDAR (Alto Adige, Tuscany), else 10 m. Order: Switzerland, Benelux, Spain, Germany, Italy |
+
+## Proposed on 12/12/2026
+
+| No. | Decision | Proposal |
+| --- | --- | --- |
+| [0008](0008-iphone-app.md) | How the iPhone version is made | The shared Kotlin core called from Swift, iPhone screens in SwiftUI, the map with MapLibre Native iOS (same files and styles); code in `ios/` of this repository; iOS 18 and later; first block: Luxembourg offline with its style and the grid |
