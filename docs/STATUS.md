@@ -179,8 +179,9 @@ Checks on the new Grand Est: `pmtiles verify`, `check.py contours` (55,634 tiles
 | Hauts-de-France | built | 58 min | 473 / 71 / 66 / 25 MB |
 | Normandie | built | 1 h 10 | 404 / 62 / 62 / 21 MB |
 | Île-de-France | built | 29 min | 302 / 26 / 23 / 20 MB |
-| Auvergne-Rhône-Alpes | building | | |
-| Nouvelle-Aquitaine (north, south), Bourgogne-Franche-Comté, Occitanie, Centre-Val de Loire, Pays de la Loire, Bretagne, Corse | waiting | | |
+| Auvergne-Rhône-Alpes | built | 3 h 51 | 1158 / 219 / 739 / 46 MB |
+| Nouvelle-Aquitaine (north) | building | | |
+| Nouvelle-Aquitaine (south), Bourgogne-Franche-Comté, Occitanie, Centre-Val de Loire, Pays de la Loire, Bretagne, Corse | waiting | | |
 
 **Sending a region to GitHub** (`OSTIE-Maps` #18, merged): `send.py`, run from Windows, dry run unless `--upload`; a new release per upload, the regions already published keep their addresses; it also writes the table of what the phone can download in the `OSTIE-Maps` README; the monthly schedule of *Publish maps* is removed. Grand Est, PACA, Hauts-de-France, Normandie and Île-de-France were published on 12/12/2026 (release `maps-20261212-1353`); publishing the next regions waits for Hugo's word.
 
