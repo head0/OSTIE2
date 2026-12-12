@@ -1,6 +1,6 @@
 # Maps index (`index.json`), version 3
 
-Which maps are on the phone, in which order, and what each region was meant to have (D-53). One small JSON file in the maps folder of the app (`Android/data/ostie.app/files/maps/index.json`), next to the map files. Written by the app only; a file that cannot be read counts as an empty index, so no map is ever lost to a damaged index.
+Which maps are on the phone, in which order, and what each region was meant to have (D-53). One small JSON file in the maps folder of the app (`Android/data/ostie.app/files/maps/index.json`; on iPhone `Documents/maps/index.json`, seen in the Files app), next to the map files. Written by the app only; a file that cannot be read counts as an empty index, so no map is ever lost to a damaged index.
 
 ```json
 {

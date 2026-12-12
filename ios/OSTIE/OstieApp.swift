@@ -2,11 +2,16 @@ import SwiftUI
 
 @main
 struct OstieApp: App {
+    @UIApplicationDelegateAdaptor private var delegate: AppDelegate
     /// The theme of the Settings app (see `Maps.theme`).
     @AppStorage("theme") private var theme = "DAY"
 
     init() {
         NoNetwork.install()
+        // Before any style reads the folder: files of maps replaced or deleted go, maps put in with Finder come in.
+        MapFolder.removeRetired()
+        MapFolder.takeLooseMaps()
+        Downloads.shared.settle()
     }
 
     var body: some Scene {
@@ -22,5 +27,13 @@ struct OstieApp: App {
                 scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
             }
         }
+    }
+}
+
+/// iOS wakes OSTIE when background downloads end (`Downloads`): the files are put away before it sleeps again.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_: UIApplication, handleEventsForBackgroundURLSession _: String, completionHandler: @escaping () -> Void) {
+        Downloads.shared.backgroundDone = completionHandler
+        Downloads.shared.settle()
     }
 }
