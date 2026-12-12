@@ -30,12 +30,12 @@ The script is in `OSTIE-Maps` (`build-region.sh`, see *Several regions in a row*
 
 ## How the downloads are kept
 
-`build.sh` with `KEEP_INPUTS=1` leaves the OpenStreetMap extracts (Geofabrik) in its `pbf` folder, which is a link to `H:\OSTIE-data\downloads`, and it skips a file that is already there. So the second build of a region does not download its extract again. To get a fresher one, delete the file. Not kept: the Protomaps base map (read in pieces by `pmtiles extract`), the BD TOPO file of a French region (12 GB for Grand Est, fetched again each time) and the elevation blocks (about 290 for Grand Est, fetched again each time).
+`build.sh` with `KEEP_INPUTS=1` leaves the OpenStreetMap extracts (Geofabrik) in its `pbf` folder, which is a link to `H:\OSTIE-data\downloads`, and it skips a file that is already there. So the second build of a region does not download its extract again. To get a fresher one, delete the file. IGN's files are kept too, in `H:\OSTIE-data\downloads\ign` (from Normandie on, 12/12/2026): the BD TOPO archives and the RGE ALTI blocks, taken from there next time; a file takes its name only once it is whole. Nothing is added under 300 GB free on H:, and nothing is deleted by the scripts. A kept block does not follow IGN's updates: delete `ign\elevation` to fetch afresh. Not kept: the Protomaps base map (read in pieces by `pmtiles extract`), the Copernicus and Luxembourg elevation.
 
 ## What big regions showed (Grand Est and PACA, 12/12/2026)
 
 - About 2 hours each (Grand Est 2 h 09, Provence-Alpes-Côte d'Azur 2 h 08) since the elevation blocks come 3 at a time. Peak memory up to 11 GB, peak disk 60 to 76 GB.
-- A refused IGN block is retried 10 times (C5c). If the build still fails, run it again; nothing downloaded from IGN is kept.
+- A refused IGN block is retried 10 times (C5c). If the build still fails, run it again; what was already downloaded whole is not fetched again.
 - A failed build leaves `~/ostie/work-<region>` (tens of GB) in WSL until the next build of that region removes it: delete it by hand if unused.
 - The Linux disk file `D:\WSL\Ubuntu-24.04\ext4.vhdx` grows with the work and does not shrink by itself.
 - To build from a branch of `OSTIE-Maps`: `git -C ~/ostie/maps checkout <branch>` first, and go back to `main` afterwards.
@@ -52,7 +52,7 @@ The script is in `OSTIE-Maps` (`build-region.sh`, see *Several regions in a row*
 
 ## Not there yet
 
-- Building from the kept downloads without the network (only the OSM extract is kept).
+- Building from the kept downloads without the network (the script still asks IGN which edition is the latest).
 - Uploading to a release: stays Hugo's call (`gh release upload`, then *Publish maps* is not involved).
 - A monthly run, and a build that skips regions whose sources did not change.
 - Sources in `bdtopo` (France) were not tried here: they need what `sources/bdtopo.sh` lists.
