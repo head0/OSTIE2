@@ -42,7 +42,7 @@ The script is in `OSTIE-Maps` (`build-region.sh`, see *Several regions in a row*
 
 ## Several regions in a row
 
-`build-region.sh` and `build-queue.sh` are in `OSTIE-Maps` (pull request #16 until it is merged), so WSL's clone holds them: `cd ~/ostie && maps/build-queue.sh corse bretagne`. Each region is checked; its work folder is deleted only if the checks pass; a failure does not stop the next one; the queue stops if D: has less than 100 GB free. To keep it running after closing windows, start it from Windows: `Start-Process -WindowStyle Hidden wsl.exe -ArgumentList '-d','Ubuntu-24.04','--','bash','/home/h/ostie/start-queue.sh'`. The PC must stay on and awake.
+`build-region.sh` and `build-queue.sh` are in `OSTIE-Maps`, so WSL's clone holds them: `cd ~/ostie && maps/build-queue.sh corse bretagne`. Each region is checked; its work folder is deleted only if the checks pass; a failure does not stop the next one; the queue stops if D: has less than 100 GB free. To keep it running after closing windows, start it from Windows: `Start-Process -WindowStyle Hidden wsl.exe -ArgumentList '-d','Ubuntu-24.04','--','bash','/home/h/ostie/start-queue.sh'`. The PC must stay on and awake.
 
 ## Undo everything
 
