@@ -78,10 +78,8 @@ jobs:
           retention-days: 7
 
   # The core must run unchanged on iOS (D-17): its tests also run on an iPhone simulator.
-  # On demand only (Actions → Build and test → Run workflow): Mac runners are scarce and costly,
-  # and the iOS app comes later. Every build already compiles the common code without JVM APIs.
+  # On every build, as ADR 0008 proposes: the repository is public, so the Mac runner costs nothing.
   ios-core:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
