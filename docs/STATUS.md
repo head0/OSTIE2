@@ -179,6 +179,8 @@ Checks on the new Grand Est: `pmtiles verify`, `check.py contours` (55,634 tiles
 | Hauts-de-France | building | | |
 | Normandie, Île-de-France, Auvergne-Rhône-Alpes, Nouvelle-Aquitaine (north, south), Bourgogne-Franche-Comté, Occitanie, Centre-Val de Loire, Pays de la Loire, Bretagne, Corse | waiting | | |
 
+**Sending a region to GitHub** (`OSTIE-Maps` #18, not merged): `send.py`, run from Windows, dry run unless `--upload`; a new release per upload, the regions already published keep their addresses; it also writes the table of what the phone can download in the `OSTIE-Maps` README; the monthly schedule of *Publish maps* is removed. Nothing has been uploaded: the real upload has never run, it waits for Hugo's go after the merge.
+
 Not done: building without the network, upload to a release, monthly run (`WORKSHOP.md`, last section). The Luxembourg grid is tiny against Grand Est: its speed-up (about 1.5x) is a first figure, not a forecast for France.
 
 ## Open questions for Hugo
