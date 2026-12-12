@@ -24,13 +24,19 @@ In a Windows terminal: `wsl -d Ubuntu-24.04`. It opens in `/mnt/c/Users/H`: `cd 
 cd ~/ostie && ./build-region.sh luxembourg
 ```
 
-(any `id` of `regions.json`). It updates the clone (`git pull`, read-only), builds with `build.sh` while sampling time, disk and memory every 20 s, prints the figures per step, then copies the files to `H:\OSTIE-data\out\<region>`: the map, relief, contours, names, `catalogue.json`, `TOOLS` (versions used), the figures and the usage log. Long builds: start it with `nohup ./build-region.sh <id> > ~/ostie/last.log 2>&1 &` and close the window; the figures are in `~/ostie/figures-<region>.txt`. Keep a WSL window open meanwhile: Windows may stop an idle WSL.
+(any `id` of `regions.json`; for a region of the trial file: `FILE=regions-trial.json ./build-region.sh grand-est`). It updates the clone (`git pull`, read-only), builds with `build.sh` while sampling time, disk and memory every 20 s, prints the figures per step, then copies the files to `H:\OSTIE-data\out\<region>`: the map, relief, contours, names, `catalogue.json`, `TOOLS` (versions used), the figures and the usage log. Long builds: start it with `nohup ./build-region.sh <id> > ~/ostie/last.log 2>&1 &` and close the window; the figures are in `~/ostie/figures-<region>.txt`. Keep a WSL window open meanwhile: Windows may stop an idle WSL.
 
 The script is not in a repository. If WSL is lost, recreate it from the step list above: it is `build.sh` run on a folder in `~/ostie` with `KEEP_INPUTS=1` and the `pbf` folder of that work folder pointing to `/mnt/h/OSTIE-data/downloads`, plus the sampling loop of `build-region.yml`.
 
 ## How the downloads are kept
 
-`build.sh` with `KEEP_INPUTS=1` leaves the OpenStreetMap extracts (Geofabrik) in its `pbf` folder, which is a link to `H:\OSTIE-data\downloads`, and it skips a file that is already there. So the second build of a region does not download its extract again. To get a fresher one, delete the file. Not kept: the Protomaps base map (read in pieces by `pmtiles extract`), the elevation blocks (fetched again each time).
+`build.sh` with `KEEP_INPUTS=1` leaves the OpenStreetMap extracts (Geofabrik) in its `pbf` folder, which is a link to `H:\OSTIE-data\downloads`, and it skips a file that is already there. So the second build of a region does not download its extract again. To get a fresher one, delete the file. Not kept: the Protomaps base map (read in pieces by `pmtiles extract`), the BD TOPO file of a French region (12 GB for Grand Est, fetched again each time) and the elevation blocks (about 290 for Grand Est, fetched again each time).
+
+## What a big region showed (Grand Est, 11 to 12/12/2026)
+
+- It takes about 4 hours, 3 of them waiting for the IGN elevation service (one block at a time). Peak memory 8 GB, peak disk 47 GB.
+- If IGN refuses a block for more than about a minute, `elevation.py` gives up and the whole build stops (it happened once, after 31 min); run it again.
+- The Linux disk file `D:\WSL\Ubuntu-24.04\ext4.vhdx` grows with the work (46 GB after Grand Est) and does not shrink by itself; deleting `~/ostie/work-*` frees space inside Linux only. The script removes the work folder at the end of a good build.
 
 ## Undo everything
 
