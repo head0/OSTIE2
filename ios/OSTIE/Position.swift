@@ -1,0 +1,185 @@
+import MapLibre
+import OstieCore
+import SwiftUI
+
+/// What the map tells the screen over it: the place under the crosshair, the corners seen, my position.
+final class Here: ObservableObject {
+    /// The centre of the map, under the crosshair; `nil` before the map is drawn.
+    @Published var place: LatLon?
+    /// The four corners of the screen, to know whether the short reference is ambiguous (F-15).
+    @Published var seen: [LatLon] = []
+    /// A short line shown a moment over the map (*Waiting for GPS…*).
+    @Published var note: String?
+    /// The readout's frame on the screen, for the grid's numbers to keep clear of it (D-58).
+    var panel: CGRect = .zero { didSet { if panel != oldValue { redraw?() } } }
+    var redraw: (() -> Void)?
+    weak var map: MLNMapView?
+
+    /// A `LatLon` the core accepts: MapLibre may give a longitude past ±180 when zoomed out.
+    static func latLon(_ c: CLLocationCoordinate2D) -> LatLon {
+        LatLon(lat: min(max(c.latitude, -90), 90), lon: min(max(c.longitude, -180), 180))
+    }
+
+    func update(_ view: MLNMapView) {
+        let b = view.visibleCoordinateBounds
+        seen = [b.ne, b.sw, CLLocationCoordinate2D(latitude: b.ne.latitude, longitude: b.sw.longitude),
+                CLLocationCoordinate2D(latitude: b.sw.latitude, longitude: b.ne.longitude)].map(Here.latLon)
+        place = Here.latLon(view.centerCoordinate)
+    }
+
+    /// The *My position* button: asks for the permission the first time, then centres the map on me.
+    func recenter() {
+        guard let map else { return }
+        switch CLLocationManager().authorizationStatus {
+        case .denied, .restricted:
+            show("Location is off for OSTIE: iPhone Settings → OSTIE → Location")
+        case .notDetermined:
+            Here.show(map) // MapLibre asks, with the sentence of the Info.plist
+        default:
+            Here.show(map)
+            if let me = map.userLocation?.location, me.horizontalAccuracy >= 0 {
+                map.setCenter(me.coordinate, animated: true)
+            } else {
+                show("Waiting for GPS…")
+            }
+        }
+    }
+
+    /// My position on the map, with the cone of where the phone points (the compass).
+    static func show(_ map: MLNMapView) {
+        map.showsUserLocation = true
+        map.showsUserHeadingIndicator = true
+    }
+
+    private func show(_ text: String) {
+        note = text
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+            if self?.note == text { self?.note = nil }
+        }
+    }
+}
+
+/// The colours of the panels over the map, per theme: the values of Android's `Theme.kt`.
+struct Palette {
+    let panel: Color, ink: Color, accent: Color
+
+    static func of(_ theme: MapTheme) -> Palette {
+        switch theme {
+        case .night: Palette(panel: hex(0x0A0C0D), ink: hex(0xC9C4B6), accent: hex(0xB9590C))
+        case .redNight: Palette(panel: hex(0x000000), ink: hex(0xE3251B), accent: hex(0xE3251B))
+        default: Palette(panel: hex(0x14181B), ink: hex(0xF4F1E8), accent: hex(0xFF7A1A))
+        }
+    }
+
+    private static func hex(_ v: Int) -> Color {
+        Color(red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255)
+    }
+}
+
+/// Four short arms around an empty centre, dark with a light outline: visible on any map colour (F-03).
+struct Crosshair: View {
+    let theme: MapTheme
+
+    var body: some View {
+        Canvas { context, size in
+            let c = CGPoint(x: size.width / 2, y: size.height / 2)
+            let gap = 5.0, arm = size.width / 2
+            var arms = Path()
+            for (dx, dy) in [(0.0, -1.0), (0, 1), (-1, 0), (1, 0)] {
+                arms.move(to: CGPoint(x: c.x + dx * gap, y: c.y + dy * gap))
+                arms.addLine(to: CGPoint(x: c.x + dx * arm, y: c.y + dy * arm))
+            }
+            // At night the light outline takes the theme's ink: no white light in red night.
+            let light = theme == .day ? Color.white : Palette.of(theme).ink
+            context.stroke(arms, with: .color(light), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+            context.stroke(arms, with: .color(.black), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+        }
+        .frame(width: 32, height: 32)
+        .allowsHitTesting(false)
+    }
+}
+
+/// The readout of the mock-up: the position in the chosen format in large, then the short reference when it is
+/// unambiguous (F-15). Touching it opens the position in every format, to copy one or to show it (F-23).
+struct ReadoutPanel: View {
+    let readout: Readout
+    let place: LatLon
+    let theme: MapTheme
+    @AppStorage("coordinate-format") private var format = "MGRS"
+
+    static let formats: [(CoordinateFormat, String)] = [(.mgrs, "MGRS"), (.decimal, "Lat, lon"), (.dms, "D° M′ S″")]
+
+    var body: some View {
+        let p = Palette.of(theme)
+        Menu {
+            Section("Position formats") {
+                ForEach(Self.formats.indices, id: \.self) { i in
+                    let (f, label) = Self.formats[i]
+                    Menu {
+                        Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = f.format(p: place) }
+                        Button("Show", systemImage: "checkmark") { format = f.name }
+                    } label: {
+                        Text(f.format(p: place))
+                        Text(f.name == format ? "\(label) ✓" : label)
+                    }
+                }
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(readout.full).font(.system(size: 20, weight: .bold))
+                if let short = readout.shortRef { Text(short).font(.system(size: 13)) }
+            }
+            .monospacedDigit() // a changing figure does not shift (D-76)
+            .foregroundStyle(p.ink)
+            .padding(EdgeInsets(top: 5, leading: 14, bottom: 6, trailing: 12))
+            .frame(minHeight: 48)
+            .background(p.panel)
+            .overlay(alignment: .leading) { p.accent.frame(width: 4) }
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 4,
+                                              bottomTrailingRadius: 12, topTrailingRadius: 12))
+        }
+    }
+
+    /// The format saved under `name`, MGRS until changed.
+    static func format(_ name: String) -> CoordinateFormat {
+        formats.first { $0.0.name == name }?.0 ?? .mgrs
+    }
+}
+
+/// My position: Android's blue dot, and a wedge toward where the top of the phone points (the compass), in the
+/// theme's colours (no white in red night, D-74). MapLibre calls `update` at each new position or heading.
+final class Me: MLNUserLocationAnnotationView {
+    private let dot = CAShapeLayer(), wedge = CAShapeLayer()
+
+    override init(reuseIdentifier: String?) {
+        super.init(reuseIdentifier: reuseIdentifier)
+        frame = CGRect(x: 0, y: 0, width: 56, height: 56)
+        dot.path = UIBezierPath(ovalIn: CGRect(x: 19, y: 19, width: 18, height: 18)).cgPath
+        dot.lineWidth = 3
+        // A wedge above the dot, turned around the dot's centre.
+        let w = UIBezierPath()
+        w.move(to: CGPoint(x: 28, y: 0))
+        w.addLine(to: CGPoint(x: 38, y: 17))
+        w.addLine(to: CGPoint(x: 18, y: 17))
+        w.close()
+        wedge.path = w.cgPath
+        wedge.frame = bounds
+        layer.addSublayer(wedge)
+        layer.addSublayer(dot)
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override func update() {
+        let theme = Maps.theme
+        let fill = Grid.colour("#1E6FD9", theme)
+        dot.fillColor = fill.cgColor
+        dot.strokeColor = (theme == .day ? UIColor.white : UIColor(Palette.of(theme).ink)).cgColor
+        wedge.fillColor = fill.cgColor
+        // `trueHeading` is negative until the phone knows true north: the magnetic one then; none without a compass.
+        guard let h = userLocation?.heading, h.headingAccuracy >= 0 else { wedge.isHidden = true; return }
+        let degrees = h.trueHeading >= 0 ? h.trueHeading : h.magneticHeading
+        wedge.isHidden = false
+        wedge.setAffineTransform(CGAffineTransform(rotationAngle: (degrees - (mapView?.direction ?? 0)) * .pi / 180))
+    }
+}

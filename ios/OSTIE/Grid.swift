@@ -8,6 +8,9 @@ final class Grid: NSObject, MLNMapViewDelegate {
     private var sources: [String: MLNShapeSource] = [:]
     private var theme = MapTheme.day
     private var drawn: String?
+    private let here: Here
+
+    init(here: Here) { self.here = here }
 
     /// The style to draw, or `nil` if the theme and the maps are the same as the last time.
     func changedStyle() -> URL? {
@@ -53,12 +56,23 @@ final class Grid: NSObject, MLNMapViewDelegate {
         view.logoView.image = view.logoView.image?.withRenderingMode(theme == .day ? .alwaysOriginal : .alwaysTemplate)
         view.logoView.tintColor = ornament
         view.attributionButton.tintColor = ornament
+        view.userLocation.flatMap { view.view(for: $0) as? Me }?.update() // my position takes the new theme
         draw(view)
     }
 
-    func mapView(_ view: MLNMapView, regionDidChangeAnimated animated: Bool) { draw(view) }
+    func mapView(_ view: MLNMapView, viewFor annotation: MLNAnnotation) -> MLNAnnotationView? {
+        annotation is MLNUserLocation ? Me(reuseIdentifier: "me") : nil
+    }
 
-    private func draw(_ view: MLNMapView) {
+    func mapView(_ view: MLNMapView, regionDidChangeAnimated animated: Bool) {
+        here.update(view)
+        draw(view)
+    }
+
+    // The position under the crosshair follows the map while it moves.
+    func mapViewRegionIsChanging(_ view: MLNMapView) { here.update(view) }
+
+    func draw(_ view: MLNMapView) {
         let seen = view.visibleCoordinateBounds
         func at(_ x: CGFloat, _ y: CGFloat) -> LatLon {
             let c = view.convert(CGPoint(x: x, y: y), toCoordinateFrom: view)
@@ -73,8 +87,11 @@ final class Grid: NSObject, MLNMapViewDelegate {
         // Numbers stay inside the safe area (clock, notch, home indicator), a little off its edges, as on Android.
         let box = view.bounds.inset(by: view.safeAreaInsets)
         let inner = box.insetBy(dx: box.width * 0.03, dy: box.height * 0.03)
+        // The readout's bottom right corner: numbers start right of it or below it (D-58).
+        let panel = view.convert(here.panel, from: nil)
+        let occupied = panel.isEmpty ? nil : at(panel.maxX + 6, panel.maxY + 6)
         let labels = GridViewKt.labelsFor(
-            lines: grid.lines, southWest: at(inner.minX, inner.maxY), northEast: at(inner.maxX, inner.minY), occupied: nil
+            lines: grid.lines, southWest: at(inner.minX, inner.maxY), northEast: at(inner.maxX, inner.minY), occupied: occupied
         )
         sources["ostie-grid"]?.shape = shapes(grid.lines.map(\.points))
         sources["ostie-subgrid"]?.shape = shapes(grid.subLines.map(\.points))
@@ -96,7 +113,9 @@ final class Grid: NSObject, MLNMapViewDelegate {
     }
 
     /// A colour drawn over the map, for the theme (the core's `MapNight.overlay`).
-    private func colour(_ hex: String) -> UIColor {
+    private func colour(_ hex: String) -> UIColor { Grid.colour(hex, theme) }
+
+    static func colour(_ hex: String, _ theme: MapTheme) -> UIColor {
         let v = Int(MapNight.shared.overlay(hex: hex, theme: theme).dropFirst(), radix: 16) ?? 0
         return UIColor(red: CGFloat(v >> 16 & 255) / 255, green: CGFloat(v >> 8 & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
     }

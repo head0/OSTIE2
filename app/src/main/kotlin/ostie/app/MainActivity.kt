@@ -59,11 +59,9 @@ import ostie.core.PointSymbols
 import ostie.core.Session
 import ostie.core.Shapes
 import ostie.core.grid.CoordinateFormat
-import ostie.core.grid.GridDisplay
 import ostie.core.grid.LatLon
-import ostie.core.grid.Mgrs
 import ostie.core.grid.RangeRings
-import ostie.core.grid.ShortRef
+import ostie.core.grid.Readout
 import ostie.core.grid.UtmProjection
 import ostie.core.map.MapInfo
 import ostie.core.map.MapStyle
@@ -1393,34 +1391,30 @@ class MainActivity : ComponentActivity() {
         updateMeasure()
     }
 
-    /**
-     * Full MGRS of `target`, plus the short reference unless the screen spans more than one 100 km
-     * square (F-15). `null` where MGRS does not exist (beyond 84° N or 80° S, UPS not handled).
-     */
+    /** The readout of `target` (`Readout.at`), with its altitude; `null` where MGRS does not exist. */
     private fun positionAt(
         target: LatLng,
         visible: LatLngBounds?,
     ): MapPosition? {
         val p = target.wrap()
         val here = runCatching { LatLon(p.latitude, p.longitude) }.getOrNull() ?: return null
-        val mgrs = runCatching { Mgrs.from(here) }.getOrNull() ?: return null
-        val ambiguous =
-            visible == null ||
+        val corners =
+            visible?.let {
+                // A corner beyond the poles throws: the short reference is then left out, as when ambiguous.
                 runCatching {
-                    val corners =
-                        listOf(
-                            LatLon(visible.latitudeNorth, visible.longitudeWest),
-                            LatLon(visible.latitudeNorth, visible.longitudeEast),
-                            LatLon(visible.latitudeSouth, visible.longitudeWest),
-                            LatLon(visible.latitudeSouth, visible.longitudeEast),
-                        )
-                    GridDisplay.needsFullReference(corners + LatLon(p.latitude, p.longitude))
-                }.getOrDefault(true)
-        // The first line follows the chosen format (F-23); the short reference stays the grid's (D-10).
+                    listOf(
+                        LatLon(it.latitudeNorth, it.longitudeWest),
+                        LatLon(it.latitudeNorth, it.longitudeEast),
+                        LatLon(it.latitudeSouth, it.longitudeWest),
+                        LatLon(it.latitudeSouth, it.longitudeEast),
+                    )
+                }.getOrNull()
+            }
+        val readout = Readout.at(here, corners, coordinateFormat) ?: return null
         // shortcut: the altitude is read on the main thread, one cached tile at a time;
         // move it off if panning stutters.
         val altitude = stack.elevation(here)?.roundToInt()
-        return MapPosition(coordinateFormat.format(here), if (ambiguous) null else ShortRef.of(mgrs).format(), altitude)
+        return MapPosition(readout.full, readout.shortRef, altitude)
     }
 
     // --- Map ---
