@@ -576,3 +576,12 @@ Statuses: **accepted**, **proposed** (to be validated), **replaced**.
 **Choice (Hugo):** "ce serait pas plus simple qu'on télécharge toutes les cartes OSM sur mon ordinateur et qu'on construise de là"; "mon pc il est allumé h24". His PC becomes the workshop: Ryzen 5 7600X (12 threads), 32 GB of RAM, Linux under WSL (Ubuntu 24.04, installed by him the same day). The downloads are fetched once and kept on drive H:, the builds run on drive D: (SSD).
 **What it changes:** the regions of C5 and C9 are built on the PC, in the order of D-84 and D-83, Luxembourg first. GitHub keeps the checks of each pull request, the small trial builds, and the release that phones read. The faster elevation steps of block C5c serve the PC as well. Sending finished maps to a release is a step still to write, and it stays on Hugo's go each time: no map is published without it.
 **Limits:** nothing is installed on Windows itself beyond WSL's own settings file; no session asks for or stores Hugo's Linux password. Everything can be undone by removing the Linux distribution and two folders (`docs/WORKSHOP.md`, block W1).
+
+### D-86 — The iPhone version: shared Kotlin core, Swift screens, sessions on the Mac, iOS 18; ADR 0008 accepted · accepted · 12/12/2026
+**Context:** [ADR 0008](adr/0008-iphone-app.md) studies how the iPhone version is made and ends with four questions, each with a recommended answer.
+**Choice (Hugo):** "Oui aux quatre".
+1. **How it is made:** the shared Kotlin core, with iPhone screens written in Swift, in the folder `ios/` of this repository.
+2. **Where the iPhone sessions run:** in Claude Code on Hugo's Mac, which builds the app and runs the simulator itself.
+3. **Lowest iOS version:** iOS 18.
+4. **When:** iP0 (the core's tests on an iPhone simulator in CI) and iP1 (Luxembourg offline with its style, relief, contours and the grid) now, then back to the Android order; the later iPhone blocks go between Android blocks when Hugo wants.
+**What it changes:** ADR 0008 is accepted. Blocks iP0 and iP1 can start, each on Hugo's word as every block. One design for both phones stays the rule (D-70).
