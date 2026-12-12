@@ -177,10 +177,13 @@ Checks on the new Grand Est: `pmtiles verify`, `check.py contours` (55,634 tiles
 | Grand Est | built | 2 h 09 | 696 / 177 / 277 / 29 MB |
 | Provence-Alpes-Côte d'Azur | built | 2 h 08 | 562 / 101 / 430 / 15 MB |
 | Hauts-de-France | built | 58 min | 473 / 71 / 66 / 25 MB |
-| Normandie | building | | |
-| Île-de-France, Auvergne-Rhône-Alpes, Nouvelle-Aquitaine (north, south), Bourgogne-Franche-Comté, Occitanie, Centre-Val de Loire, Pays de la Loire, Bretagne, Corse | waiting | | |
+| Normandie | built | 1 h 10 | 404 / 62 / 62 / 21 MB |
+| Île-de-France | building | | |
+| Auvergne-Rhône-Alpes, Nouvelle-Aquitaine (north, south), Bourgogne-Franche-Comté, Occitanie, Centre-Val de Loire, Pays de la Loire, Bretagne, Corse | waiting | | |
 
 **Sending a region to GitHub** (`OSTIE-Maps` #18, not merged): `send.py`, run from Windows, dry run unless `--upload`; a new release per upload, the regions already published keep their addresses; it also writes the table of what the phone can download in the `OSTIE-Maps` README; the monthly schedule of *Publish maps* is removed. Nothing has been uploaded: the real upload has never run, it waits for Hugo's go after the merge.
+
+**IGN downloads kept, one region measured (Normandie):** 11.6 GB on `H:`, that is 1.6 GB of BD TOPO archive and 9.9 GB of RGE ALTI blocks, against 0.55 GB of files built.
 
 Not done: building without the network, upload to a release, monthly run (`WORKSHOP.md`, last section). The Luxembourg grid is tiny against Grand Est: its speed-up (about 1.5x) is a first figure, not a forecast for France.
 
