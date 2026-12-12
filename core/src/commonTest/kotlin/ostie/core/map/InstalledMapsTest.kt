@@ -208,4 +208,19 @@ class InstalledMapsTest {
         assertEquals("region-300", back.maps.first().stem)
         assertEquals(emptyList(), back.maps.filter { it.leftOut })
     }
+
+    // --- The map menu (U1): official maps apart from one's own ---
+
+    @Test
+    fun U1_aMapOfTheCatalogueIsOfficial_anyOtherIsOnesOwn() {
+        assertEquals(MapFamily.OFFICIAL, InstalledMap("region-1", "Lux", regionId = "lux").family)
+        // A file opened, an area cut or a map of a test: no region of the catalogue.
+        assertEquals(MapFamily.OWN, InstalledMap("region-2", "Photo").family)
+    }
+
+    @Test
+    fun U1_theDateOfInstallationComesFromTheNameOfTheFiles() {
+        assertEquals(1_796_000_000_000, InstalledMap("region-1796000000000", "Lux").addedAt)
+        assertNull(InstalledMap("thionville-metz", "Old").addedAt)
+    }
 }

@@ -15,7 +15,6 @@ import ostie.core.grid.LatLon
 import ostie.core.map.CatalogueEntry
 import ostie.core.map.InstalledMap
 import ostie.core.map.MbTiles
-import ostie.core.map.SeeThrough
 import ostie.core.map.TileArea
 import ostie.core.map.TileSource
 
@@ -34,8 +33,6 @@ class SeenArea(
 class MapsController(
     private val activity: ComponentActivity,
     private val maps: MapFiles,
-    /** One setting for the whole app: the drawing reads the value this screen changes. */
-    private val own: SeeThroughOwnSetting,
     private val view: () -> SeenArea?,
     private val pickFile: () -> Unit,
     private val onInstalled: suspend (notice: String?) -> Unit,
@@ -64,7 +61,7 @@ class MapsController(
      */
     fun open(
         notice: String? = null,
-        /** *Keep the map* on the wheel: the selection starts on the sources. */
+        /** *Keep the map* on the wheel, or a source just added: opens on the sources. */
         showSources: Boolean = false,
     ) {
         job?.cancel()
@@ -77,7 +74,7 @@ class MapsController(
                 selected = 0,
                 message = notice,
                 freeBytes = maps.freeBytes(),
-                own = own.percent,
+                tab = MapTab.DOWNLOAD.takeIf { showSources },
             )
         job =
             activity.lifecycleScope.launch {
@@ -87,7 +84,7 @@ class MapsController(
                 val browsing = state as? ChooserState.Browsing ?: return@launch
                 // No region is suggested (D-82): the selection stays where it is.
                 val loaded = browsing.copy(regions = regions.orEmpty(), offline = regions == null)
-                // From *Keep the map*: the selection starts on the first source, past the regions.
+                // On the sources: the selection starts on the first one, past the regions.
                 val firstSource = loaded.rows.indexOfFirst { it is MapRow.Source || it is MapRow.AddSource }
                 state = if (showSources && firstSource >= 0) loaded.copy(selected = firstSource) else loaded
             }
@@ -122,6 +119,12 @@ class MapsController(
                 )
             }
         }
+
+    /** A touch on *My maps* or *Download*, or left and right. */
+    fun show(tab: MapTab) {
+        val browsing = state as? ChooserState.Browsing ?: return
+        state = browsing.copy(tab = tab, path = emptyList(), selected = 0, message = null)
+    }
 
     fun select(index: Int) {
         val browsing = state as? ChooserState.Browsing ?: return
@@ -174,7 +177,7 @@ class MapsController(
         }
         when (now) {
             is ChooserState.ConfirmDelete -> state = now.browsing
-            is ChooserState.AddingSource, is ChooserState.Cutting -> open()
+            is ChooserState.AddingSource, is ChooserState.Cutting -> open(showSources = true)
             else -> close()
         }
     }
@@ -196,41 +199,10 @@ class MapsController(
             activity.lifecycleScope.launch {
                 withContext(Dispatchers.IO) { maps.putOnTop(map.stem) }
                 onChanged()
+                val drawn = browsing.copy(installed = installedMaps(), message = null, freeBytes = maps.freeBytes())
+                // The selection stays on the map, wherever its family puts it.
                 state =
-                    browsing.copy(
-                        installed = installedMaps(),
-                        selected = 0,
-                        message = null,
-                        freeBytes = maps.freeBytes(),
-                    )
-            }
-    }
-
-    /** SELECT, or the button: the selected map goes to the next step of its look (D-55, expert mode only). */
-    fun cycleLook() {
-        val browsing = state as? ChooserState.Browsing ?: return
-        val row = browsing.current as? MapRow.Installed ?: return
-        if (row.look == null) return
-        job =
-            activity.lifecycleScope.launch {
-                withContext(Dispatchers.IO) { maps.cycleLook(row.map.stem, row.look.vector) }
-                onChanged()
-                state = browsing.copy(installed = installedMaps(), message = null)
-            }
-    }
-
-    /** Left or right (`direction` -1 or +1) while the map is on its own see-through step: the value moves by 10 %. */
-    private fun adjustOwn(direction: Int) {
-        val browsing = state as? ChooserState.Browsing ?: return
-        val row = browsing.current as? MapRow.Installed ?: return
-        if (row.look?.adjustable != true) return
-        val next = SeeThrough.ownAfter(own.percent, direction)
-        if (next == own.percent) return
-        own.percent = next
-        job =
-            activity.lifecycleScope.launch {
-                onChanged()
-                state = browsing.copy(own = next, message = null)
+                    drawn.copy(selected = drawn.rows.indexOfFirst { (it as? MapRow.Installed)?.map?.stem == map.stem })
             }
     }
 
@@ -241,14 +213,15 @@ class MapsController(
                 withContext(Dispatchers.IO) { maps.delete(asking.map.stem) }
                 onChanged()
                 val browsing = asking.browsing
-                val installed = installedMaps()
-                state =
+                // The tab stays, even when the last map goes.
+                val left =
                     browsing.copy(
-                        installed = installed,
-                        selected = browsing.selected.coerceAtMost(installed.size),
+                        installed = installedMaps(),
+                        tab = browsing.shown,
                         message = null,
                         freeBytes = maps.freeBytes(),
                     )
+                state = left.copy(selected = browsing.selected.coerceAtMost(left.rows.lastIndex))
             }
     }
 
@@ -314,7 +287,7 @@ class MapsController(
         val replaced = sources.all().any { it.name == source.name }
         sources.add(source)
         val said = if (replaced) R.string.source_file_replaced else R.string.source_file_added
-        open(text(said, source.name, source.minZoom, source.maxZoom))
+        open(text(said, source.name, source.minZoom, source.maxZoom), showSources = true)
     }
 
     private fun addSource(adding: ChooserState.AddingSource) {
@@ -324,7 +297,7 @@ class MapsController(
             return
         }
         sources.add(source)
-        open()
+        open(showSources = true)
     }
 
     private fun download(
@@ -450,25 +423,25 @@ class MapsController(
     /** While the screen is open, buttons drive it. `false` for a key it has no use for. */
     fun handleKey(keyCode: Int): Boolean {
         val now = state ?: return false
-        // Typing a source: every key but A and B belongs to the text.
-        if (now is ChooserState.AddingSource &&
-            keyCode !in setOf(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B)
-        ) {
-            return false
-        }
+        if (now is ChooserState.AddingSource && belongsToText(keyCode)) return false
         when (keyCode) {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_VOLUME_UP -> move(now, -1)
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN -> move(now, 1)
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> confirm()
             KeyEvent.KEYCODE_BUTTON_X -> removeSelected()
             KeyEvent.KEYCODE_BUTTON_Y -> fixSelected()
-            KeyEvent.KEYCODE_BUTTON_SELECT -> cycleLook()
-            KeyEvent.KEYCODE_DPAD_LEFT -> adjustOwn(-1)
-            KeyEvent.KEYCODE_DPAD_RIGHT -> adjustOwn(1)
+            KeyEvent.KEYCODE_DPAD_LEFT -> tabKey(MapTab.MINE)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> tabKey(MapTab.DOWNLOAD)
             KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK -> back()
             else -> return false
         }
         return true
+    }
+
+    /** Left and right change part, on the first level of the list only: inside a group there are no tabs. */
+    private fun tabKey(tab: MapTab) {
+        val browsing = state as? ChooserState.Browsing ?: return
+        if (browsing.path.isEmpty() && browsing.shown != tab) show(tab)
     }
 
     private fun move(
@@ -490,3 +463,7 @@ class MapsController(
         private const val DEFAULT_LEVELS = 3
     }
 }
+
+/** Typing a source: every key but A, B and the phone's Back belongs to the text. */
+internal fun belongsToText(keyCode: Int) =
+    keyCode !in setOf(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK)

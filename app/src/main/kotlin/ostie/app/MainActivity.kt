@@ -471,7 +471,6 @@ class MainActivity : ComponentActivity() {
         MapsController(
             this,
             maps,
-            seeThroughOwn,
             ::seenArea,
             { pickMap.launch(arrayOf("*/*")) },
             onInstalled = { notice ->
