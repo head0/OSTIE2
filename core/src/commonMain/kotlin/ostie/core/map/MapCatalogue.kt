@@ -88,6 +88,7 @@ object MapCatalogue {
      * A catalogue can come from any address (D-24): a region whose map file name is not a plain
      * name is left out, and a names, relief or contours file with such a name is ignored.
      */
+    @Throws(IllegalArgumentException::class)
     fun parse(text: String): Catalogue {
         val catalogue = json.decodeFromString(Catalogue.serializer(), text)
         require(catalogue.format == FORMAT) { "Not an OSTIE map catalogue" }

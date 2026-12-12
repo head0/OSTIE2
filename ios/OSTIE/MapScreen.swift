@@ -7,6 +7,8 @@ struct MapScreen: View {
     @StateObject private var here = Here()
     @AppStorage("theme") private var themeName = "DAY" // read by `Maps.theme`; here to draw again when it changes
     @AppStorage("coordinate-format") private var format = "MGRS"
+    // The launch argument `-maps YES` opens the maps screen, `-maps download` on *Download* (screenshots on the simulator).
+    @State private var showMaps = UserDefaults.standard.string(forKey: "maps") != nil
 
     var body: some View {
         let theme = Maps.theme
@@ -36,8 +38,24 @@ struct MapScreen: View {
             .accessibilityLabel("My position")
             .padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            Button { showMaps = true } label: {
+                Image(systemName: "map").font(.system(size: 22)).foregroundStyle(palette.ink)
+                    .frame(width: 56, height: 56)
+                    .background(palette.panel, in: Circle())
+            }
+            .accessibilityLabel("Maps")
+            .padding(8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        }
+        .sheet(isPresented: $showMaps) { MapsSheet() }
+        // A file opened with OSTIE (Files, AirDrop): installed, and the maps screen says how it went.
+        .onOpenURL { url in
+            Import.open(url)
+            showMaps = true
         }
         .onAppear {
+            // The launch argument `-open <path>` opens that file as if sent to OSTIE (screenshots on the simulator).
+            if let path = UserDefaults.standard.string(forKey: "open") { Import.open(URL(fileURLWithPath: path)) }
             // The launch argument `-locate YES` presses *My position* once the map is up (screenshots on the simulator).
             guard UserDefaults.standard.bool(forKey: "locate") else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { here.recenter() }
@@ -45,7 +63,7 @@ struct MapScreen: View {
     }
 }
 
-/// The maps of the app's Documents folder, stacked, in the theme chosen in the Settings app, with the MGRS grid
+/// The maps of the maps folder, stacked, in the theme chosen in the Settings app, with the MGRS grid
 /// and my position with the way the phone points.
 struct MapView: UIViewRepresentable {
     let here: Here
@@ -81,7 +99,23 @@ struct MapView: UIViewRepresentable {
         )
         // Back from the Settings app (theme) or the Files app (maps): drawn again if anything changed.
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            MapFolder.takeLooseMaps()
+            Downloads.shared.settle()
             if let style = grid.changedStyle() { view.styleURL = style }
+        }
+        NotificationCenter.default.addObserver(forName: .mapsChanged, object: nil, queue: .main) { _ in
+            if let style = grid.changedStyle() { view.styleURL = style }
+        }
+        // A map just installed is shown, framed on its area, as on Android.
+        NotificationCenter.default.addObserver(forName: .showMap, object: nil, queue: .main) { note in
+            guard let stem = note.object as? String,
+                  let start = MapFolder.start(MapFolder.file(stem, .pmtiles), 127),
+                  let frame = MapFile.shared.info(header: start.kotlin)?.frame else { return }
+            let bounds = MLNCoordinateBounds(
+                sw: CLLocationCoordinate2D(latitude: frame.first!.lat, longitude: frame.first!.lon),
+                ne: CLLocationCoordinate2D(latitude: frame.second!.lat, longitude: frame.second!.lon)
+            )
+            view.setVisibleCoordinateBounds(bounds, animated: false)
         }
         return view
     }
@@ -101,23 +135,20 @@ enum Maps {
         }
     }
 
-    /// Each `<name>.pmtiles` of Documents with `<name>.relief.pmtiles` and `<name>.contours.pmtiles` if there.
-    // shortcut: stacked by name, the last name on top, until the maps list with its own order comes (iP4).
+    /// The maps of the maps folder in the order of its index, the lowest first as the style wants them.
     static func installed() -> [StyleMap] {
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: documents.path)) ?? []
-        let stems = names.filter { $0.hasSuffix(".pmtiles") && $0.split(separator: ".").count == 2 }
-            .map { String($0.dropLast(".pmtiles".count)) }
-        return stems.sorted().map { stem in
-            let map = "\(stem).pmtiles"
-            func path(_ name: String) -> String? { names.contains(name) ? documents.appendingPathComponent(name).path : nil }
-            let file = documents.appendingPathComponent(map).path
-            let info = header(file).flatMap { MapFile.shared.info(header: $0) }
+        MapFolder.index().maps.reversed().filter { !$0.leftOut }.map { map in
+            func path(_ ending: MapFolder.Ending) -> String? {
+                let url = MapFolder.file(map.stem, ending)
+                return MapFolder.exists(url) ? url.path : nil
+            }
+            let file = MapFolder.file(map.stem, .pmtiles).path
+            let info = MapFolder.start(URL(fileURLWithPath: file), 127).flatMap { MapFile.shared.info(header: $0.kotlin) }
             return StyleMap(
                 file: file,
                 vector: info?.vector ?? true,
-                relief: path("\(stem).relief.pmtiles"),
-                contours: path("\(stem).contours.pmtiles"),
+                relief: path(.relief),
+                contours: path(.contours),
                 southWest: info?.southWest,
                 northEast: info?.northEast,
                 minZoom: info?.minZoom ?? 0,
@@ -145,14 +176,5 @@ enum Maps {
             NSLog("OSTIE could not write the style: %@", "\(error)")
         }
         return out
-    }
-
-    /// The first 127 bytes of a map file, its PMTiles header.
-    private static func header(_ path: String) -> KotlinByteArray? {
-        guard let file = FileHandle(forReadingAtPath: path), let data = try? file.read(upToCount: 127) else { return nil }
-        try? file.close()
-        let bytes = KotlinByteArray(size: Int32(data.count))
-        for (i, byte) in data.enumerated() { bytes.set(index: Int32(i), value: Int8(bitPattern: byte)) }
-        return bytes
     }
 }

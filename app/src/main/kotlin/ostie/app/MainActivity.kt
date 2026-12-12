@@ -63,9 +63,9 @@ import ostie.core.grid.LatLon
 import ostie.core.grid.RangeRings
 import ostie.core.grid.Readout
 import ostie.core.grid.UtmProjection
+import ostie.core.map.MapFile
 import ostie.core.map.MapInfo
 import ostie.core.map.MapStyle
-import ostie.core.map.MbTiles
 import ostie.core.map.SourceFile
 import ostie.core.map.Terrain
 import ostie.core.module.BuiltinModules
@@ -246,14 +246,13 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             // A map source file (C7a) is a small text file; a map is not text.
             val start = withContext(Dispatchers.IO) { maps.readStart(uri, SourceFile.MAX_BYTES + 1) }
-            if (start != null && SourceFile.looksLikeXml(start)) {
-                addSourceFile(start)
-                return@launch
-            }
-            // An MBTiles file (C7b) is an SQLite database.
-            if (start != null && MbTiles.isSqlite(start)) {
-                importMbtiles(uri)
-                return@launch
+            if (start != null) {
+                when (MapFile.opened(start)) {
+                    MapFile.Opened.SOURCE -> return@launch addSourceFile(start)
+                    // An MBTiles file (C7b) is an SQLite database.
+                    MapFile.Opened.MBTILES -> return@launch importMbtiles(uri)
+                    MapFile.Opened.MAP -> Unit
+                }
             }
             toast(getString(R.string.map_copying))
             val result = withContext(Dispatchers.IO) { maps.install(uri) }

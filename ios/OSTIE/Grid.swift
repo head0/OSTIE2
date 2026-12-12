@@ -16,7 +16,7 @@ final class Grid: NSObject, MLNMapViewDelegate {
     func changedStyle() -> URL? {
         let maps = Maps.installed()
         let theme = Maps.theme
-        let key = "\(theme) \(maps.map(\.file))"
+        let key = "\(theme) \(maps.map { [$0.file, $0.relief ?? "", $0.contours ?? ""] })"
         guard key != drawn else { return nil }
         drawn = key
         self.theme = theme

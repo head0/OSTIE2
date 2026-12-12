@@ -61,6 +61,7 @@ object MbTiles {
             ?.ifEmpty { null }
 
     /** Refuses a file before its tiles are read: none, or too many to hold their table in memory. */
+    @Throws(Refused::class)
     fun checkCount(count: Long) {
         if (count <= 0) throw Refused(Problem.NO_TILES)
         if (count > MAX_TILES) throw Refused(Problem.TOO_MANY)
@@ -76,6 +77,10 @@ object MbTiles {
         val southWest: LatLon,
         val northEast: LatLon,
     )
+
+    /** A [Converter], for Swift: `@Throws` lets a refusal reach it as an error instead of stopping the app. */
+    @Throws(Refused::class)
+    fun converter(format: String?): Converter = Converter(format)
 
     /**
      * Gathers the tiles of one file as the database gives them, in any order: [type] for each
@@ -103,6 +108,7 @@ object MbTiles {
         private var south = 0
 
         /** Checks one image: PNG, JPEG or WebP, and the same kind as the others. */
+        @Throws(Refused::class)
         fun type(image: ByteArray) {
             val type =
                 PmtilesWriter.imageType(image)
@@ -121,6 +127,7 @@ object MbTiles {
         }
 
         /** One tile of [length] bytes, its row counted from the south. */
+        @Throws(Refused::class)
         fun add(
             z: Int,
             column: Int,
@@ -151,6 +158,7 @@ object MbTiles {
         }
 
         /** The map, with the area of [bounds] ("west,south,east,north" in degrees) or else of the tiles. */
+        @Throws(Refused::class)
         fun finish(bounds: String?): Converted {
             if (entries.isEmpty()) throw Refused(Problem.NO_TILES)
             entries.sortBy { it.tileId }
