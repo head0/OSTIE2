@@ -792,7 +792,7 @@ internal fun Line(
 }
 
 @Composable
-private fun RowScope.Tab(
+internal fun RowScope.Tab(
     label: String,
     on: Boolean,
     onClick: () -> Unit,

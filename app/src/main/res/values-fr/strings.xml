@@ -129,7 +129,10 @@
     <string name="stop_navigation">Arrêter la navigation</string>
     <string name="lock_screen_warning">Qui rallume le téléphone voit ta carte et tes points, sans code.</string>
     <string name="drop_point">Poser un point</string>
-    <string name="maps_installed">Sur le téléphone, la carte du dessus en premier</string>
+    <string name="maps_official">Cartes officielles</string>
+    <string name="maps_own">Mes cartes perso</string>
+    <string name="maps_sources">Depuis une source de carte</string>
+    <string name="map_photo_mark">Photo</string>
     <string name="maps_available">Régions toutes faites</string>
     <!-- Groups of the list of regions (D-82): the ids of the catalogue the app knows. -->
     <string name="group_france">France</string>
@@ -147,7 +150,7 @@
     <string name="look_lines_only">traits seuls</string>
     <string name="look_opaque">opaque</string>
     <string name="look_percent">%1$d %%</string>
-    <string name="map_on_top">Au-dessus</string>
+    <string name="map_on_top">Affichée en premier</string>
     <string name="map_installed_mark">Installée</string>
     <string name="put_on_top">Montrer en premier</string>
     <string name="map_delete_ask">Supprimer la carte %1$s ?</string>

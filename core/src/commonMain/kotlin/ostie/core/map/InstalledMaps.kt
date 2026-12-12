@@ -4,6 +4,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import ostie.core.grid.LatLon
 
+/** The two families of the maps on the phone: those of the catalogue, and one's own (files, cuts). */
+enum class MapFamily { OFFICIAL, OWN }
+
 /**
  * A map kept on the phone (D-53). `stem` is the name of its files in the maps folder
  * (`<stem>.pmtiles`, `.names`, `.relief`, `.contours`): unique per installation, because MapLibre
@@ -30,6 +33,13 @@ data class InstalledMap(
      */
     val leftOut: Boolean = false,
 ) {
+    val family: MapFamily get() = if (regionId != null) MapFamily.OFFICIAL else MapFamily.OWN
+
+    /** When the map was installed, from the name of its files; `null` for a map installed before names said so. */
+    val addedAt: Long?
+        get() =
+            if (stem.startsWith(MapIndex.STEM_PREFIX)) stem.removePrefix(MapIndex.STEM_PREFIX).toLongOrNull() else null
+
     /** The next step of this map's look: see-through steps for a map of images, complete or lines only for a drawn one. */
     fun cycled(vector: Boolean): InstalledMap =
         if (vector) copy(linesOnly = !linesOnly) else copy(seeThrough = seeThrough.next())
@@ -125,7 +135,7 @@ data class MapIndex(
         if (!startUnfinished || !crashed) {
             null
         } else {
-            maps.filter { !it.leftOut }.maxByOrNull { addedAt(it.stem) }?.stem
+            maps.filter { !it.leftOut }.maxByOrNull { it.addedAt ?: 0 }?.stem
         }
 
     fun leaveOut(stem: String): MapIndex =
@@ -192,10 +202,6 @@ data class MapIndex(
 
         /** A map installed by OSTIE is named this, followed by the time of its installation in milliseconds. */
         const val STEM_PREFIX = "region-"
-
-        /** When the map was installed; 0 for a map found in the folder, installed before names said so. */
-        private fun addedAt(stem: String): Long =
-            if (stem.startsWith(STEM_PREFIX)) stem.removePrefix(STEM_PREFIX).toLongOrNull() ?: 0 else 0
 
         private val JSON =
             Json {

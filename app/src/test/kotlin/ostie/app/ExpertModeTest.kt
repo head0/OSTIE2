@@ -2,12 +2,10 @@ package ostie.app
 
 import ostie.core.map.CatalogueEntry
 import ostie.core.map.InstalledMap
-import ostie.core.map.SeeThrough
 import ostie.core.map.TileSource
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ExpertModeTest {
@@ -26,23 +24,18 @@ class ExpertModeTest {
 
     @Test
     fun D72_myMapsShowsEveryWayToGetAMapToEveryone() {
+        assertEquals(listOf(MapRow.Installed::class, MapRow.Import::class), browsing().rows.map { it::class })
         assertEquals(
-            listOf(
-                MapRow.Installed::class,
-                MapRow.Region::class,
-                MapRow.Source::class,
-                MapRow.Import::class,
-                MapRow.AddSource::class,
-            ),
-            browsing().rows.map { it::class },
+            listOf(MapRow.Region::class, MapRow.Source::class, MapRow.AddSource::class),
+            browsing().copy(tab = MapTab.DOWNLOAD).rows.map { it::class },
         )
     }
 
     @Test
     fun D72_withNoMapAndNoCatalogueOnesOwnMapsAreStillThere() {
         val empty = ChooserState.Browsing(regions = null, installed = emptyList(), sources = emptyList(), selected = 0)
-        assertEquals(listOf(MapRow.Import, MapRow.AddSource), empty.rows)
-        assertEquals(MapRow.Import, empty.current)
+        assertEquals(listOf(MapRow.Import), empty.rows)
+        assertEquals(listOf(MapRow.AddSource), empty.copy(tab = MapTab.DOWNLOAD).rows)
     }
 
     @Test
@@ -60,15 +53,6 @@ class ExpertModeTest {
     @Test
     fun D72_noExpertLineAnyMore() {
         assertTrue(menuActions().none { it.contains("expert") })
-    }
-
-    @Test
-    fun D64_theLookOfEachMapGivesWayToTheViewOfAll() {
-        // The saved look stays in the index but is no longer offered on the map's line.
-        val image = OnPhone(InstalledMap("img", "Photo", seeThrough = SeeThrough.SIXTY), emptySet(), 1, vector = false)
-        val row = browsing().copy(installed = listOf(image)).rows.first() as MapRow.Installed
-        assertNull(row.look)
-        assertEquals(SeeThrough.SIXTY, row.map.seeThrough)
     }
 
     @Test

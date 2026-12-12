@@ -45,6 +45,9 @@ internal object Look {
 
     val ERROR get() = palette.error
 
+    /** The edge of the readouts and of the headings of the Maps screen. */
+    val ACCENT get() = palette.accent
+
     val CORNERS = RoundedCornerShape(6.dp)
 
     /** The readout panel of the map: square on the side of its accent edge. */

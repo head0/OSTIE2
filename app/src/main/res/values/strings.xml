@@ -130,7 +130,10 @@
     <string name="stop_navigation">Stop navigating</string>
     <string name="lock_screen_warning">Anyone who wakes the phone sees your map and points, no password.</string>
     <string name="drop_point">Drop a point</string>
-    <string name="maps_installed">On the phone, the upper map first</string>
+    <string name="maps_official">Official maps</string>
+    <string name="maps_own">My own maps</string>
+    <string name="maps_sources">From a map source</string>
+    <string name="map_photo_mark">Photo</string>
     <string name="maps_available">Ready-made regions</string>
     <!-- Groups of the list of regions (D-82): the ids of the catalogue the app knows. -->
     <string name="group_france">France</string>
@@ -148,7 +151,7 @@
     <string name="look_lines_only">lines only</string>
     <string name="look_opaque">opaque</string>
     <string name="look_percent">%1$d %%</string>
-    <string name="map_on_top">On top</string>
+    <string name="map_on_top">Shown first</string>
     <string name="map_installed_mark">Installed</string>
     <string name="put_on_top">Show first</string>
     <string name="map_delete_ask">Delete the map %1$s?</string>

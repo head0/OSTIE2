@@ -1,6 +1,7 @@
 package ostie.app
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,9 +10,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -33,16 +38,18 @@ import ostie.core.map.CatalogueEntry
 import ostie.core.map.CatalogueFile
 import ostie.core.map.CutDetail
 import ostie.core.map.InstalledMap
+import ostie.core.map.MapFamily
 import ostie.core.map.MapPart
 import ostie.core.map.RegionNode
-import ostie.core.map.SeeThrough
 import ostie.core.map.TileArea
 import ostie.core.map.TileSource
 import ostie.core.map.missing
 import ostie.core.map.regionsUnder
 import ostie.core.map.toFetch
 import ostie.core.map.updateAvailable
+import java.text.DateFormat
 import java.text.NumberFormat
+import java.util.Date
 
 /** One line of the Maps screen: a way to get a map (D-29). */
 sealed interface MapRow {
@@ -60,11 +67,8 @@ sealed interface MapRow {
         val entry: CatalogueEntry?,
         val update: Boolean,
         val fetch: Map<String, CatalogueFile>,
-        /**
-         * The look setting of the map (D-55). Always `null` since block I3: one view for all the maps, chosen
-         * in the Map panel, replaces it (D-64 point 6); the saved looks stay in the index, unread.
-         */
-        val look: LookSetting? = null,
+        /** A map of images: a photo, not a drawn map. */
+        val photo: Boolean = false,
     ) : MapRow {
         /** What Y downloads, in bytes: the region again, or the missing files. */
         val fixBytes: Long get() = if (update) entry?.downloadBytes ?: 0L else fetch.values.sumOf { it.bytes }
@@ -99,23 +103,6 @@ data class OnPhone(
     val vector: Boolean = true,
 )
 
-/**
- * The look of one map as the Maps screen shows it (D-55): see-through steps for a map of images, lines
- * only for a drawn one. `own` is the user's own value for the fourth step.
- */
-data class LookSetting(
-    val vector: Boolean,
-    val seeThrough: SeeThrough,
-    val linesOnly: Boolean,
-    val own: Int,
-) {
-    /** Different from the plain look: worth a mention under the map's name. */
-    val changed: Boolean get() = if (vector) linesOnly else seeThrough != SeeThrough.OPAQUE
-
-    /** The fourth step is on: left and right set its value. */
-    val adjustable: Boolean get() = !vector && seeThrough == SeeThrough.OWN
-}
-
 /** The label of a part of a region ([MapPart]) in the message that says what is missing. */
 fun partLabel(part: String) =
     when (part) {
@@ -124,6 +111,9 @@ fun partLabel(part: String) =
         MapPart.CONTOURS -> R.string.part_contours
         else -> R.string.part_map
     }
+
+/** The two parts of the Maps screen: what is on the phone, and what can be got. */
+enum class MapTab { MINE, DOWNLOAD }
 
 /** What the Maps screen shows (D-23, D-29). */
 sealed interface ChooserState {
@@ -140,11 +130,15 @@ sealed interface ChooserState {
         val offline: Boolean = false,
         /** Why the last try did not work, if it did not. */
         val message: String? = null,
-        /** The user's own see-through value, in percent (D-55). */
-        val own: Int = SeeThrough.OWN_DEFAULT,
         /** The groups opened in the list of regions (D-82), from the top; empty on the first level. */
         val path: List<String> = emptyList(),
+        /** The part the user chose; `null` until then ([shown]). */
+        val tab: MapTab? = null,
     ) : ChooserState {
+        /** A phone with no map opens on what it can get, once the catalogue has answered. */
+        val shown: MapTab
+            get() = tab ?: if (installed.isEmpty() && regions != null) MapTab.DOWNLOAD else MapTab.MINE
+
         /** The selected line; `null` when the list is empty. */
         val current: MapRow? get() = rows.getOrNull(selected)
 
@@ -158,28 +152,34 @@ sealed interface ChooserState {
                     }
                 }
 
-        // Inside a group, only that level; the maps on the phone and one's own maps are on the first.
         val rows: List<MapRow>
-            get() = if (path.isNotEmpty()) level else firstLevel
-
-        private val firstLevel: List<MapRow>
             get() =
-                installed.mapIndexed { i, p ->
-                    val entry = regions?.firstOrNull { it.id == p.map.regionId && p.map.regionId != null }
-                    MapRow.Installed(
-                        p.map,
-                        // A map left out by the safe start (D-63) is not drawn: not "on top", and it can be put on top again.
-                        top = i == 0 && !p.map.leftOut,
-                        bytes = p.bytes,
-                        missing = p.map.missing(p.present),
-                        entry = entry,
-                        update = p.map.updateAvailable(entry),
-                        fetch = p.map.toFetch(p.present, entry),
-                    )
-                } +
-                    level +
-                    // One's own maps are for everyone since D-72: no expert mode.
-                    sources.map(MapRow::Source) + MapRow.Import + MapRow.AddSource
+                when {
+                    shown == MapTab.MINE -> mine + MapRow.Import
+                    // Inside a group, only that level.
+                    path.isNotEmpty() -> level
+                    // One's own sources are for everyone since D-72: no expert mode.
+                    else -> level + sources.map(MapRow::Source) + MapRow.AddSource
+                }
+
+        /** The official maps first, then one's own; each family in the order it is drawn in. */
+        private val mine: List<MapRow.Installed>
+            get() =
+                installed
+                    .mapIndexed { i, p ->
+                        val entry = regions?.firstOrNull { it.id == p.map.regionId && p.map.regionId != null }
+                        MapRow.Installed(
+                            p.map,
+                            // A map left out by the safe start (D-63) is not drawn: not "on top", and it can be put on top again.
+                            top = i == 0 && !p.map.leftOut,
+                            bytes = p.bytes,
+                            missing = p.map.missing(p.present),
+                            entry = entry,
+                            update = p.map.updateAvailable(entry),
+                            fetch = p.map.toFetch(p.present, entry),
+                            photo = !p.vector,
+                        )
+                    }.sortedBy { it.map.family }
     }
 
     /** Asked before a map is deleted: it cannot be got back without downloading it again. */
@@ -238,10 +238,7 @@ fun MapChooser(
             .then(if (state is ChooserState.Browsing) Modifier else Modifier.verticalScroll(rememberScrollState())),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        BasicText(
-            stringResource(R.string.choose_map_title).uppercase(),
-            style = MUTED.copy(fontWeight = FontWeight.Bold),
-        )
+        if (state is ChooserState.Browsing) Where(maps, state)
         when (state) {
             is ChooserState.Browsing -> Browsing(maps, state)
             is ChooserState.ConfirmDelete -> ConfirmDelete(maps, state)
@@ -252,106 +249,145 @@ fun MapChooser(
     }
 }
 
+/** Where one is: the two parts of the screen, or inside a group the way down to it. */
+@Composable
+private fun Where(
+    maps: MapsController,
+    state: ChooserState.Browsing,
+) {
+    if (state.path.isNotEmpty()) {
+        val path = listOf(stringResource(R.string.download)) + state.path.map { groupName(it) }
+        BasicText(path.joinToString(" › ").uppercase(), style = TEXT.copy(fontWeight = FontWeight.Bold))
+        return
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((tab, title) in listOf(MapTab.MINE to R.string.choose_map_title, MapTab.DOWNLOAD to R.string.download)) {
+            Tab(stringResource(title), state.shown == tab) { maps.show(tab) }
+        }
+    }
+}
+
+/** A heading that reads as one, not as a line of the list: capitals behind an accent edge, the one of the readouts. */
+@Composable
+private fun Heading(title: Int) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(Modifier.width(4.dp).fillMaxHeight().background(Look.ACCENT))
+        BasicText(stringResource(title).uppercase(), style = TEXT.copy(fontWeight = FontWeight.Bold))
+    }
+}
+
+/** The heading above the first line of each family; `null` inside one. */
+private fun headingAbove(
+    row: MapRow,
+    before: MapRow?,
+): Int? {
+    val familyBefore = (before as? MapRow.Installed)?.map?.family
+    return when (row) {
+        is MapRow.Installed ->
+            when {
+                row.map.family == familyBefore -> null
+                row.map.family == MapFamily.OFFICIAL -> R.string.maps_official
+                else -> R.string.maps_own
+            }
+        // With none of one's own yet, the line that opens a file still has its heading.
+        MapRow.Import -> R.string.maps_own.takeIf { familyBefore != MapFamily.OWN }
+        is MapRow.Region, is MapRow.Group -> R.string.maps_available.takeIf { before == null }
+        is MapRow.Source, MapRow.AddSource -> R.string.maps_sources.takeIf { before !is MapRow.Source }
+    }
+}
+
+/** The name of a line in front, its details smaller and paler under it. */
+@Composable
+private fun rowText(
+    row: MapRow,
+    installed: List<OnPhone>,
+): Pair<String, List<String>> =
+    when (row) {
+        is MapRow.Installed ->
+            row.map.name to
+                listOfNotNull(
+                    stringResource(R.string.map_on_top).takeIf { row.top },
+                    stringResource(
+                        R.string.map_missing,
+                        row.missing.map { stringResource(partLabel(it)) }.joinToString(", "),
+                    ).takeIf { row.missing.isNotEmpty() },
+                    stringResource(R.string.map_update_available).takeIf { row.update },
+                    stringResource(R.string.map_photo_mark).takeIf { row.photo },
+                    sizeText(row.bytes),
+                    row.map.addedAt?.let { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it)) },
+                )
+        is MapRow.Group -> "${groupName(row.id)}  ›" to emptyList()
+        is MapRow.Region ->
+            row.entry.name to
+                listOfNotNull(
+                    stringResource(
+                        R.string.map_installed_mark,
+                    ).takeIf { installed.any { it.map.regionId == row.entry.id } },
+                    stringResource(R.string.size_mb, row.entry.downloadBytes / 1_000_000),
+                )
+        is MapRow.Source ->
+            row.source.name to
+                listOfNotNull(
+                    stringResource(R.string.source_cut_here),
+                    // The zooms a source file gave (C7a); a typed source serves them all.
+                    if (row.source.minZoom > 0 || row.source.maxZoom < TileSource.MAX_ZOOM) {
+                        stringResource(R.string.source_zooms, row.source.minZoom, row.source.maxZoom)
+                    } else {
+                        null
+                    },
+                )
+        MapRow.Import -> stringResource(R.string.import_file) to emptyList()
+        MapRow.AddSource -> stringResource(R.string.source_add) to emptyList()
+    }
+
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun ColumnScope.Browsing(
     maps: MapsController,
     state: ChooserState.Browsing,
 ) {
+    // Each part keeps its own scroll: a new list starts at its top.
+    val scroll = remember(state.shown, state.path) { ScrollState(0) }
     Column(
-        Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.weight(1f, fill = false).verticalScroll(scroll),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        val note =
+        // Why the list of regions is not there is read first; the advice can wait for the end.
+        val missing =
             when {
                 state.regions == null -> R.string.choose_map_loading
                 state.offline -> R.string.no_connection
-                else -> R.string.choose_map_wifi
+                else -> null
             }
-        BasicText(stringResource(note), style = MUTED)
-        BasicText(stringResource(R.string.free_space, sizeText(state.freeBytes)), style = MUTED)
-        state.rows.forEachIndexed { i, row ->
+        if (state.shown == MapTab.DOWNLOAD && missing != null) BasicText(stringResource(missing), style = MUTED)
+        val rows = state.rows
+        rows.forEachIndexed { i, row ->
             val selected = i == state.selected
             val inView = remember { BringIntoViewRequester() }
             LaunchedEffect(selected) { if (selected) inView.bringIntoView() }
-            // A small heading above the first line of each kind.
-            val heading =
-                when {
-                    row is MapRow.Installed && i == 0 -> R.string.maps_installed
-                    (row is MapRow.Region || row is MapRow.Group) &&
-                        state.rows.getOrNull(i - 1).let {
-                            it !is MapRow.Region && it !is MapRow.Group
-                        } -> R.string.maps_available
-                    else -> null
-                }
-            // Inside a group, the heading says where: "Ready-made regions · Benelux › Belgium".
-            heading?.let { id ->
-                val where = state.path.map { groupName(it) }.joinToString(" › ")
-                BasicText(
-                    stringResource(id) + if (where.isEmpty() || i > 0) "" else " · $where",
-                    style = MUTED.copy(fontWeight = FontWeight.Bold),
-                )
-            }
-            Row(
+            val heading = headingAbove(row, rows.getOrNull(i - 1))
+            heading?.let { Heading(it) }
+            val (name, details) = rowText(row, state.installed)
+            Column(
                 Modifier
                     .fillMaxWidth()
                     .bringIntoViewRequester(inView)
                     .background(if (selected) Look.SELECTED else Color.Transparent, Look.CORNERS)
                     .clickable { maps.select(i) }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
-                // `notes` go under the name, in small type: where the map stands (D-53).
-                var notes = ""
-                val (label, detail) =
-                    when (row) {
-                        is MapRow.Installed -> {
-                            notes =
-                                listOfNotNull(
-                                    stringResource(R.string.map_on_top).takeIf { row.top },
-                                    stringResource(
-                                        R.string.map_missing,
-                                        row.missing.map { stringResource(partLabel(it)) }.joinToString(", "),
-                                    ).takeIf { row.missing.isNotEmpty() },
-                                    stringResource(R.string.map_update_available).takeIf { row.update },
-                                    row.look?.takeIf { it.changed }?.let { lookText(it) },
-                                ).joinToString(" · ")
-                            row.map.name to sizeText(row.bytes)
-                        }
-                        is MapRow.Group -> groupName(row.id) to "›"
-                        is MapRow.Region ->
-                            row.entry.name to
-                                (
-                                    (
-                                        if (state.installed.any { it.map.regionId == row.entry.id }) {
-                                            stringResource(R.string.map_installed_mark) + " · "
-                                        } else {
-                                            ""
-                                        }
-                                    ) + stringResource(R.string.size_mb, row.entry.downloadBytes / 1_000_000)
-                                )
-                        is MapRow.Source ->
-                            row.source.name to
-                                stringResource(R.string.source_cut_here) +
-                                // The zooms a source file gave (C7a); a typed source serves them all.
-                                if (row.source.minZoom > 0 || row.source.maxZoom < TileSource.MAX_ZOOM) {
-                                    " · " +
-                                        stringResource(R.string.source_zooms, row.source.minZoom, row.source.maxZoom)
-                                } else {
-                                    ""
-                                }
-                        MapRow.Import -> stringResource(R.string.import_file) to ""
-                        MapRow.AddSource -> stringResource(R.string.source_add) to ""
-                    }
-                // The name wraps if it must; what is on the right always stays on one line.
-                Column(Modifier.weight(1f)) {
-                    BasicText(label, style = if (selected) TEXT.copy(fontWeight = FontWeight.Bold) else TEXT)
-                    if (notes.isNotEmpty()) BasicText(notes, style = MUTED)
-                }
-                BasicText(detail, style = MUTED, softWrap = false)
+                BasicText(name, style = TEXT.copy(fontWeight = FontWeight.Bold))
+                if (details.isNotEmpty()) BasicText(details.joinToString(" · "), style = MUTED)
             }
         }
+        // Under the list: in landscape every line above it costs a map.
+        if (state.shown == MapTab.DOWNLOAD && missing == null) {
+            BasicText(stringResource(R.string.choose_map_wifi), style = MUTED)
+        }
+        BasicText(stringResource(R.string.free_space, sizeText(state.freeBytes)), style = MUTED)
     }
     // Out of the scrolled list, so that it is seen however long the list is (C7a).
     state.message?.let { BasicText(it, style = ERROR) }
@@ -397,8 +433,6 @@ private fun ColumnScope.Browsing(
                     )
                 }
                 PanelButton(keyLabel("X", stringResource(R.string.delete)), primary = false, maps::removeSelected)
-                // D-55, expert mode only: SELECT (or a touch) goes to the next look; left and right set the own value.
-                row.look?.let { PanelButton(keyLabel("SELECT", lookText(it)), primary = false, maps::cycleLook) }
             }
             else -> Unit
         }
@@ -554,20 +588,6 @@ private fun Downloading(
     Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         PanelButton(keyLabel("B", stringResource(R.string.cancel)), primary = false, maps::close)
     }
-}
-
-/** The look of a map in words: "Look: 60 %" for an image map, "Look: lines only" for a drawn one. */
-@Composable
-private fun lookText(look: LookSetting): String {
-    val what =
-        when {
-            look.vector -> stringResource(if (look.linesOnly) R.string.look_lines_only else R.string.look_complete)
-            look.seeThrough == SeeThrough.OPAQUE -> stringResource(R.string.look_opaque)
-            else ->
-                stringResource(R.string.look_percent, (look.seeThrough.opacity(look.own) * 100).toInt()) +
-                    if (look.adjustable) " ◀▶" else ""
-        }
-    return stringResource(R.string.look, what)
 }
 
 /** A weight in megabytes, or in gigabytes from 1 GB: the free space is large, a map is not. */
