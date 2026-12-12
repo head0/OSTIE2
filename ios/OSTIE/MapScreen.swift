@@ -2,9 +2,55 @@ import MapLibre
 import OstieCore
 import SwiftUI
 
-/// The maps of the app's Documents folder, stacked, in the theme chosen in the Settings app, with the MGRS grid.
-struct MapScreen: UIViewRepresentable {
-    func makeCoordinator() -> Grid { Grid() }
+/// The map, and over it the crosshair, the position under it, and the *My position* button (F-03, F-15, F-23).
+struct MapScreen: View {
+    @StateObject private var here = Here()
+    @AppStorage("theme") private var themeName = "DAY" // read by `Maps.theme`; here to draw again when it changes
+    @AppStorage("coordinate-format") private var format = "MGRS"
+
+    var body: some View {
+        let theme = Maps.theme
+        let palette = Palette.of(theme)
+        ZStack {
+            MapView(here: here).ignoresSafeArea()
+            Crosshair(theme: theme).frame(maxWidth: .infinity, maxHeight: .infinity).ignoresSafeArea() // on the map's centre
+            VStack(alignment: .leading, spacing: 6) {
+                if let place = here.place,
+                   let readout = Readout.companion.at(here: place, seen: here.seen, format: ReadoutPanel.format(format)) {
+                    ReadoutPanel(readout: readout, place: place, theme: theme)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { here.panel = $0 }
+                }
+                if let note = here.note {
+                    Text(note).font(.system(size: 15)).foregroundStyle(palette.ink)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .background(palette.panel, in: RoundedRectangle(cornerRadius: 12))
+                }
+            }
+            .padding(8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            Button { here.recenter() } label: {
+                Image(systemName: "location.fill").font(.system(size: 22)).foregroundStyle(palette.ink)
+                    .frame(width: 56, height: 56) // 56 or more, for gloves (D-64)
+                    .background(palette.panel, in: Circle())
+            }
+            .accessibilityLabel("My position")
+            .padding(8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        }
+        .onAppear {
+            // The launch argument `-locate YES` presses *My position* once the map is up (screenshots on the simulator).
+            guard UserDefaults.standard.bool(forKey: "locate") else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { here.recenter() }
+        }
+    }
+}
+
+/// The maps of the app's Documents folder, stacked, in the theme chosen in the Settings app, with the MGRS grid
+/// and my position with the way the phone points.
+struct MapView: UIViewRepresentable {
+    let here: Here
+
+    func makeCoordinator() -> Grid { Grid(here: here) }
 
     func makeUIView(context: Context) -> MLNMapView {
         let grid = context.coordinator
@@ -16,8 +62,13 @@ struct MapScreen: UIViewRepresentable {
         view.attributionButtonMargins = CGPoint(x: 8 + (view.logoView.image?.size.width ?? 85) + 4, y: 8)
         view.delegate = grid
         view.allowsTilting = false // a tilted view reaches the horizon, where the grid has no box
-        // shortcut: north stays up, as the grid's numbers are placed in a north-up box; turning comes with the compass (iP3).
+        // shortcut: north stays up, as the grid's numbers are placed in a north-up box; the heading is shown on my position instead.
         view.allowsRotating = false
+        // My position and its heading cone; started at once only if allowed before, else by *My position*, as on Android.
+        // (MapLibre's heading indicator turns location on by itself: set only when location may start.)
+        if [.authorizedWhenInUse, .authorizedAlways].contains(CLLocationManager().authorizationStatus) { Here.show(view) }
+        here.map = view
+        here.redraw = { [weak view] in if let view { grid.draw(view) } }
         // Launch arguments `-lat 49.61 -lon 6.13 -zoom 15` open a place (screenshots); Luxembourg city otherwise.
         let settings = UserDefaults.standard
         func value(_ key: String, _ otherwise: Double) -> Double {
