@@ -26,7 +26,7 @@ cd ~/ostie && ./build-region.sh luxembourg
 
 (any `id` of `regions.json`; for a region of the trial file: `FILE=regions-trial.json ./build-region.sh grand-est`). It updates the clone (`git pull`, read-only), builds with `build.sh` while sampling time, disk and memory every 20 s, prints the figures per step, then copies the files to `H:\OSTIE-data\out\<region>`: the map, relief, contours, names, `catalogue.json`, `TOOLS` (versions used), the figures and the usage log. Long builds: start it with `nohup ./build-region.sh <id> > ~/ostie/last.log 2>&1 &` and close the window; the figures are in `~/ostie/figures-<region>.txt`. Keep a WSL window open meanwhile: Windows may stop an idle WSL.
 
-The script is not in a repository. If WSL is lost, recreate it from the step list above: it is `build.sh` run on a folder in `~/ostie` with `KEEP_INPUTS=1` and the `pbf` folder of that work folder pointing to `/mnt/h/OSTIE-data/downloads`, plus the sampling loop of `build-region.yml`.
+The script is in `OSTIE-Maps` (`build-region.sh`, see *Several regions in a row*).
 
 ## How the downloads are kept
 
@@ -39,6 +39,10 @@ The script is not in a repository. If WSL is lost, recreate it from the step lis
 - A failed build leaves `~/ostie/work-<region>` (tens of GB) in WSL until the next build of that region removes it: delete it by hand if unused.
 - The Linux disk file `D:\WSL\Ubuntu-24.04\ext4.vhdx` grows with the work and does not shrink by itself.
 - To build from a branch of `OSTIE-Maps`: `git -C ~/ostie/maps checkout <branch>` first, and go back to `main` afterwards.
+
+## Several regions in a row
+
+`build-region.sh` and `build-queue.sh` are in `OSTIE-Maps` (pull request #16 until it is merged), so WSL's clone holds them: `cd ~/ostie && maps/build-queue.sh corse bretagne`. Each region is checked; its work folder is deleted only if the checks pass; a failure does not stop the next one; the queue stops if D: has less than 100 GB free. To keep it running after closing windows, start it from Windows: `Start-Process -WindowStyle Hidden wsl.exe -ArgumentList '-d','Ubuntu-24.04','--','bash','/home/h/ostie/start-queue.sh'`. The PC must stay on and awake.
 
 ## Undo everything
 

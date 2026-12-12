@@ -170,6 +170,15 @@ Checks on the new Grand Est: `pmtiles verify`, `check.py contours` (55,634 tiles
 
 **Provence-Alpes-Côte d'Azur built** (trial entry, `OSTIE-Maps` #16 not merged, BD TOPO `R93` 15/09/2026), same code: **2 h 08** total; map 17 min, names 1 min, elevation 40 min (195 blocks), contours 61 min, relief 6 min; peak memory 11.1 GB, peak disk 76 GB. Files: map 562 MB, relief 101 MB, contours 430 MB, names 15 MB. Checks pass; contours run from -30 to 4070 m (the -30 m was not looked into). Not seen in the app.
 
+**The rest of France, queued on the PC since 12/12/2026 11:04** (`OSTIE-Maps` #16, not merged: the French regions in `regions-trial.json`, `build-region.sh`, `build-queue.sh`; nothing published). One region after the other, each checked (`pmtiles verify`, `check.py contours`), no retry. Status on the PC: `~/ostie/queue-status.txt`; files in `H:\OSTIE-data\out\<id>`. Nouvelle-Aquitaine is cut at 45.1° N.
+
+| Region | Result | Time | Map / relief / contours / names |
+| --- | --- | --- | --- |
+| Grand Est | built | 2 h 09 | 696 / 177 / 277 / 29 MB |
+| Provence-Alpes-Côte d'Azur | built | 2 h 08 | 562 / 101 / 430 / 15 MB |
+| Hauts-de-France | building | | |
+| Normandie, Île-de-France, Auvergne-Rhône-Alpes, Nouvelle-Aquitaine (north, south), Bourgogne-Franche-Comté, Occitanie, Centre-Val de Loire, Pays de la Loire, Bretagne, Corse | waiting | | |
+
 Not done: building without the network, upload to a release, monthly run (`WORKSHOP.md`, last section). The Luxembourg grid is tiny against Grand Est: its speed-up (about 1.5x) is a first figure, not a forecast for France.
 
 ## Open questions for Hugo
