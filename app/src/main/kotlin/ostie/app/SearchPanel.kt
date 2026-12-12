@@ -47,7 +47,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import ostie.core.search.Hit
-import kotlin.math.roundToInt
+import ostie.core.search.Search
+import ostie.core.search.SearchPad
 
 /** What the search shows (F-21): the text typed so far, what it found, and the result selected. */
 data class SearchState(
@@ -132,7 +133,7 @@ fun SearchPanel(
             }
         }
     }
-    val pad: @Composable (Modifier) -> Unit = { m -> DigitPad(m) { onQuery(padTyped(state.query, it)) } }
+    val pad: @Composable (Modifier) -> Unit = { m -> DigitPad(m) { onQuery(SearchPad.typed(state.query, it)) } }
 
     Column(
         modifier
@@ -158,30 +159,6 @@ fun SearchPanel(
     }
 }
 
-/**
- * The rows of the search's digit pad: a grid reference (`95684 44017`, `47 12 7`) is digits and spaces,
- * a latitude and longitude needs the dot.
- */
-const val PAD_ERASE = "⌫"
-const val PAD_SPACE = "␣"
-val PAD_ROWS =
-    listOf(
-        listOf("1", "2", "3", "4", "5"),
-        listOf("6", "7", "8", "9", "0"),
-        listOf(".", PAD_SPACE, PAD_ERASE),
-    )
-
-/** The text after one key of the pad. */
-fun padTyped(
-    text: String,
-    key: String,
-): String =
-    when (key) {
-        PAD_ERASE -> text.dropLast(1)
-        PAD_SPACE -> "$text "
-        else -> text + key
-    }
-
 private val PAD_KEY = 56.dp
 private val PAD_WIDTH = 280.dp
 
@@ -191,7 +168,7 @@ private fun DigitPad(
     onKey: (String) -> Unit,
 ) {
     Column(modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        PAD_ROWS.forEach { row ->
+        SearchPad.ROWS.forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (key in row) {
                     Box(
@@ -238,9 +215,4 @@ private fun handleKey(
 }
 
 /** "350 m", "4.2 km", "128 km". */
-internal fun formatDistance(meters: Double): String =
-    when {
-        meters < 1000 -> "${meters.roundToInt()} m"
-        meters < 10_000 -> "${(meters / 100).roundToInt() / 10.0} km"
-        else -> "${(meters / 1000).roundToInt()} km"
-    }
+internal fun formatDistance(meters: Double): String = Search.distanceText(meters)

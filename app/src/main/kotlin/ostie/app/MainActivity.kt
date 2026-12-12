@@ -8,7 +8,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.graphics.PointF
 import android.hardware.GeomagneticField
 import android.hardware.input.InputManager
@@ -1433,7 +1432,9 @@ class MainActivity : ComponentActivity() {
             }
             true
         }
-        placeCredit()
+        // No MapLibre logo nor credit button on the map (D-90): the credits are in Settings › About and the README.
+        m.uiSettings.isLogoEnabled = false
+        m.uiSettings.isAttributionEnabled = false
         lifecycleScope.launch {
             val leftOut = withContext(Dispatchers.IO) { leaveOutAfterCrash() }
             loadStyle(moveToMap = true)
@@ -1441,22 +1442,6 @@ class MainActivity : ComponentActivity() {
             // First launch, or no region map yet: offer one right away (D-23).
             if (stack.installed.isEmpty()) openChooser()
         }
-    }
-
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        placeCredit()
-    }
-
-    /** MapLibre's logo and credit leave the corner to the zoom buttons (block I1); the credit stays visible (ODbL). */
-    private fun placeCredit() {
-        val ui = map?.uiSettings ?: return
-        val density = resources.displayMetrics.density
-        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val left = (if (landscape) LEFT_ROW_DP else LEFT_COLUMN_DP) * density
-        val bottom = (4 * density).toInt()
-        ui.setLogoMargins(left.toInt(), 0, 0, bottom)
-        ui.setAttributionMargins((left + LOGO_DP * density).toInt(), 0, 0, bottom)
     }
 
     private fun moveDot(
@@ -1628,11 +1613,6 @@ class MainActivity : ComponentActivity() {
         const val SEE_MIN_METERS = 30.0
         const val SEE_PADDING_DP = 48
 
-        // The zoom buttons at the bottom left, a column in portrait (8 + 56 + 8 dp) and a row in landscape
-        // (8 + 3 x 56 + 2 x 8 + 8 dp), and the width of MapLibre's logo.
-        const val LEFT_COLUMN_DP = 72
-        const val LEFT_ROW_DP = 200
-        const val LOGO_DP = 92
         const val MAX_GLYPH = 8
         const val ME_SOURCE = "ostie-me"
         const val MEASURE_SOURCE = "ostie-measure"

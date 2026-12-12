@@ -51,11 +51,6 @@ final class Grid: NSObject, MLNMapViewDelegate {
         text.textRotationAlignment = NSExpression(forConstantValue: "viewport")
         text.textAllowsOverlap = NSExpression(forConstantValue: true)
         style.addLayer(text)
-        // At night the logo and the credit button take the theme's light too: no white or blue left in red night (D-74).
-        let ornament = theme == .day ? nil : colour("#FFFFFF")
-        view.logoView.image = view.logoView.image?.withRenderingMode(theme == .day ? .alwaysOriginal : .alwaysTemplate)
-        view.logoView.tintColor = ornament
-        view.attributionButton.tintColor = ornament
         view.userLocation.flatMap { view.view(for: $0) as? Me }?.update() // my position takes the new theme
         draw(view)
     }

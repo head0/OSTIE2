@@ -148,7 +148,7 @@ fun MapScreen(
         }
         // Everything on top of the map keeps clear of the system bars and the camera cut-out, in
         // any orientation. Layout: position then navigation top-left, MapLibre's compass top-right,
-        // OpenStreetMap credit bottom-left (must stay visible, ODbL), buttons bottom-right.
+        // buttons bottom-right; no MapLibre logo nor credit on the map (D-90).
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Column(
                 Modifier
@@ -272,7 +272,7 @@ private val CHOOSER_MAX_WIDTH = 520.dp
 // Wide enough for a name, its distance and bearing, and the eye; the map keeps the rest.
 private val LIBRARY_WIDTH = 360.dp
 
-// Height of MapLibre's logo and credit button at the bottom-left, which the chooser must not cover.
+// The chooser's space at the bottom, where MapLibre's logo and credit were until D-90.
 private val ABOVE_CREDIT = 40.dp
 
 /**

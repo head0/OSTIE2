@@ -6,6 +6,7 @@ import ostie.core.grid.ShortRef
 import ostie.core.grid.ShortRefResolver
 import ostie.core.grid.UtmProjection
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Something with a name that can be searched: one of the user's points, later a place of the region. */
 data class Place(
@@ -70,6 +71,14 @@ object Search {
     }
 
     private const val SAME_PLACE_METERS = 1000.0
+
+    /** "350 m", "4.2 km", "128 km". */
+    fun distanceText(meters: Double): String =
+        when {
+            meters < 1000 -> "${meters.roundToInt()} m"
+            meters < 10_000 -> "${(meters / 100).roundToInt() / 10.0} km"
+            else -> "${(meters / 1000).roundToInt()} km"
+        }
 
     private fun coordinates(
         q: String,
