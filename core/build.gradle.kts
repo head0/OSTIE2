@@ -8,9 +8,14 @@ kotlin {
 
     jvm()
     // iOS targets make the compiler reject any JVM-only API in common code (D-17).
-    iosArm64()
-    iosSimulatorArm64()
-    iosX64() // the simulator of an Intel Mac
+    // The iPhone app (ios/) links the core as the framework OstieCore (ADR 0008).
+    // iosX64: the simulator of an Intel Mac.
+    listOf(iosArm64(), iosSimulatorArm64(), iosX64()).forEach {
+        it.binaries.framework {
+            baseName = "OstieCore"
+            isStatic = true
+        }
+    }
 
     sourceSets {
         commonMain.dependencies {
