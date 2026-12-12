@@ -1,21 +1,33 @@
 import MapLibre
 import OstieCore
 
-/// The MGRS grid over the map (F-15): the core computes the lines and their numbers, this draws them.
-// shortcut: the choice of lines and the place of the numbers repeat `gridFor` and `labelsFor` of the Android
-// app in a simpler form (no panels to avoid, numbers at a fixed distance from the top and left edges);
-// iP2 moves that choice into the core for both apps.
+/// The MGRS grid over the map (F-15): the core chooses the lines and places their numbers (`GridView.kt`), this
+/// draws them as the Android app does (`GridOverlay.kt`), and builds the map's style again when it changes.
 final class Grid: NSObject, MLNMapViewDelegate {
-    private static let colour = UIColor(red: 0xC2 / 255, green: 0, blue: 0x6B / 255, alpha: 1)
+    private static let colour = "#C2006B"
     private var sources: [String: MLNShapeSource] = [:]
+    private var theme = MapTheme.day
+    private var drawn: String?
+
+    /// The style to draw, or `nil` if the theme and the maps are the same as the last time.
+    func changedStyle() -> URL? {
+        let maps = Maps.installed()
+        let theme = Maps.theme
+        let key = "\(theme) \(maps.map(\.file))"
+        guard key != drawn else { return nil }
+        drawn = key
+        self.theme = theme
+        return Maps.style(maps, theme)
+    }
 
     func mapView(_ view: MLNMapView, didFinishLoading style: MLNStyle) {
+        let ink = colour(Grid.colour)
         for (id, width, opacity) in [("ostie-subgrid", 0.8, 0.5), ("ostie-junction", 4, 0.85), ("ostie-grid", 1.2, 0.65)] {
             let source = MLNShapeSource(identifier: id, shape: nil)
             style.addSource(source)
             sources[id] = source
             let layer = MLNLineStyleLayer(identifier: "\(id)-layer", source: source)
-            layer.lineColor = NSExpression(forConstantValue: Grid.colour)
+            layer.lineColor = NSExpression(forConstantValue: ink)
             layer.lineWidth = NSExpression(forConstantValue: width)
             layer.lineOpacity = NSExpression(forConstantValue: opacity)
             style.addLayer(layer)
@@ -27,11 +39,20 @@ final class Grid: NSObject, MLNMapViewDelegate {
         text.text = NSExpression(forKeyPath: "label")
         text.textFontNames = NSExpression(forConstantValue: ["NotoSans-Regular"]) // the only font shipped
         text.textFontSize = NSExpression(forConstantValue: 14)
-        text.textColor = NSExpression(forConstantValue: Grid.colour)
-        text.textHaloColor = NSExpression(forConstantValue: UIColor.white)
+        text.textColor = NSExpression(forConstantValue: ink)
+        text.textHaloColor = NSExpression(forConstantValue: colour("#FFFFFF"))
         text.textHaloWidth = NSExpression(forConstantValue: 2)
+        // One number per stretch, in the middle of it, upright whatever the line's slope.
+        text.symbolPlacement = NSExpression(forConstantValue: "line")
+        text.symbolSpacing = NSExpression(forConstantValue: 1000)
+        text.textRotationAlignment = NSExpression(forConstantValue: "viewport")
         text.textAllowsOverlap = NSExpression(forConstantValue: true)
         style.addLayer(text)
+        // At night the logo and the credit button take the theme's light too: no white or blue left in red night (D-74).
+        let ornament = theme == .day ? nil : colour("#FFFFFF")
+        view.logoView.image = view.logoView.image?.withRenderingMode(theme == .day ? .alwaysOriginal : .alwaysTemplate)
+        view.logoView.tintColor = ornament
+        view.attributionButton.tintColor = ornament
         draw(view)
     }
 
@@ -39,62 +60,44 @@ final class Grid: NSObject, MLNMapViewDelegate {
 
     private func draw(_ view: MLNMapView) {
         let seen = view.visibleCoordinateBounds
-        let sw = seen.sw, ne = seen.ne
-        let middle = view.bounds.midY
-        let width = UtmProjection.shared.distanceMeters(
-            a: latLon(view.convert(CGPoint(x: 0, y: middle), toCoordinateFrom: view)),
-            b: latLon(view.convert(CGPoint(x: view.bounds.maxX, y: middle), toCoordinateFrom: view))
+        func at(_ x: CGFloat, _ y: CGFloat) -> LatLon {
+            let c = view.convert(CGPoint(x: x, y: y), toCoordinateFrom: view)
+            return LatLon(lat: c.latitude, lon: c.longitude)
+        }
+        let padded = GridViewKt.padded(
+            southWest: LatLon(lat: seen.sw.latitude, lon: seen.sw.longitude),
+            northEast: LatLon(lat: seen.ne.latitude, lon: seen.ne.longitude)
         )
-        var lines: [GridLine] = [], subLines: [GridLine] = [], junctions: [ZoneJunction] = []
-        // The core refuses a box across the antimeridian or past the poles: no grid there, and none wider than 1 500 km.
-        if sw.longitude < ne.longitude, sw.latitude > -80, ne.latitude < 84, width <= 1_500_000 {
-            // Lines reach a quarter of the view past each edge, so that a drag does not show the map without grid.
-            let dLat = (ne.latitude - sw.latitude) / 4, dLon = (ne.longitude - sw.longitude) / 4
-            let a = LatLon(lat: max(sw.latitude - dLat, -80), lon: max(sw.longitude - dLon, -180))
-            let b = LatLon(lat: min(ne.latitude + dLat, 84), lon: min(ne.longitude + dLon, 180))
-            let level = GridDisplay.shared.levelFor(visibleWidthMeters: width)
-            let step: Int32 = level == .fullMgrs ? (width > 250_000 ? 100_000 : 10_000) : 1_000
-            lines = GridLines.shared.lines(southWest: a, northEast: b, stepMeters: step)
-            if level == .keypad { subLines = GridLines.shared.keypadLines(southWest: a, northEast: b) }
-            junctions = GridLines.shared.zoneJunctions(southWest: a, northEast: b)
-        }
-        sources["ostie-grid"]?.shape = shapes(lines.map(\.points))
-        sources["ostie-subgrid"]?.shape = shapes(subLines.map(\.points))
-        sources["ostie-junction"]?.shape = shapes(junctions.map(\.points))
-        sources["labels"]?.shape = MLNShapeCollectionFeature(shapes: lines.compactMap { label($0, sw: sw, ne: ne) })
-    }
-
-    /// A vertical line's number near the top of the screen, a horizontal one's near its left edge; none in the corner.
-    private func label(_ line: GridLine, sw: CLLocationCoordinate2D, ne: CLLocationCoordinate2D) -> MLNPointFeature? {
-        let vertical = line.kind == .easting
-        let top = ne.latitude - 0.08 * (ne.latitude - sw.latitude)
-        let left = sw.longitude + 0.03 * (ne.longitude - sw.longitude)
-        for (p, q) in zip(line.points, line.points.dropFirst()) {
-            let (from, to) = vertical ? (p.lat, q.lat) : (p.lon, q.lon)
-            let at = vertical ? top : left
-            guard from <= at, at <= to, from < to else { continue }
-            let t = (at - from) / (to - from)
-            let point = CLLocationCoordinate2D(latitude: p.lat + t * (q.lat - p.lat), longitude: p.lon + t * (q.lon - p.lon))
-            let corner = vertical
-                ? point.longitude < sw.longitude + 0.15 * (ne.longitude - sw.longitude)
-                : point.latitude > ne.latitude - 0.15 * (ne.latitude - sw.latitude)
-            let inside = point.latitude > sw.latitude && point.latitude < ne.latitude &&
-                point.longitude > sw.longitude && point.longitude < ne.longitude
-            guard inside, !corner else { return nil }
-            let feature = MLNPointFeature()
-            feature.coordinate = point
-            feature.attributes = ["label": line.label]
+        let width = UtmProjection.shared.distanceMeters(a: at(0, view.bounds.midY), b: at(view.bounds.maxX, view.bounds.midY))
+        let grid = GridViewKt.gridFor(southWest: padded.first!, northEast: padded.second!, widthMeters: width)
+        // Numbers stay inside the safe area (clock, notch, home indicator), a little off its edges, as on Android.
+        let box = view.bounds.inset(by: view.safeAreaInsets)
+        let inner = box.insetBy(dx: box.width * 0.03, dy: box.height * 0.03)
+        let labels = GridViewKt.labelsFor(
+            lines: grid.lines, southWest: at(inner.minX, inner.maxY), northEast: at(inner.maxX, inner.minY), occupied: nil
+        )
+        sources["ostie-grid"]?.shape = shapes(grid.lines.map(\.points))
+        sources["ostie-subgrid"]?.shape = shapes(grid.subLines.map(\.points))
+        sources["ostie-junction"]?.shape = shapes(grid.junctions.map(\.points))
+        sources["labels"]?.shape = MLNShapeCollectionFeature(shapes: labels.map { label in
+            let feature = line(label.path)
+            feature.attributes = ["label": label.text]
             return feature
-        }
-        return nil
-    }
-
-    private func shapes(_ lines: [[LatLon]]) -> MLNShapeCollectionFeature {
-        MLNShapeCollectionFeature(shapes: lines.map { points in
-            var coordinates = points.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
-            return MLNPolylineFeature(coordinates: &coordinates, count: UInt(coordinates.count))
         })
     }
 
-    private func latLon(_ c: CLLocationCoordinate2D) -> LatLon { LatLon(lat: c.latitude, lon: c.longitude) }
+    private func shapes(_ lines: [[LatLon]]) -> MLNShapeCollectionFeature {
+        MLNShapeCollectionFeature(shapes: lines.map(line))
+    }
+
+    private func line(_ points: [LatLon]) -> MLNPolylineFeature {
+        var coordinates = points.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
+        return MLNPolylineFeature(coordinates: &coordinates, count: UInt(coordinates.count))
+    }
+
+    /// A colour drawn over the map, for the theme (the core's `MapNight.overlay`).
+    private func colour(_ hex: String) -> UIColor {
+        let v = Int(MapNight.shared.overlay(hex: hex, theme: theme).dropFirst(), radix: 16) ?? 0
+        return UIColor(red: CGFloat(v >> 16 & 255) / 255, green: CGFloat(v >> 8 & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
+    }
 }

@@ -1,14 +1,18 @@
-package ostie.app
+package ostie.core.map.legacy
 
 import org.json.JSONArray
 import org.json.JSONObject
 import ostie.core.grid.LatLon
 import ostie.core.map.MapLook
+import ostie.core.map.MapTheme
 import java.io.File
 import kotlin.math.pow
 
+// Frozen copy of the Android code before block iP2 (app/src/main/kotlin/ostie/app/), kept only to prove the
+// core gives the same style. Not to be edited.
+
 /** One installed map as the style draws it (D-53). The rectangle and `minZoom` come from the map's header. */
-class StyleMap(
+class LegacyStyleMap(
     val file: File,
     val vector: Boolean = true,
     val relief: File? = null,
@@ -35,31 +39,31 @@ class StyleMap(
  * it; a drawn map can be lines only (`look.linesOnly`): no ground colours, no hillshade and no
  * rectangle, so the map below shows through between its lines.
  */
-object MapStyle {
+object LegacyMapStyle {
     fun compose(
         template: String,
         world: File?,
-        maps: List<StyleMap>,
+        maps: List<LegacyStyleMap>,
         contoursLayers: String? = null,
         /** The Map panel's *Relief* and *Contour lines* (block I3). */
         relief: Boolean = true,
         contours: Boolean = true,
         /** D-77: the night colours (`assets/map/night.json`) put over the day ones for the night themes. */
-        theme: Theme = Theme.DAY,
+        theme: MapTheme = MapTheme.DAY,
         night: String? = null,
     ): String {
         val style = JSONObject(template)
         val templateLayers = style.getJSONArray("layers")
-        val table = if (theme == Theme.DAY || night == null) null else JSONObject(night)
+        val table = if (theme == MapTheme.DAY || night == null) null else JSONObject(night)
         val contoursJson = contoursLayers?.let { JSONObject(it) }
         if (table != null) {
-            MapNight.apply(templateLayers, table, theme)
-            contoursJson?.let { MapNight.apply(it.getJSONArray("layers"), table, theme) }
+            LegacyMapNight.apply(templateLayers, table, theme)
+            contoursJson?.let { LegacyMapNight.apply(it.getJSONArray("layers"), table, theme) }
         }
         val ink =
             Ink(
-                halo = MapNight.colour(table, "_softHalo", "#FFFFFF", theme),
-                edge = MapNight.colour(table, "_waterEdge", WATER_EDGE, theme),
+                halo = LegacyMapNight.colour(table, "_softHalo", "#FFFFFF", theme),
+                edge = LegacyMapNight.colour(table, "_waterEdge", WATER_EDGE, theme),
             )
         val templateSource = style.getJSONObject("sources").getJSONObject("base")
 
@@ -107,7 +111,7 @@ object MapStyle {
                 layers.put(images)
                 // A photo cannot be recoloured: it keeps a veil, under the lines of the maps above it (D-77).
                 if (table != null) {
-                    val (colour, opacity) = MapNight.veil(table, theme)
+                    val (colour, opacity) = LegacyMapNight.veil(table, theme)
                     // The photo's tiles reach past its rectangle by up to one tile of its first zoom.
                     val pad = 360.0 / 2.0.pow(map.minZoom)
                     sources.put(
@@ -167,10 +171,15 @@ object MapStyle {
                                         table?.getJSONObject("_hillshade")?.getDouble("exaggeration") ?: 0.6,
                                     ).put(
                                         "hillshade-shadow-color",
-                                        MapNight.colour(table?.getJSONObject("_hillshade"), "shadow", "#473B24", theme),
+                                        LegacyMapNight.colour(
+                                            table?.getJSONObject("_hillshade"),
+                                            "shadow",
+                                            "#473B24",
+                                            theme,
+                                        ),
                                     ).put(
                                         "hillshade-highlight-color",
-                                        MapNight.colour(
+                                        LegacyMapNight.colour(
                                             table?.getJSONObject("_hillshade"),
                                             "highlight",
                                             "#FFFFFF",

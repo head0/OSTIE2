@@ -28,6 +28,8 @@ kotlin {
         jvmTest.dependencies {
             implementation(libs.tink)
             implementation(libs.protobuf.java)
+            // MapStyleSameAsAndroidTest runs the Android app's style code of before block iP2, written with org.json.
+            implementation(libs.org.json)
         }
     }
 }
@@ -42,4 +44,6 @@ tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("tools/paste/vectors.json")).withPathSensitivity(PathSensitivity.RELATIVE)
     // ObjectsFormatDocTest reads this page: a change to it alone must run the tests again.
     inputs.file(rootProject.file("docs/formats/objects.md")).withPathSensitivity(PathSensitivity.RELATIVE)
+    // The map style tests read the app's style files.
+    inputs.dir(rootProject.file("app/src/main/assets/map")).withPathSensitivity(PathSensitivity.RELATIVE)
 }

@@ -66,6 +66,7 @@ import ostie.core.grid.RangeRings
 import ostie.core.grid.ShortRef
 import ostie.core.grid.UtmProjection
 import ostie.core.map.MapInfo
+import ostie.core.map.MapStyle
 import ostie.core.map.MbTiles
 import ostie.core.map.SourceFile
 import ostie.core.map.Terrain
@@ -338,12 +339,12 @@ class MainActivity : ComponentActivity() {
                 } else {
                     MapStyle.compose(
                         template,
-                        world,
+                        world?.absolutePath,
                         installed,
                         contoursLayers,
                         viewSetting.relief,
                         viewSetting.contours,
-                        themeSetting.theme,
+                        themeSetting.theme.map,
                         night,
                     )
                 }

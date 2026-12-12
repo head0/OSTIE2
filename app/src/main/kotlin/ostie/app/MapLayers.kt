@@ -20,6 +20,7 @@ import ostie.core.LinePath
 import ostie.core.MapObject
 import ostie.core.PointSymbols
 import ostie.core.grid.LatLon
+import ostie.core.map.MapNight
 
 // What OSTIE draws on top of the map: each thing is a source named `id` and a layer `id-layer`.
 
@@ -73,7 +74,7 @@ fun Style.addDot(
 private const val ICON = "icon"
 
 /** A colour drawn on the map, in the colours of the theme (D-77): the veil of old is gone, the map has night colours. */
-private fun ink(hex: String) = MapNight.overlay(hex, Look.theme)
+private fun ink(hex: String) = MapNight.overlay(hex, Look.theme.map)
 
 /** The user's points, each drawn with its symbol (F-03). `density` is the screen's, for sharp images. */
 fun Style.addPoints(
