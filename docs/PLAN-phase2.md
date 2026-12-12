@@ -13,6 +13,8 @@
 
 ## Next, in this order (D-69, then D-82)
 
+**Since D-88 (12/12/2026): the iPhone blocks of [ADR 0008](adr/0008-iphone-app.md) (iP2 onwards) run first, until the iPhone app is level with Android; the blocks left below wait until then.**
+
 **Order since D-82 (11/12/2026), which replaces the order of the rows below for what is left:** C5, C3, C9 (the maps first), then N1, then block 2 (the least urgent), then R0, R1, P0, P1. Blocks I1 to I4, L1 and X1 are done in code.
 
 **The interface first (D-74), split on 10/12/2026 by block I1.** Each block is shippable alone: after it the app is fully usable and every action of today is still reachable, by the wheel, a map button or the menu (D-44 until the wheel and the short menu replace it). Each restyles in the *Instrument* look the screens it touches; the others keep their look until their block.
