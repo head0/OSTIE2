@@ -128,6 +128,17 @@ object MapFile {
         return if (entries.isEmpty()) MapFault.TABLE else null
     }
 
+    /** What a file the user opened with OSTIE is, from its start (C7a, C7b): read [SourceFile.MAX_BYTES] + 1 bytes. */
+    enum class Opened { SOURCE, MBTILES, MAP }
+
+    /** A map source file is a small text file, an MBTiles file an SQLite database; anything else is tried as a map. */
+    fun opened(start: ByteArray): Opened =
+        when {
+            SourceFile.looksLikeXml(start) -> Opened.SOURCE
+            MbTiles.isSqlite(start) -> Opened.MBTILES
+            else -> Opened.MAP
+        }
+
     private const val NOT_COMPRESSED = 1
     private const val GZIP = 2
 

@@ -264,42 +264,11 @@ internal fun writePmtiles(
     southWest: LatLon,
     northEast: LatLon,
 ) {
-    var root = gzip(PmtilesWriter.directory(entries))
-    val leaves = ByteArrayOutputStream()
-    // Too many tiles for one directory at the head of the file: the root then lists smaller ones.
-    if (root.size > PmtilesWriter.MAX_ROOT_BYTES) {
-        val pointers =
-            entries.chunked(LEAF_ENTRIES).map { chunk ->
-                val leaf = gzip(PmtilesWriter.directory(chunk))
-                Relief.Entry(chunk.first().tileId, leaves.size().toLong(), leaf.size, 0).also { leaves.write(leaf) }
-            }
-        root = gzip(PmtilesWriter.directory(pointers))
-    }
-    val metadata = gzip("{}".toByteArray())
-    val layout =
-        PmtilesWriter.Layout(
-            rootLength = root.size,
-            metadataLength = metadata.size,
-            leavesLength = leaves.size().toLong(),
-            tilesLength = data.length(),
-            tileCount = entries.size.toLong(),
-            tileType = tileType,
-            minZoom = minZoom,
-            maxZoom = maxZoom,
-            southWest = southWest,
-            northEast = northEast,
-            clustered = PmtilesWriter.clustered(entries),
-        )
     target.outputStream().buffered().use { out ->
-        out.write(PmtilesWriter.header(layout))
-        out.write(root)
-        out.write(metadata)
-        leaves.writeTo(out)
+        out.write(PmtilesWriter.head(entries, tileType, minZoom, maxZoom, southWest, northEast, data.length(), ::gzip))
         data.inputStream().use { it.copyTo(out) }
     }
 }
-
-private const val LEAF_ENTRIES = 4096
 
 private fun gzip(bytes: ByteArray): ByteArray =
     ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(bytes) } }.toByteArray()

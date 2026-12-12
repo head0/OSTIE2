@@ -136,4 +136,54 @@ object PmtilesWriter {
         degrees(123, (layout.southWest.lat + layout.northEast.lat) / 2)
         return bytes
     }
+
+    /**
+     * Everything of the file before its tiles: header, root directory, metadata and leaf directories.
+     * [entries] (in file order) point into the tiles, [tilesLength] bytes written right after this.
+     * `gzip` packs a directory, the platform's job. Used by a cut (F-25) and an import (C7b).
+     */
+    fun head(
+        entries: List<Relief.Entry>,
+        tileType: Int,
+        minZoom: Int,
+        maxZoom: Int,
+        southWest: LatLon,
+        northEast: LatLon,
+        tilesLength: Long,
+        gzip: (ByteArray) -> ByteArray,
+    ): ByteArray {
+        var root = gzip(directory(entries))
+        var leaves = ByteArray(0)
+        // Too many tiles for one directory at the head of the file: the root then lists smaller ones.
+        if (root.size > MAX_ROOT_BYTES) {
+            val packed = mutableListOf<ByteArray>()
+            var offset = 0L
+            val pointers =
+                entries.chunked(LEAF_ENTRIES).map { chunk ->
+                    val leaf = gzip(directory(chunk))
+                    packed += leaf
+                    Relief.Entry(chunk.first().tileId, offset, leaf.size, 0).also { offset += leaf.size }
+                }
+            leaves = packed.fold(ByteArray(0)) { all, leaf -> all + leaf }
+            root = gzip(directory(pointers))
+        }
+        val metadata = gzip("{}".encodeToByteArray())
+        val layout =
+            Layout(
+                rootLength = root.size,
+                metadataLength = metadata.size,
+                leavesLength = leaves.size.toLong(),
+                tilesLength = tilesLength,
+                tileCount = entries.size.toLong(),
+                tileType = tileType,
+                minZoom = minZoom,
+                maxZoom = maxZoom,
+                southWest = southWest,
+                northEast = northEast,
+                clustered = clustered(entries),
+            )
+        return header(layout) + root + metadata + leaves
+    }
+
+    private const val LEAF_ENTRIES = 4096
 }
