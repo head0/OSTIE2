@@ -435,13 +435,16 @@ struct MapView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> MLNMapView {
         let grid = context.coordinator
-        // Where the map was left (`Grid` writes it at each move), read before the map's first moves write over it; the
-        // launch arguments `-lat 49.61 -lon 6.13 -zoom 15 -direction 30` come first (screenshots). Luxembourg city else.
+        // Where the map was left (`Grid` writes the core's `LastView` at each move), read before the map's first moves write
+        // over it; the launch arguments `-lat 49.61 -lon 6.13 -zoom 15 -direction 30` come first (screenshots).
+        // Luxembourg city when nothing was saved.
         let settings = UserDefaults.standard
         func value(_ key: String, _ otherwise: Double) -> Double {
             settings.object(forKey: key) == nil ? otherwise : settings.double(forKey: key)
         }
-        let left = (lat: value("lat", 49.6116), lon: value("lon", 6.1319), zoom: value("zoom", 13), direction: value("direction", 0))
+        let saved = LastView.companion.read(saved: settings.string(forKey: LastView.companion.KEY))
+        let left = (lat: value("lat", saved?.lat ?? 49.6116), lon: value("lon", saved?.lon ?? 6.1319),
+                    zoom: value("zoom", saved?.zoom ?? 13), direction: value("direction", saved?.bearing ?? 0))
         // Given at once: without it MapLibre would start on its demo style, from the network.
         let view = MLNMapView(frame: .zero, styleURL: grid.changedStyle())
         // No MapLibre logo nor credit button on the map (D-90), as on Android: the credits are in the README.

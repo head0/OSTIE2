@@ -99,11 +99,10 @@ final class Grid: NSObject, MLNMapViewDelegate {
         // The next turn of the main queue: the first call comes while `makeUIView` sets the centre, and nothing may be
         // published during a view update.
         DispatchQueue.main.async { [here] in here.update(view) }
-        // Where the map is left, for the next start.
-        for (key, value) in [("lat", view.centerCoordinate.latitude), ("lon", view.centerCoordinate.longitude),
-                             ("zoom", view.zoomLevel), ("direction", view.direction)] {
-            UserDefaults.standard.set(value, forKey: key)
-        }
+        // Where the map is left, for the next start: the core's `LastView`, as Android keeps it.
+        let at = view.centerCoordinate
+        UserDefaults.standard.set(LastView(lat: at.latitude, lon: at.longitude, zoom: view.zoomLevel, bearing: view.direction).write(),
+                                  forKey: LastView.companion.KEY)
         turnMe(view)
         tools.drawMeasure(view)
         draw(view)

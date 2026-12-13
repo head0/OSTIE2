@@ -175,6 +175,16 @@ final class ToolLayers {
             line.lineColor = NSExpression(forKeyPath: "colour")
             line.lineWidth = NSExpression(forConstantValue: MapColours.shared.SHAPE_WIDTH)
             style.addLayer(line)
+            // An area's name, inside it, in its colour.
+            let names = MLNSymbolStyleLayer(identifier: "\(id)-names", source: source)
+            names.text = NSExpression(forKeyPath: "name")
+            names.textFontNames = NSExpression(forConstantValue: ["NotoSans-Regular"])
+            names.textFontSize = NSExpression(forConstantValue: MapColours.shared.POINT_RING_TEXT_SIZE)
+            names.textColor = NSExpression(forKeyPath: "colour")
+            names.textHaloColor = NSExpression(forKeyPath: "halo")
+            names.textHaloWidth = NSExpression(forConstantValue: MapColours.shared.GRID_NUMBER_HALO)
+            names.predicate = polygon
+            style.addLayer(names)
             let dots = MLNCircleStyleLayer(identifier: "\(id)-dots", source: source)
             dots.circleRadius = NSExpression(forConstantValue: MapColours.shared.DRAFT_DOT_RADIUS)
             dots.circleColor = NSExpression(forKeyPath: "colour")
@@ -336,7 +346,8 @@ final class ToolLayers {
             ($0.kind == Kinds.shared.LINE || $0.kind == Kinds.shared.AREA) && !notebook.hidden.contains($0.id as! AnyHashable)
         }
         sources["ostie-shapes"]?.shape = MLNShapeCollectionFeature(shapes: shapes.compactMap {
-            shape(LibraryKt.placesOf(o: $0), area: $0.kind == Kinds.shared.AREA, colour: Colours.shared.from(code: $0.fields[Fields.shared.COLOUR]))
+            shape(LibraryKt.placesOf(o: $0), area: $0.kind == Kinds.shared.AREA, colour: Colours.shared.from(code: $0.fields[Fields.shared.COLOUR]),
+                  name: $0.name)
         })
         var draft: [MLNShape & MLNFeature] = []
         if let d = tools.draft {
@@ -401,7 +412,7 @@ final class ToolLayers {
         return RangeRings.shared.step(meters: (seen.ne.latitude - seen.sw.latitude) * 111_320 / 4)
     }
 
-    private func shape(_ points: [LatLon], area: Bool, colour: String) -> (MLNShape & MLNFeature)? {
+    private func shape(_ points: [LatLon], area: Bool, colour: String, name: String? = nil) -> (MLNShape & MLNFeature)? {
         var c = points.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
         let feature: MLNShape & MLNFeature
         if area, c.count >= 3 {
@@ -413,6 +424,7 @@ final class ToolLayers {
         }
         let dark = MapColours.shared.WHITE_CASING.contains(colour)
         feature.attributes = ["colour": ink(DrawnKt.colourHex(colour: colour)), "halo": ink(dark ? MapColours.shared.WHITE : MapColours.shared.BLACK)]
+        if area, let name { feature.attributes["name"] = name }
         return feature
     }
 
@@ -497,7 +509,7 @@ struct DrawPanel: View {
         if let d = tools.draft {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    panelTitle(d.moveOf != nil ? tr("ios_move_title") : d.sector ? tr("sector") : d.area ? tr("wheel_area") : tr("wheel_line"))
+                    panelTitle(d.moveOf != nil ? tr("move_point") : d.sector ? tr("sector") : d.area ? tr("wheel_area") : tr("wheel_line"))
                     Spacer()
                     Button { tools.finish() } label: {
                         Text("✕").font(.system(size: Look.text, weight: .bold)).frame(width: Look.header, height: Look.header).contentShape(Rectangle())
@@ -540,10 +552,10 @@ struct DrawPanel: View {
     }
 
     @ViewBuilder private func moveSteps(_ p: Palette) -> some View {
-        Text(tr("ios_move_hint")).font(.system(size: Look.text)).fixedSize(horizontal: false, vertical: true)
+        Text(tr("move_point_step")).font(.system(size: Look.text)).fixedSize(horizontal: false, vertical: true)
             .padding(EdgeInsets(top: 6, leading: Look.padding, bottom: 0, trailing: Look.padding))
         VStack(spacing: 8) {
-            key(tr("ios_move_here"), p, height: Look.drawMainKey, main: true) { if let place { tools.move(to: place) } }
+            key(tr("move_point_here"), p, height: Look.drawMainKey, main: true) { if let place { tools.move(to: place) } }
             cancel(p)
         }
         .padding(10)
@@ -553,7 +565,7 @@ struct DrawPanel: View {
     /// it is a drawing and nothing more (ADR 0009, section 3), as Android's `SectorSteps`.
     @ViewBuilder private func sectorSteps(_ d: Tools.Draft, _ p: Palette) -> some View {
         Group {
-            Text(d.points.isEmpty ? tr("ios_sector_first_edge") : tr("ios_sector_second_edge"))
+            Text(d.points.isEmpty ? tr("sector_first_edge") : tr("sector_second_edge"))
             // On the point itself a bearing means nothing; without the compass there is no magnetic one.
             if let stand = d.stand, let place, case let meters = UtmProjection.shared.distanceMeters(a: stand, b: place), meters >= 1 {
                 let far = Search.shared.distanceText(meters: meters)
@@ -579,7 +591,7 @@ struct DrawPanel: View {
     }
 
     private func undo(_ d: Tools.Draft, _ p: Palette) -> some View {
-        key(tr("ios_sector_undo"), p, dim: d.points.isEmpty) { if !d.points.isEmpty { tools.draft?.points.removeLast() } }
+        key(tr("draw_undo"), p, dim: d.points.isEmpty) { if !d.points.isEmpty { tools.draft?.points.removeLast() } }
     }
 
     private func noSector(_ p: Palette) -> some View { key(tr("sector_none"), p) { tools.removeSector() } }

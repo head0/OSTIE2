@@ -36,6 +36,8 @@ data class Drawing(
     val stand: LatLon? = null,
     /** F4: distance and magnetic bearing from the stand to the crosshair, as the map moves. */
     val aim: Pair<Double, Double>? = null,
+    /** The point being moved to the crosshair. */
+    val moveOf: ObjectId? = null,
 ) {
     val sector: Boolean get() = sectorOf != null
     val area: Boolean get() = kind == Kinds.AREA
@@ -76,6 +78,12 @@ class DrawController(
             to: LatLon,
         ): Double
 
+        /** Puts the point at [to]. */
+        fun movePoint(
+            point: ObjectId,
+            to: LatLon,
+        )
+
         /** F4: keeps the sector on the point, or removes it (null). */
         fun setSector(
             point: ObjectId,
@@ -101,6 +109,12 @@ class DrawController(
         host.changed()
     }
 
+    /** Moves a point: the map is taken to it, then *Put it here* puts it at the crosshair. */
+    fun startMove(point: ObjectId) {
+        state = Drawing(Kinds.POI, moveOf = point)
+        host.changed()
+    }
+
     /** F4: the map moved; the panel follows the crosshair from the stand. */
     fun aim() {
         val d = state?.takeIf { it.sector } ?: return
@@ -119,6 +133,11 @@ class DrawController(
 
     fun press(button: DrawButton) {
         val d = state ?: return
+        if (d.moveOf != null) {
+            if (button == DrawButton.ADD) host.crosshair()?.let { host.movePoint(d.moveOf, it) }
+            if (button == DrawButton.ADD || button == DrawButton.DONE) finish()
+            return
+        }
         if (d.sector) return pressSector(d, button)
         when (button) {
             DrawButton.ADD -> host.crosshair()?.let { set(d.copy(points = d.points + it, selected = DrawButton.ADD)) }
@@ -160,6 +179,7 @@ class DrawController(
     fun finish() {
         val d = state ?: return
         state = null
+        if (d.moveOf != null) return host.changed()
         if (d.sector) {
             val sector =
                 d.stand?.let { stand ->

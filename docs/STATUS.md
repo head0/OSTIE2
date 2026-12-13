@@ -7,13 +7,13 @@
 
 **Done in code on iPhone.** Screenshots: [`screenshots-remarks-iphone/`](../screenshots-remarks-iphone/README.md).
 
-1. **Moving a point** did not exist, on either phone. A point's sheet now has **Move**: the map goes to the point, you move the map, **Put it here** (or **Cancel**). It is written through the core's `PointEdits`; its rings and sector go with it.
+1. **Moving a point** did not exist, on either phone. A point's sheet now has **Move** after *Rename*, as on Android since #77: the map goes to the point, you move the map, **Put it here** (or **Cancel**). It is written through the core's `PointEdits`; its rings and sector go with it.
 2. **Two fingers turn the map.** A compass button appears top right while it is turned; touching it brings north up. The core numbers the grid only in a box with north up, so on a turned map the iPhone places the numbers itself, where each line enters the screen; a number can end up under a point's symbol. My position's wedge turns with the map.
-3. **The app reopens where it was left** (place, zoom, bearing), kept in the iPhone's own store (`UserDefaults`, keys `lat`, `lon`, `zoom`, `direction`): no core setting holds it. The launch arguments of the same names still come first.
+3. **The app reopens where it was left** (place, zoom, bearing): the core's `LastView` under `last-view`, as on Android, written at each move. The launch arguments `-lat`, `-lon`, `-zoom`, `-direction` still come first.
 4. **The sector's magnetic correction is still that of where you stand, not of the point: not done.** iOS gives the declination only at the phone; Android has a model of the Earth's field (`GeomagneticField`). It needs that model (World Magnetic Model and its coefficients) in the core, for the session that owns it.
-5. **Sector panel in French:** *Revenir*, and *Déplace … pose-le*. They sit under the iPhone's own keys (`ios_sector_*`) so that `IphoneWordsTest` stays green until Android's words change; then the iPhone goes back to Android's keys.
+5. **Sector panel in French:** Android's words since #77 (*Revenir*, *Déplace … pose-le*); the temporary `ios_sector_*` keys are gone. **Area names** are written inside the areas, in their colour, as on Android. The Settings line reads *Position, sun and moon* from Android's words.
 
-**Words to align with Android** (the iPhone's own today): *Move*, *Move the point*, *Move the map to the new place, then put the point here.*, *Put it here*, *North up* (*Déplacer*, *Déplacer le point*, *Déplace la carte au nouvel endroit, puis pose le point.*, *Poser ici*, *Nord en haut*).
+**Words:** *Move*, its instruction and *Put it here* are Android's; *North up* / *Nord en haut* (the compass button, for a screen reader) is the iPhone's own.
 
 **What differs between the two phones, menu by menu** (read in the code of `main`, nothing fixed here):
 
@@ -32,6 +32,48 @@
 1. A point's sheet → **Move**: move the map, **Put it here**: the point is there.
 2. Turn the map with two fingers; touch the compass button: north is up again.
 3. Leave the map somewhere, close OSTIE (swipe it away), open it: same place, same zoom, same turn.
+
+## Hugo's test remarks of 13/12/2026 (evening), on Android, the core and the map style (14/12/2026)
+
+**Done in code on Android**, with the shared map style and the core. Screenshots, before and after at the same places: [`screenshots-remarks-android/`](../screenshots-remarks-android/README.md).
+
+**Defects**
+1. **Moving a point** ("on peut pas déplacer un point tout court"). It did not exist: the core's `PointEdits.update` could do it, but no screen offered it. The point's sheet now has **Move** (after *Rename*). The map goes to the point, the panel says "Move the map to where the point goes, then put it there.", and **Put it here** puts it at the crosshair; **Cancel** or Back leaves it. Its rings and sector go with it. Test: `DrawTest.aPointIsMovedToTheCrosshairAndBackLeavesItWhereItWas`.
+2. **Reopening where it was left.** At each start the app framed the upper map, whatever the user had done; with Luxembourg on top, that is Ettelbruck. Now the place, zoom and bearing are saved when the app goes to the background, and it opens there. The upper map is framed only when nothing was saved, or when a map is installed. The setting is the core's `LastView`, under the key `last-view`, written `lat lon zoom bearing` (`core/.../app/Settings.kt`, tested in `SettingsTest`); the iPhone should save and read the same key.
+3. **The grey band and the compass at night.** The app's Android theme was a light one, so the phone's own bars stayed light grey in every OSTIE theme; MapLibre's compass was its stock white image. **`main` still did it** (seen on the emulator with `main`): it was in every build, the S7's acb3878 included. Now the status bar and the navigation bar take the panels' colour in each theme, and the compass is drawn in the theme's colours (panel ground, `ink` north, `muted` south), red in red night. The bars' own icons (clock, battery) stay white, even in red night: hiding them there would be a change to red night, Hugo's call.
+4. **Turning the map.** Nothing in the app turns it off: two fingers turn it, and the compass shows once it is turned. **On the emulator, the turn itself crashes the app**, on `main` too: a two-finger turn (raw touch events) and a touch on the compass (back to north) both end in a crash inside the map library's drawing, in the emulator's own GL layer (`libGLESv2_enc.so`, `glDrawElements`), with the GPU and with software drawing. A map opened already turned draws, pans and zooms without trouble. Whether the S7 does it can only be seen on the S7 (check 4 below). Not fixed: nothing to fix in OSTIE's code was found.
+
+**Map style** (shared, `app/src/main/assets/map/style.json` and `night.json`; the core's default shading in `MapStyle.kt`)
+5. **Paths:** `#111111` → `#4A4A4A`, widths 0.7 / 1.1 / 2.0 → 0.6 / 0.9 / 1.6 px; at night `#E4DCC2` → `#BDB7A4`.
+6. **Water:** one blue, `#7CBCEB`, for lakes, rivers and streams (lakes were `#BFE0F4`, rivers `#2F7FBF`); lakes keep a thin edge `#5AA5DC`; streams a little wider at small zooms (0.9 px). At night one blue `#24547D` for both.
+7. **Buildings** mid grey by day (`#9A9A9A` at zoom 14 to `#A8A8A8` at 19, was down to `#222222` at zoom 15).
+8. **Relief shading** 0.6 → 0.75 by day, 0.45 → 0.55 at night. No altitude tint.
+9. **The sea at Marseille.** The map files have no sea: in the Protomaps tiles the land is the `earth` polygon and the sea is what it does not cover, from zoom 10 up (checked in `corse.pmtiles` of the same build: tiles over open sea hold a sliver of `earth` and no `water`). The style paints that background in the land's cream. **For `OSTIE-Maps`**, not worked around here: painting the background blue would also turn blue the corners of each upper map's ground rectangle outside its region (Provence's frame takes in a part of Ardèche) and the coarse coasts of the world map would show over the sea. A sea polygon in the files (the coastline's water polygons) would draw it right.
+
+**Features and words**
+10. **Naming an area.** An area already had a name (*Area 2*), changed by **Rename** on its sheet, and the text to paste already carries every element's name: no format change. What was missing: the name on the map. It is now written inside the area, in its colour on its casing.
+11. **Sun and moon** ("pastille soleil nuit j'ai pas trouvé"). They were under *Menu › Settings › What is shown on the map*, in a section *Status pills*. The line is now **Position, sun and moon** (*Position, soleil et lune*), and the section **Sun and moon** (*Soleil et lune*).
+12. **French:** *Undo* is **Revenir** everywhere (it was *Annuler*, like *Cancel*); the sector's two steps and the sky's footnote say *tu* (*Déplace la carte…, puis pose-le*; *pour ta position*). No other *vous* left in Android's French.
+
+**Changed outside Android and the core:** `ios/OSTIE/en.lproj` and `fr.lproj/Localizable.strings`, the six keys above (`IphoneWordsTest` wants Android's words on the iPhone): `shown_on_map`, `status_pills`, `draw_undo`, `sky_at_me`, `sector_first_edge`, `sector_second_edge`.
+
+**Checked:** `ktlintCheck`, `:core:build :transport:build` (only the two known `MapStyleSameAsAndroidTest` tests fail, on this PC's file paths; the test's frozen copy takes the new default shading), `:app:testDebugUnitTest`, `:app:assembleDebug`, `tools/design/colours.py`. On the emulator: before and after at the same places by day and at night; a point moved; the app opened again at the place, zoom and bearing it was left at (after Home, then a stop); the compass and the bars in the three themes; the area's name; the Settings line.
+
+**Not reproduced or not verified:** the S7 (never touched); the crash when turning the map, on the S7 (check 4); the name of an area in a text pasted on the other phone (the format already carries it; not tried); French on screen; a gamepad on the *Move* panel; the sea, which needs a sea in the files.
+
+**For the iPhone session**
+- **Last view:** save `LastView(lat, lon, zoom, bearing).write()` under `LastView.KEY` (`last-view`) when the app goes to the background; at start, `LastView.read` it and open there; frame the upper map only when it is null.
+- **Moving a point:** a *Move* line on the point sheet, after *Rename*; the map goes to the point, *Put it here* / *Cancel*; words `move_point`, `move_point_step`, `move_point_here` in Android's `strings.xml`. Save with `PointEdits.update(id, mapOf(Fields.LAT to …, Fields.LON to …))`, as Android does.
+- **Area names** on the map, inside the area, in its colour with its casing.
+- **The map style** comes with the shared files: nothing to do. The iPhone's compass and status bar in night and red night: to check there.
+- **Words:** done in `Localizable.strings` by this pull request (six keys).
+
+**For Hugo, on the Galaxy S7** (APK of the pull request):
+1. A point › **Move**: move the map, **Put it here**. The point is there, and still there after a restart.
+2. Leave the app somewhere, zoomed in; close it (Home, then swipe it away); open it: same place, same zoom.
+3. **Night** and **red night**: no light band at the top; turn the map with two fingers: the compass at the top right is dark, not white.
+4. **Turn the map with two fingers, then touch the compass.** On the emulator this crashes the app (also on the previous APK). If the S7 crashes too, say so: it comes first.
+5. The map by day: paths, water, buildings and shading as wanted? An area: its name on the map.
 
 ## Field tools (D-91): F4 on iPhone, a sector from a point (13/12/2026)
 

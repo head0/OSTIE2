@@ -269,7 +269,7 @@
     <string name="about_software">Logiciels</string>
     <string name="search_title">Chercher</string>
     <string name="draw_add">Ajouter un point ici</string>
-    <string name="draw_undo">Annuler</string>
+    <string name="draw_undo">Revenir</string>
     <string name="draw_colour">Couleur</string>
     <string name="draw_done">Terminé</string>
     <string name="draw_area_needs">Une zone demande 3 points</string>
@@ -345,7 +345,7 @@
     <string name="angles">Angles</string>
     <string name="angles_degrees">Degrés</string>
     <string name="angles_mils">Millièmes (6400)</string>
-    <string name="shown_on_map">Ce qui s\'affiche sur la carte</string>
+    <string name="shown_on_map">Position, soleil et lune</string>
     <string name="under_the_position">Sous la position</string>
     <string name="shown_altitude">Altitude du sol</string>
     <string name="shown_from_me">Distance et azimut</string>
@@ -365,7 +365,7 @@
     </string-array>
 
     <!-- Field tools, block F2: sun and moon. -->
-    <string name="status_pills">Pastilles d\'état</string>
+    <string name="status_pills">Soleil et lune</string>
     <string name="sky_sunrise">Lever du soleil</string>
     <string name="sky_sunset">Coucher du soleil</string>
     <string name="sky_dusk">Fin du jour</string>
@@ -385,7 +385,7 @@
     <string name="sky_no_daylight">pas de jour</string>
     <string name="sky_moon_up">levée toute la journée</string>
     <string name="sky_moon_down">pas levée</string>
-    <string name="sky_at_me">Environ : calculé pour votre position, à l\'heure du téléphone.</string>
+    <string name="sky_at_me">Environ : calculé pour ta position, à l\'heure du téléphone.</string>
     <string name="sky_at_crosshair">Environ : calculé pour le réticule, à l\'heure du téléphone.</string>
     <string-array name="moon_phases">
         <item>Nouvelle lune</item>
@@ -409,10 +409,14 @@
     <string name="sector">Secteur</string>
     <string name="sector_value">%1$s – %2$s mag · %3$s</string>
     <string name="sector_not_safety">Un dessin, pas un dispositif de sécurité.</string>
-    <string name="sector_first_edge">Déplacez la carte sur le premier bord, puis posez-le.</string>
-    <string name="sector_second_edge">Déplacez la carte sur le second bord, à la portée, puis posez-le.</string>
+    <string name="sector_first_edge">Déplace la carte sur le premier bord, puis pose-le.</string>
+    <string name="sector_second_edge">Déplace la carte sur le second bord, à la portée, puis pose-le.</string>
     <string name="sector_aim">Depuis le point : %1$s · %2$s mag</string>
     <string name="sector_set_edge">Poser ce bord</string>
     <string name="sector_none">Pas de secteur</string>
     <string name="sector_cancel">Annuler</string>
+    <!-- Moving a point (Hugo, 13/12/2026) -->
+    <string name="move_point">Déplacer</string>
+    <string name="move_point_step">Déplace la carte là où va le point, puis pose-le.</string>
+    <string name="move_point_here">Le poser ici</string>
 </resources>

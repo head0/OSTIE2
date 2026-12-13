@@ -25,6 +25,7 @@ class DrawTest {
     private val pans = mutableListOf<Pair<Int, Int>>()
     private var redraws = 0
     private val sectors = mutableListOf<Pair<ObjectId, Sector?>>()
+    private val moves = mutableListOf<Pair<ObjectId, LatLon>>()
 
     private val draw =
         DrawController(
@@ -56,6 +57,13 @@ class DrawTest {
                     sector: Sector?,
                 ) {
                     sectors += point to sector
+                }
+
+                override fun movePoint(
+                    point: ObjectId,
+                    to: LatLon,
+                ) {
+                    moves += point to to
                 }
             },
         )
@@ -99,6 +107,20 @@ class DrawTest {
         keys(KeyEvent.KEYCODE_BACK)
         assertNull(draw.state)
         assertEquals(1, sectors.size)
+    }
+
+    // Hugo, 13/12/2026: "on peut pas déplacer un point". Moved to the crosshair; Back leaves it where it was.
+    @Test
+    fun aPointIsMovedToTheCrosshairAndBackLeavesItWhereItWas() {
+        val oak = ObjectId("oak")
+        draw.startMove(oak)
+        keys(KeyEvent.KEYCODE_BACK)
+        assertNull(draw.state)
+        assertEquals(emptyList(), moves)
+        draw.startMove(oak)
+        keys(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(listOf(oak to here), moves)
+        assertNull(draw.state)
     }
 
     private fun shapes() =

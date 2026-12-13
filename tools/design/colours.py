@@ -174,9 +174,9 @@ ON_THE_MAP = {
 
 # app/src/main/assets/map/style.json and contours-layers.json: the day map itself
 THE_MAP = {
-    'map: ground': '#FBFAF6', 'map: woods': '#C6EEA6', 'map: water': '#BFE0F4', 'map: stream': '#2F7FBF',
+    'map: ground': '#FBFAF6', 'map: woods': '#C6EEA6', 'map: water': '#7CBCEB', 'map: stream': '#7CBCEB',
     'map: yellow road': '#F2DC7A', 'map: orange road': '#F0B070', 'map: motorway': '#E27F76',
-    'map: path, rail': '#111111', 'map: boundary': '#8F7FA3', 'map: contour': '#A8693A',
+    'map: path': '#4A4A4A', 'map: rail': '#222222', 'map: building': '#8A8A8A', 'map: boundary': '#8F7FA3', 'map: contour': '#A8693A',
     'map: index contour': '#8A4F22',
 }
 
@@ -299,7 +299,7 @@ def table_map(limit=12.0):
 AUDIT_PAIRS = [
     ('track, my position', 'map: stream', 'a white casing; a saved track dotted'),
     ('measure', 'grid', 'black on a white casing, the grid magenta'),
-    ('measure', 'map: path, rail', 'a white casing and solid; the paths dashed'),
+    ('measure', 'map: path', 'a white casing and solid; the paths dashed'),
     ('target', 'map: orange road', 'a ring on a white casing, not a disc'),
     ('keep frame', 'drawn orange', 'dashed'),
     ('target', 'keep frame', 'a ring, the frame a dashed rectangle'),
@@ -309,7 +309,7 @@ AUDIT_PAIRS = [
     ('sector', 'rings of a point', 'F4: a solid outline, the rings dashed with numbers'),
     ('sector', 'plain point', 'F4: a wedge, the point a small disc at its tip'),
     ('drawn blue', 'map: stream', 'a casing'),
-    ('drawn black', 'map: path, rail', 'a casing, and solid'),
+    ('drawn black', 'map: path', 'a casing, and solid'),
 ]
 
 
