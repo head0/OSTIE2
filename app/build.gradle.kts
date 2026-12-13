@@ -1,3 +1,6 @@
+import org.w3c.dom.Element
+import javax.xml.parsers.DocumentBuilderFactory
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -45,6 +48,70 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+}
+
+/**
+ * The app's drawings (U5): the one-colour SVG files of `drawings/`, kept once for both phones, turned into Android
+ * vector drawables at each build. The path data is the same text in both formats; the drawable is white and tinted in
+ * code. A shape the files do not use (a circle, a group, a transform) stops the build: `DrawingsTest` keeps the rules.
+ */
+abstract class Drawables : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val svg: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val res: DirectoryProperty
+
+    @TaskAction
+    fun write() {
+        val out = res.get().dir("drawable").asFile
+        out.deleteRecursively()
+        out.mkdirs()
+        svg.get().asFileTree.matching { include("**/*.svg") }.forEach { file ->
+            File(out, file.nameWithoutExtension + ".xml").writeText(vector(file))
+        }
+    }
+
+    private fun vector(file: File): String {
+        val root =
+            DocumentBuilderFactory
+                .newInstance()
+                .newDocumentBuilder()
+                .parse(file)
+                .documentElement
+        require(root.getAttribute("viewBox") == "0 0 24 24") { "$file: the grid is 24" }
+        val paths = root.getElementsByTagName("path")
+        val body = StringBuilder()
+        for (i in 0 until paths.length) {
+            val path = paths.item(i) as Element
+
+            fun value(name: String) = path.getAttribute(name).ifEmpty { root.getAttribute(name) }
+            body.append("    <path android:pathData=\"${path.getAttribute("d")}\"")
+            if (value("fill") != "none") body.append(" android:fillColor=\"#FFFFFFFF\"")
+            if (value("stroke") != "none") {
+                body.append(" android:strokeColor=\"#FFFFFFFF\" android:strokeWidth=\"${value("stroke-width")}\"")
+                body.append(" android:strokeLineCap=\"round\" android:strokeLineJoin=\"round\"")
+            }
+            body.append(" />\n")
+        }
+        return """<?xml version="1.0" encoding="utf-8"?>
+<!-- Made at build time from drawings/${file.parentFile.name}/${file.name}: edit the SVG, not this. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+$body</vector>
+"""
+    }
+}
+
+val drawables =
+    tasks.register<Drawables>("drawables") {
+        svg.set(rootProject.layout.projectDirectory.dir("drawings"))
+        res.set(layout.buildDirectory.dir("generated/drawings"))
+    }
+
+androidComponents {
+    onVariants { variant -> variant.sources.res?.addGeneratedSourceDirectory(drawables, Drawables::res) }
 }
 
 dependencies {

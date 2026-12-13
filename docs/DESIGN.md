@@ -38,7 +38,7 @@ Each has its reason. A screen that breaks one is not finished.
 - No slider, no drag, no small target, no fine gesture (D-64 point 9). A pinch is never required: the map has zoom buttons (the mock-up).
 - A label fits on one line, in English and in French, in landscape and in portrait (D-59). Landscape first.
 
-**5. One design, two phones** (D-70, D-88). Same layout, same words, same icons, same colours and sizes. A phone keeps only its safe areas, its back gesture and its font. A value is written once and named on this page. ***Open*** *(audit 1): the iPhone uses system symbols for icons. Its colours, sizes and corners are the core's since block U1; its zoom buttons, the places of its map buttons and its states are Android's since U2.*
+**5. One design, two phones** (D-70, D-88). Same layout, same words, same icons, same colours and sizes. A phone keeps only its safe areas, its back gesture and its font. A value is written once and named on this page. ***Open*** *(audit 1): the iPhone still uses system symbols for icons; since U5 the drawings it is to read are in `drawings/` (see* Icons*). Its colours, sizes and corners are the core's since block U1; its zoom buttons, the places of its map buttons and its states are Android's since U2.*
 
 **6. Plain words** (manifesto, 1).
 - A name says what the thing does: *Keep the map*, *Go there*. The same thing has the same name on every screen and on both phones.
@@ -63,7 +63,7 @@ Each has its reason. A screen that breaks one is not finished.
 | `accentInk` | Text and icon on the accent | `#14181B` | `#0A0C0D` | `#000000` |
 | `error` | *Delete* and messages of failure: one red | `#FF5A4A` | `#E5503F` | `#FF0000` |
 
-`Palette` has two more fields that are not roles: `button`, the same value as `panel`, and `mapFilter`, the veil laid over a point symbol shown in a panel. The swatch of a drawing and the icon of a line or an area go through `MapNight.overlay`, like the map (U2). A button that cannot act is drawn whole at 35 % (`Design.DISABLED_ALPHA`).
+`Palette` has two more fields that are not roles: `button`, the same value as `panel`, and `mapFilter`, which tells the crosshair it is night. A point symbol shown in a panel is drawn as on the map, in the theme's colours, with no veil on top (U5). The swatch of a drawing and the icon of a line or an area go through `MapNight.overlay`, like the map (U2). A button that cannot act is drawn whole at 35 % (`Design.DISABLED_ALPHA`).
 
 Fixed, outside the themes: the veil under the wheel (black at 73 %), the ring around an action of the wheel (ink at 33 %), the ground of the terrain profile (ink at 40 %), and its line of sight (`#7CFC9A` clear, `#FFD166` blocked; ink and muted in red night).
 
@@ -127,7 +127,8 @@ What OSTIE draws over it today: the values are in `MapColours` (`core/…/design
 | Frame of *Keep the map* | `#FF7A1A` | Line 3 px |
 | A line or an area | One of eight (`MapColours.DRAWING`): red `#E53935`, orange `#FB8C00`, yellow `#FDD835`, green `#43A047`, blue `#1E88E5`, purple `#8E24AA`, black `#212121`, white `#FAFAFA` | Line 3 px over a casing of 6 px at 50 %, white under black, blue and purple, black under the others; an area filled at 18 % |
 | A plain point | `#E5484D` | Disc of radius 7, white ring |
-| An everyday symbol, one's own letters | The system's emoji, or letters in `#222222` | On a white disc of 36 dp with a dark ring (***open***, audit 8) |
+| A symbol of the app (eight everyday, six of the hunt) | Its drawing in `#222222`, one colour | On a white disc of 36 dp with a ring in `#222222`; the drawing 20 dp across; all three through `MapNight.overlay`, so in red night a dark red drawing on a bright red disc, told by its shape (rule 3, U5) |
+| One's own symbol | Letters or an emoji in `#222222` | On the same disc; the user's own, so the one place an emoji may be drawn |
 | A NATO unit | The standard's fills: friend `#80E0FF`, hostile `#FF8080`, neutral `#AAFFAA`, unknown `#FFFF80` | The standard's frames, black line of 2 dp (D-14) |
 
 Rules for whatever is added:
@@ -150,7 +151,7 @@ Use these. A new kind of line, button or heading is a change to this page first.
 - **Tabs.** A row of two or three. The tab of a list says how many it holds (*Points 9*).
 - **Step buttons.** − and + instead of a slider, in fixed steps (see-through: 10 %).
 - **Digit pad.** Ten digits, dot, space, rub out, for a reference typed with gloves; *ABC* brings the phone's keyboard back.
-- **Icons.** The mock-up's set: drawn on a 24 dp grid, lines of 2 dp with round ends, one colour, tinted in code (`res/drawable/ic_*.xml`). ***Open*** *(audit 8): the iPhone uses Apple's system symbols.*
+- **Icons and symbols** (U5, audit 8). One set of one-colour drawings for both phones, kept once in `drawings/` as SVG: the 17 icons of the interface (`icons/ic_*.svg`, after the mock-up) and the 14 symbols of the app (`symbols/sym_*.svg`: the eight everyday ones and six of the hunt; the hunt's vehicle is the everyday one). Drawn on a 24 grid, lines of 2 with round ends, `path` elements only, in black; a filled part says `fill="#000"`. Android makes its drawables from them at each build (task `drawables` in `app/build.gradle.kts`, white, tinted in code); `DrawingsTest` checks that each symbol of the core has its drawing and that the files keep these rules. The symbols panel shows them in four groups under section labels: *Everyday*, *Hunt*, *NATO units*, *Your own*. ***Open*** *(audit 1): the iPhone still draws Apple's system symbols and emoji until its block reads `drawings/`.*
 
 ## Never
 
@@ -167,7 +168,7 @@ Each of these is what a model, or a designer in a hurry, does by default. Here i
 9. Gradients, glows, blur, glass, see-through panels, a shadow as the only separation: decoration indoors, nothing outdoors (rules 1 and 2).
 10. Animation for its own sake (D-18).
 11. A panel made of cards inside cards: a panel is one surface, its lines separated by a rule.
-12. An emoji as part of the interface: a button, a label, a state.
+12. An emoji as part of the interface: a button, a label, a state, a symbol of the app. The user's own symbol may be one: it is theirs.
 13. A control half hidden behind another (rule 1).
 14. A slider, a drag, a swipe as the only way (rule 4).
 15. "Tactical" dress: neon green on black, stencil letters, cut corners, brackets around figures, scan lines. OSTIE is for people, not operators (manifesto, 1); its character comes from the map and from the conditions it is read in, not from a costume.
@@ -191,7 +192,7 @@ Each of these is what a model, or a designer in a hurry, does by default. Here i
 | Colours and widths on the map | Read from the core by `MainActivity.kt`, `GridOverlay.kt`, `MapLayers.kt`, `SymbolIcons.kt` | Read from the core by `Tools.swift`, `Position.swift`, `Grid.swift`, `Symbols.swift`; the eight drawing colours through `colourHex` | `Design.kt`: `MapColours`; `colourHex` (`core/…/app/Drawn.kt`) reads `MapColours.DRAWING` |
 | Night and red night | — | — | `core/…/map/MapNight.kt`, `assets/map/night.json` |
 | The map's own style | — | — | `assets/map/style.json`, `contours-layers.json`, `core/…/map/MapStyle.kt` |
-| Icons | `res/drawable/ic_*.xml` | Names of system symbols in each view; `WheelIcon` | — |
+| Icons and point symbols | Made at build time from `drawings/` (`app/build.gradle.kts`); the symbols drawn by `SymbolIcons.kt` | Names of system symbols in each view; `WheelIcon`; emoji in `Symbols.swift` (until its block reads `drawings/`) | `drawings/icons/*.svg`, `drawings/symbols/*.svg`; the symbols, their groups and order in `core/…/PointSymbols.kt` |
 | Words | `res/values/strings.xml`, `values-fr/` | Typed in English in each view | — |
 
-Since block U1 (fix 1 of the audit, D-93) every colour of both phones, and every size this page names, is in `Design.kt` (spacings it does not name, such as 4, 10 or 12 between parts, stay in the screens), and `ColoursOnlyInTheCoreTest` (core, `jvmTest`) fails on a colour typed in `app/src/main` or `ios/OSTIE`: a hex colour, `Color(0x…)`, `Color.rgb(…)`, `Color(red:…)` or a named colour. Its allow-list holds two lines: Android's drawn icons are white, tinted in code; on the iPhone, red night lays a filter that keeps only red over the system's own sheets. The test does not see a text size or a corner typed in a view.
+Since block U1 (fix 1 of the audit, D-93) every colour of both phones, and every size this page names, is in `Design.kt` (spacings it does not name, such as 4, 10 or 12 between parts, stay in the screens), and `ColoursOnlyInTheCoreTest` (core, `jvmTest`) fails on a colour typed in `app/src/main` or `ios/OSTIE`: a hex colour, `Color(0x…)`, `Color.rgb(…)`, `Color(red:…)` or a named colour. Its allow-list is empty since U5: Android's drawn icons are made from `drawings/` at build time, outside the folders it reads. On the iPhone, red night lays a filter that keeps only red over the system's own sheets. The test does not see a text size or a corner typed in a view.

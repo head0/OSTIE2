@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Game seen (F3): the head of a deer with its antlers. -->
+  <path d="M9.5 11h5L12 20Z"/>
+  <path d="M10 11L6 3"/>
+  <path d="M8 7L4.5 6"/>
+  <path d="M14 11l4 -8"/>
+  <path d="M16 7l3.5 -1"/>
+</svg>

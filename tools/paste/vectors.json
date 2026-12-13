@@ -26,7 +26,13 @@
     "nato.unknown.unit",
     "nato.unknown.infantry",
     "nato.unknown.armour",
-    "nato.unknown.medical"
+    "nato.unknown.medical",
+    "high-seat",
+    "hide",
+    "game-seen",
+    "shot",
+    "blood",
+    "found"
   ],
   "colours": [
     "red",

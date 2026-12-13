@@ -248,7 +248,7 @@ private fun ColumnScope.ListScreen(
                             val glyph = if (symbol == PointSymbols.CUSTOM) it.glyph else null
                             val image =
                                 remember(symbol, glyph) { SymbolIcons.bitmap(symbol, glyph, density).asImageBitmap() }
-                            Image(image, contentDescription = null, modifier = Modifier.size(30.dp).likeTheMap())
+                            Image(image, contentDescription = null, modifier = Modifier.size(30.dp))
                         } else if (colour != null) {
                             ShapeIcon(it.surface != null, colour)
                         } else {

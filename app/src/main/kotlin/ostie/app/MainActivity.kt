@@ -148,6 +148,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Numbers on screen take the decimal mark of the language of the words (U3): 1,9 km in French.
         Numbers.decimalMark = getString(R.string.decimal_mark).first()
+        SymbolIcons.resources = resources
         MapLibre.getInstance(this)
         session = loadOrCreateSession()
         restore(savedInstanceState)
@@ -1187,8 +1188,26 @@ class MainActivity : ComponentActivity() {
         when (keyCode) {
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_VOLUME_UP -> move(-1)
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_VOLUME_DOWN -> move(1)
-            KeyEvent.KEYCODE_DPAD_UP -> move(-SYMBOL_COLUMNS)
-            KeyEvent.KEYCODE_DPAD_DOWN -> move(SYMBOL_COLUMNS)
+            KeyEvent.KEYCODE_DPAD_UP ->
+                symbols =
+                    state.copy(
+                        selected =
+                            PointSymbols.move(
+                                state.selected,
+                                -1,
+                                symbolColumns(resources.configuration.screenWidthDp),
+                            ),
+                    )
+            KeyEvent.KEYCODE_DPAD_DOWN ->
+                symbols =
+                    state.copy(
+                        selected =
+                            PointSymbols.move(
+                                state.selected,
+                                1,
+                                symbolColumns(resources.configuration.screenWidthDp),
+                            ),
+                    )
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> chooseSymbol()
             KeyEvent.KEYCODE_BUTTON_X -> deletePoint()
             KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK -> symbols = null

@@ -62,6 +62,16 @@
     <string name="sym_medical">Medical</string>
     <string name="sym_observation">Observation</string>
     <string name="sym_custom">Custom symbol</string>
+    <string name="sym_high_seat">High seat</string>
+    <string name="sym_hide">Hide</string>
+    <string name="sym_game_seen">Game seen</string>
+    <string name="sym_shot">Shot fired</string>
+    <string name="sym_blood">Blood</string>
+    <string name="sym_found">Found</string>
+    <string name="group_everyday">Everyday</string>
+    <string name="group_hunt">Hunt</string>
+    <string name="group_nato">NATO units</string>
+    <string name="group_own">Your own</string>
     <string name="aff_friend">Friend</string>
     <string name="aff_hostile">Hostile</string>
     <string name="aff_neutral">Neutral</string>

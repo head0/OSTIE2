@@ -35,10 +35,8 @@ class ColoursOnlyInTheCoreTest {
      * is a colour nobody looked at against the map.
      */
     private val allowed =
-        listOf(
-            // The drawn icons (`res/drawable/ic_*.xml`) are drawn in white, tinted in code with the theme's ink.
-            Regex("""ic_\w+\.xml""") to "Color=\"#FFFFFFFF\"",
-        )
+        // Empty since U5: the drawn icons are made from `drawings/` at build time, outside the folders read here.
+        listOf<Pair<Regex, String>>()
 
     private val extensions = setOf("kt", "swift", "xml")
 
