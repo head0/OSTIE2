@@ -35,6 +35,30 @@ enum ReliefFiles {
         return ground
     }
 
+    /// The altitude at `place`, from the uppermost map that covers it and has relief (D-53), as Android's readout.
+    static func elevation(_ place: LatLon) -> Double? {
+        coverage().firstNotNil { map, coverage in
+            coverage.covers(p: place) ? reader(MapFolder.file(map, .relief))?.elevation(place: place)?.doubleValue : nil
+        }
+    }
+
+    private static var covered: [(String, MapCoverage)]?
+    private static let watching = NotificationCenter.default.addObserver(forName: .mapsChanged, object: nil, queue: .main) { _ in
+        covered = nil
+    }
+
+    /// Each map's rectangle, top first, read again when the maps change: the readout asks at every frame of a move.
+    private static func coverage() -> [(String, MapCoverage)] {
+        _ = watching
+        if let covered { return covered }
+        let maps = MapFolder.index().maps.filter { !$0.leftOut }.compactMap { map -> (String, MapCoverage)? in
+            guard let info = MapFolder.start(MapFolder.file(map.stem, .pmtiles), 127).flatMap({ MapFile.shared.info(header: $0.kotlin) }) else { return nil }
+            return (map.stem, MapCoverage(stem: map.stem, southWest: info.southWest, northEast: info.northEast))
+        }
+        covered = maps
+        return maps
+    }
+
     private static func reader(_ url: URL) -> ReliefReader? {
         if let kept = readers[url.path] { return kept.1 }
         guard MapFolder.exists(url), let handle = try? FileHandle(forReadingFrom: url),
@@ -115,5 +139,12 @@ struct GroundProfile: View {
         }
         .frame(width: 190, height: 54)
         .padding(.vertical, 4)
+    }
+}
+
+extension Sequence {
+    func firstNotNil<T>(_ transform: (Element) -> T?) -> T? {
+        for element in self { if let value = transform(element) { return value } }
+        return nil
     }
 }

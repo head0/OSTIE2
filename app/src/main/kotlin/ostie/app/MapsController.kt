@@ -14,12 +14,12 @@ import kotlinx.coroutines.withContext
 import ostie.core.grid.LatLon
 import ostie.core.map.CatalogueEntry
 import ostie.core.map.ChooserState
+import ostie.core.map.CutPlan
 import ostie.core.map.InstalledMap
 import ostie.core.map.MapRow
 import ostie.core.map.MapTab
 import ostie.core.map.MbTiles
 import ostie.core.map.OnPhone
-import ostie.core.map.TileArea
 import ostie.core.map.TileSource
 
 /** What the map shows now: the corners of the view and its zoom. */
@@ -162,7 +162,7 @@ class MapsController(
             }
 
             is ChooserState.Cutting -> {
-                if (now.tiles <= MAX_TILES) cut(now)
+                if (!CutPlan.tooMany(now.area)) cut(now)
             }
 
             else -> {
@@ -249,8 +249,7 @@ class MapsController(
     /** More or less detail in the area to cut: up and down. */
     fun detail(by: Int) {
         val cutting = state as? ChooserState.Cutting ?: return
-        val max = (cutting.area.maxZoom + by).coerceIn(cutting.area.minZoom, finest(cutting.source))
-        state = cutting.copy(area = cutting.area.copy(maxZoom = max))
+        state = cutting.copy(area = CutPlan.detail(cutting.area, cutting.source, by))
     }
 
     /**
@@ -283,8 +282,6 @@ class MapsController(
             MbTiles.Problem.DAMAGED -> R.string.mbtiles_damaged
             MbTiles.Problem.NO_SPACE -> R.string.mbtiles_no_space
         }
-
-    private fun finest(source: TileSource) = source.maxZoom.coerceAtMost(FINEST_ZOOM)
 
     /** A source file opened with OSTIE (C7a): its line joins the list, which opens to show it. */
     fun addFromFile(source: TileSource) {
@@ -371,10 +368,7 @@ class MapsController(
             state = browsing.copy(message = text(R.string.map_download_failed))
             return
         }
-        // Inside the zooms the source serves (C7a).
-        val finest = finest(source)
-        val from = seen.zoom.toInt().coerceIn(source.minZoom.coerceAtMost(finest), finest)
-        val area = TileArea(seen.southWest, seen.northEast, from, (from + DEFAULT_LEVELS).coerceAtMost(finest))
+        val area = CutPlan.area(source, seen.southWest, seen.northEast, seen.zoom)
         state = ChooserState.Cutting(source, area)
         job =
             activity.lifecycleScope.launch {
@@ -458,13 +452,6 @@ class MapsController(
             is ChooserState.Cutting -> detail(-by)
             else -> Unit
         }
-    }
-
-    companion object {
-        /** Above this, an area is refused: hours of download, and no provider likes it. */
-        const val MAX_TILES = 20_000L
-        private const val FINEST_ZOOM = 19
-        private const val DEFAULT_LEVELS = 3
     }
 }
 

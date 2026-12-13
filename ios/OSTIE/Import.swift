@@ -164,7 +164,7 @@ enum Import {
 }
 
 /// The map sources added from a file (C7a), kept with the app's settings in Android's form (`map-sources`).
-/// Cutting an area out of one comes with *Keep the map* (iP6e): on iPhone they are listed only, and nothing is fetched from them.
+/// The cut screen (`Cutter`) fetches tiles from one, only after the user's touch.
 enum Sources {
     private static let key = "map-sources"
 

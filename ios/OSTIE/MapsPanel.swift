@@ -36,7 +36,6 @@ extension PanelView {
             }
             .padding(EdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10))
         }
-        ForEach([notice, downloads.message, mapsMessage].compactMap { $0 }, id: \.self) { note($0, p) }
         // Why the list of regions is not there is read first, as on Android.
         if state.shown == .download {
             if downloads.catalogue == nil, downloads.offline {
@@ -60,6 +59,7 @@ extension PanelView {
                 row = i
                 mapsMessage = nil
             }
+            .id(i)
             if let entry = entryOf(r), let progress = downloads.progress[entry.id] {
                 bar(progress ?? 0, p)
             }
@@ -68,6 +68,12 @@ extension PanelView {
             note("Downloaded once, then it works offline. Wi-Fi recommended.", p)
         }
         note("Free space on the phone: \(Self.size(state.freeBytes))", p)
+    }
+
+    /// Opened by *Keep the map*: on the first source, past the regions, as Android's `open`.
+    func selectFirstSource() {
+        guard notice != nil, case let .maps(tab, path) = panel else { return }
+        row = browsing(tab, path).rows.firstIndex { $0 is MapRowSource || $0 is MapRowAddSource } ?? 0
     }
 
     /// The buttons of the selected line, as Android's A, Y, X and B, three to a line: in landscape every line costs a map.
@@ -97,7 +103,11 @@ extension PanelView {
         } else {
             list.append(("Back", false, { panel = .maps(MapTab.download, Array(state.path.dropLast())) }))
         }
-        return VStack(spacing: 8) {
+        return VStack(alignment: .leading, spacing: 8) {
+            // Out of the scrolled list, so that they are seen however long the list is, as on Android (C7a).
+            ForEach([notice, downloads.message, mapsMessage].compactMap { $0 }, id: \.self) {
+                Text($0).font(.system(size: 14)).opacity(0.75).fixedSize(horizontal: false, vertical: true)
+            }
             ForEach(Array(stride(from: 0, to: list.count, by: 3)), id: \.self) { i in
                 HStack(spacing: 8) {
                     ForEach(i ..< min(i + 3, list.count), id: \.self) { j in wide(list[j].0, p, filled: list[j].1, list[j].2) }
@@ -114,10 +124,138 @@ extension PanelView {
         case let group as MapRowGroup: panel = .maps(MapTab.download, state.path + [group.id])
         case let region as MapRowRegion: downloads.start(region.entry)
         case is MapRowImport: picking = true
+        case let source as MapRowSource:
+            if let area = Self.view(source.source, here) {
+                panel = .cut(source.source, area)
+            } else {
+                mapsMessage = "The download did not work. Try again."
+            }
         default:
-            // A source and *Add a map source*: the next part of the iPhone app (iP6e, *Keep the map*).
-            mapsMessage = "Cutting a view out of a map source, and adding a source by its address, come with a next version on iPhone. A map source file can be opened with Import a map file."
+            sourceName = ""
+            sourceAddress = ""
+            panel = .addSource
         }
+    }
+
+    /// The area to cut: what the map shows now, from its zoom to a few levels closer (`CutPlan`), as on Android.
+    static func view(_ source: TileSource, _ here: Here) -> TileArea? {
+        guard let map = here.map else { return nil }
+        let seen = map.visibleCoordinateBounds
+        return CutPlan.shared.area(source: source, southWest: Here.latLon(seen.sw), northEast: Here.latLon(seen.ne),
+                                   zoom: map.zoomLevel)
+    }
+
+    /// How much the area is before anything is downloaded (F-25), then the cut and its progress, as Android's cut screen.
+    func cut(_ source: TileSource, _ area: TileArea, _ p: Palette) -> some View {
+        VStack(alignment: .leading, spacing: 0) { cutContent(source, area, p) }
+        // A few tiles weighed once, when the screen opens on this view, as on Android.
+        .task(id: "\(source.name) \(area.southWest) \(area.northEast) \(area.minZoom)") {
+            tileBytes = nil
+            let bytes = await cutter.tileBytes(source, area)
+            guard case .cut = panel else { return }
+            if let bytes {
+                tileBytes = bytes
+                // The launch argument `-cutGo YES` then touches *Download* (the cut tested on the simulator).
+                if UserDefaults.standard.bool(forKey: "cutGo"), !CutPlan.shared.tooMany(area: area) { startCut(source, area) }
+            } else {
+                panel = .maps(MapTab.download, [])
+                // After the panel's change, which clears the last message.
+                DispatchQueue.main.async { mapsMessage = "This source gave no map image for this area. Check its address." }
+            }
+        }
+    }
+
+    private func startCut(_ source: TileSource, _ area: TileArea) {
+        mapsMessage = nil
+        cutter.cut(source, area) { result in
+            switch result {
+            case let .installed(missing, total):
+                panel = nil
+                // A cut with holes says so (D-63, audit finding 6).
+                here.show(missing > 0 ? "Map installed with holes: \(missing) of its \(total) tiles are missing." : "Map installed")
+            case .nothing: mapsMessage = "This source gave no map image for this area. Check its address."
+            case .failed: mapsMessage = "The download did not work. Try again."
+            }
+        }
+    }
+
+    @ViewBuilder private func cutContent(_ source: TileSource, _ area: TileArea, _ p: Palette) -> some View {
+        if let running = cutter.running {
+            Text("Downloading \(running.name)… \(Int(running.progress * 100)) %").font(.system(size: 18))
+                .padding(EdgeInsets(top: 8, leading: 14, bottom: 4, trailing: 14))
+            bar(running.progress, p)
+            wide("Cancel", p, filled: false) { cutter.cancel() }.padding(14)
+        } else {
+            let tiles = area.count()
+            let tooMany = CutPlan.shared.tooMany(area: area)
+            let latitude = (area.southWest.lat + area.northEast.lat) / 2
+            note("The area is what the map shows now.", p)
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("From: \(Self.detail(area.minZoom, latitude))")
+                    Text("To: \(Self.detail(area.maxZoom, latitude))")
+                }
+                .font(.system(size: 16)).frame(maxWidth: .infinity, alignment: .leading)
+                wide("▲", p, filled: false) { panel = .cut(source, CutPlan.shared.detail(area: area, source: source, by: 1)) }.frame(width: 64)
+                wide("▼", p, filled: false) { panel = .cut(source, CutPlan.shared.detail(area: area, source: source, by: -1)) }.frame(width: 64)
+            }
+            .padding(EdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14))
+            Text(tileBytes.map { "\(tiles) tiles, about \(max(1, $0 * tiles / 1_000_000)) MB" } ?? "\(tiles) tiles, measuring…")
+                .font(.system(size: 18)).padding(.horizontal, 14)
+            if tooMany { note("Too much: ask for less detail, or zoom the map in first.", p) }
+            note("Check the provider's terms of use.", p)
+            if let mapsMessage { note(mapsMessage, p) }
+            HStack(spacing: 8) {
+                if !tooMany {
+                    wide("Download", p, filled: true) { startCut(source, area) }
+                }
+                wide("Back", p, filled: false) { panel = .maps(MapTab.download, []) }
+            }
+            .padding(14)
+        }
+    }
+
+    /// One end of a cut's detail, in words and in ground metres per point (D-62), as on Android.
+    static func detail(_ zoom: Int32, _ latitude: Double) -> String {
+        let words = switch CutDetail.companion.of(zoom: zoom) {
+        case .wide: "wide view, towns and main roads"
+        case .area: "area, villages and roads"
+        case .ground: "terrain, tracks and buildings"
+        case .fine: "fine, houses and footpaths"
+        default: "very fine, single trees and cars"
+        }
+        let metres = CutDetail.companion.metresPerPoint(zoom: zoom, latitude: latitude)
+        return "\(words) (\(NumberFormatter.localizedString(from: NSNumber(value: metres), number: .decimal)) m per point)"
+    }
+
+    /// Typing a source in (F-24), as Android's form: a name and an https address with {z}, {x} and {y}.
+    @ViewBuilder func addSource(_ p: Palette) -> some View {
+        note("A map server, by its address, with {z}, {x} and {y} where the numbers of a tile go.", p)
+        VStack(spacing: 10) {
+            TextField("", text: $sourceName, prompt: Text("Name").foregroundStyle(p.ink.opacity(0.5)))
+            TextField("", text: $sourceAddress, prompt: Text("https://…/{z}/{x}/{y}.png").foregroundStyle(p.ink.opacity(0.5)))
+                .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+        }
+        .font(.system(size: 18)).textFieldStyle(.plain)
+        .padding(EdgeInsets(top: 6, leading: 14, bottom: 0, trailing: 14))
+        .background(p.ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 8)).padding(.horizontal, 10)
+        note("Check the provider's terms of use.", p)
+        if let mapsMessage { note(mapsMessage, p) }
+        HStack(spacing: 8) {
+            wide("Add", p, filled: true) {
+                let source = TileSource(name: sourceName.trimmingCharacters(in: .whitespaces),
+                                        template: sourceAddress.trimmingCharacters(in: .whitespaces),
+                                        minZoom: 0, maxZoom: TileSource.companion.MAX_ZOOM)
+                guard source.isValid else {
+                    mapsMessage = "It takes a name, and an address that starts with https:// and contains {z}, {x} and {y}."
+                    return
+                }
+                _ = Sources.add(source)
+                panel = .maps(MapTab.download, [])
+            }
+            wide("Back", p, filled: false) { panel = .maps(MapTab.download, []) }
+        }
+        .padding(14)
     }
 
     /// Asked before a map is deleted, as on Android.
