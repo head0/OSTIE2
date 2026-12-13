@@ -197,11 +197,15 @@ private fun ColumnScope.ListScreen(
         items.forEachIndexed { i, it ->
             item {
                 Row(Modifier.fillMaxWidth().lineBelow()) {
+                    // Read once: the item comes from the core, another module, so no smart cast.
+                    val distance = it.distance
+                    val bearing = it.bearing
+                    val colour = it.colour
                     val where =
-                        if (it.distance == null || it.bearing == null) {
+                        if (distance == null || bearing == null) {
                             null
                         } else {
-                            String.format(far, formatDistance(it.distance), it.bearing)
+                            String.format(far, formatDistance(distance), bearing)
                         }
                     Line(
                         i == lib.selected,
@@ -222,8 +226,8 @@ private fun ColumnScope.ListScreen(
                             val image =
                                 remember(symbol, glyph) { SymbolIcons.bitmap(symbol, glyph, density).asImageBitmap() }
                             Image(image, contentDescription = null, modifier = Modifier.size(30.dp).likeTheMap())
-                        } else if (it.colour != null) {
-                            ShapeIcon(it.surface != null, it.colour)
+                        } else if (colour != null) {
+                            ShapeIcon(it.surface != null, colour)
                         } else {
                             Icon(R.drawable.ic_track)
                         }
