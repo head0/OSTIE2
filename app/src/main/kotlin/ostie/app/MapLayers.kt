@@ -23,7 +23,9 @@ import ostie.core.Kinds
 import ostie.core.LinePath
 import ostie.core.MapObject
 import ostie.core.PointRings
+import ostie.core.PointSector
 import ostie.core.PointSymbols
+import ostie.core.Sector
 import ostie.core.app.colourHex
 import ostie.core.design.MapColours
 import ostie.core.grid.LatLon
@@ -398,6 +400,8 @@ fun shapeFeatures(shapes: List<MapObject>): FeatureCollection =
 /** The shape being drawn, with a dot on each of its points so that the first one shows too. */
 fun draftFeatures(d: Drawing?): FeatureCollection {
     if (d == null) return FeatureCollection.fromFeatures(emptyList())
+    // F4: the edges set so far are dots; the sector itself is drawn by [sectorFeatures].
+    val line = if (d.sector) null else shapeFeature(d.points, d.area, d.colour)
     val dots =
         d.points.map { p ->
             Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply {
@@ -405,7 +409,104 @@ fun draftFeatures(d: Drawing?): FeatureCollection {
                 addStringProperty(HALO, ink(MapColours.WHITE))
             }
         }
-    return FeatureCollection.fromFeatures(listOfNotNull(shapeFeature(d.points, d.area, d.colour)) + dots)
+    return FeatureCollection.fromFeatures(listOfNotNull(line) + dots)
+}
+
+/**
+ * The sectors kept on the points (F4, D-98), and the one being set: while its first edge is not set, the line from
+ * the stand to the crosshair; then the sector from that edge to the crosshair.
+ */
+fun sectorFeatures(
+    points: List<MapObject>,
+    stand: LatLon? = null,
+    draft: Sector? = null,
+    aimAt: LatLon? = null,
+): FeatureCollection {
+    fun polygon(
+        at: LatLon,
+        s: Sector,
+    ) = Feature.fromGeometry(
+        Polygon.fromLngLats(listOf(PointSector.outline(at, s).map { Point.fromLngLat(it.lon, it.lat) })),
+    )
+    val kept =
+        points.mapNotNull { o ->
+            val at =
+                runCatching {
+                    LatLon(
+                        o.lat ?: return@mapNotNull null,
+                        o.lon ?: return@mapNotNull null,
+                    )
+                }.getOrNull()
+            val s = PointSector.read(o.fields[Fields.SECTOR])
+            if (at == null || s == null) null else polygon(at, s)
+        }
+    val setting =
+        when {
+            stand == null -> null
+            draft != null -> polygon(stand, draft)
+            aimAt != null ->
+                Feature.fromGeometry(
+                    LineString.fromLngLats(listOf(stand, aimAt).map { Point.fromLngLat(it.lon, it.lat) }),
+                )
+            else -> null
+        }
+    return FeatureCollection.fromFeatures(kept + listOfNotNull(setting))
+}
+
+/** Under the points: the hatching inside, a white casing, the solid outline; through `MapNight.overlay`. */
+fun Style.addSectors(
+    id: String,
+    sectors: FeatureCollection,
+    density: Float,
+) {
+    addSource(GeoJsonSource(id, sectors))
+    addImage(
+        "$id-hatch",
+        hatch(AndroidColor.parseColor(ink(MapColours.SECTOR)), AndroidColor.parseColor(ink(MapColours.WHITE)), density),
+    )
+    addLayer(
+        FillLayer("$id-fill", id)
+            .withProperties(PropertyFactory.fillPattern("$id-hatch"))
+            .withFilter(Expression.eq(Expression.geometryType(), Expression.literal("Polygon"))),
+    )
+    addLayer(
+        LineLayer("$id-casing", id).withProperties(
+            PropertyFactory.lineColor(ink(MapColours.WHITE)),
+            PropertyFactory.lineWidth(MapColours.SECTOR_CASING),
+            PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+        ),
+    )
+    addLayer(
+        LineLayer("$id-layer", id).withProperties(
+            PropertyFactory.lineColor(ink(MapColours.SECTOR)),
+            PropertyFactory.lineWidth(MapColours.SECTOR_WIDTH),
+            PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+        ),
+    )
+}
+
+/** One tile of the hatching: a diagonal line that meets the next tile's, so the lines run on unbroken. */
+private fun hatch(
+    colour: Int,
+    casing: Int,
+    density: Float,
+): Bitmap {
+    val size = (MapColours.SECTOR_HATCH * density).toInt().coerceAtLeast(4)
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val s = size.toFloat()
+    for ((ink, width) in listOf(casing to MapColours.SECTOR_HATCH_CASING, colour to MapColours.SECTOR_HATCH_WIDTH)) {
+        val paint =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = ink
+                strokeWidth = width * density
+            }
+        // The corners too, so that the lines join across tiles.
+        canvas.drawLine(0f, s, s, 0f, paint)
+        canvas.drawLine(-s / 2, s / 2, s / 2, -s / 2, paint)
+        canvas.drawLine(s / 2, s * 1.5f, s * 1.5f, s / 2, paint)
+    }
+    return bitmap
 }
 
 /** A see-through fill for the areas, then a halo and the line itself, then the dots of a drawing. */

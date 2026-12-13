@@ -166,7 +166,7 @@ PALETTES = {
 # core/src/commonMain/kotlin/ostie/core/design/Design.kt (MapColours)
 ON_THE_MAP = {
     'grid': '#C2006B', 'measure': '#141414', 'track, my position': '#1E6FD9', 'target': '#FF7A1A',
-    'keep frame': '#FF7A1A', 'plain point': '#E5484D', 'rings of a point': '#222222',
+    'keep frame': '#FF7A1A', 'plain point': '#E5484D', 'rings of a point': '#222222', 'sector': '#B3261E',
     'drawn red': '#E53935', 'drawn orange': '#FB8C00', 'drawn yellow': '#FDD835', 'drawn green': '#43A047',
     'drawn blue': '#1E88E5', 'drawn purple': '#8E24AA', 'drawn black': '#212121', 'drawn white': '#FAFAFA',
     'NATO hostile': '#FF8080', 'NATO friend': '#80E0FF', 'NATO neutral': '#AAFFAA', 'NATO unknown': '#FFFF80',
@@ -304,6 +304,10 @@ AUDIT_PAIRS = [
     ('keep frame', 'drawn orange', 'dashed'),
     ('target', 'keep frame', 'a ring, the frame a dashed rectangle'),
     ('measure', 'rings of a point', 'the measure\'s rings: dashes three times as long, no numbers'),
+    ('sector', 'drawn red', 'F4: hatched inside, a drawn area filled evenly; a wedge from a point'),
+    ('sector', 'measure', 'F4: a closed hatched wedge, the measure one open line'),
+    ('sector', 'rings of a point', 'F4: a solid outline, the rings dashed with numbers'),
+    ('sector', 'plain point', 'F4: a wedge, the point a small disc at its tip'),
     ('drawn blue', 'map: stream', 'a casing'),
     ('drawn black', 'map: path, rail', 'a casing, and solid'),
 ]

@@ -44,6 +44,9 @@ enum class SheetAction(
 
     /** A point: each press, the next rings of `PointRings.choices`, none after the last (F3). */
     RINGS(R.string.rings),
+
+    /** A point: sets its sector at the crosshair, as the drawing of a line does (F4, D-98). */
+    SECTOR(R.string.sector),
     ON_MAP(R.string.on_the_map),
     DELETE(R.string.delete),
 }
@@ -61,6 +64,7 @@ fun sheetActions(
                     SheetAction.SEE_ON_MAP,
                     SheetAction.SYMBOL,
                     SheetAction.RINGS,
+                    SheetAction.SECTOR,
                     SheetAction.RENAME,
                     SheetAction.COPY_POSITION,
                     SheetAction.ON_MAP,

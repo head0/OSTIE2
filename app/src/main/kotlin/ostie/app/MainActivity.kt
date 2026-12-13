@@ -55,7 +55,9 @@ import ostie.core.MapObject
 import ostie.core.ObjectId
 import ostie.core.PointEdits
 import ostie.core.PointRings
+import ostie.core.PointSector
 import ostie.core.PointSymbols
+import ostie.core.Sector
 import ostie.core.Session
 import ostie.core.Shapes
 import ostie.core.TrackRecorder
@@ -394,6 +396,7 @@ class MainActivity : ComponentActivity() {
             it.addTracks(TRACKS_SOURCE, trackFeatures())
             it.addShapes(SHAPES_SOURCE, shapeFeatures(shapes()))
             it.addShapes(DRAFT_SOURCE, draftFeatures(draw.state))
+            it.addSectors(SECTORS_SOURCE, sectorsNow(), resources.displayMetrics.density)
             it.addPointRings(RINGS_SOURCE, ringFeatures(pois()))
             it.addPoints(POINTS_SOURCE, pois(), resources.displayMetrics.density)
             it.addLine(
@@ -1052,6 +1055,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                override fun drawSector(point: MapObject) = startSector(point)
+
                 override fun setRings(
                     o: MapObject,
                     rings: List<Int>,
@@ -1538,6 +1543,10 @@ class MainActivity : ComponentActivity() {
         position = positionAt(target, m.projection.visibleRegion.latLngBounds)
         updateFromMe()
         updateMeasure()
+        if (draw.state?.sector == true) {
+            draw.aim()
+            map?.style?.getSourceAs<GeoJsonSource>(SECTORS_SOURCE)?.setGeoJson(sectorsNow())
+        }
     }
 
     /** The readout of `target` (`Readout.at`), with its altitude; `null` where MGRS does not exist. */
@@ -1637,6 +1646,20 @@ class MainActivity : ComponentActivity() {
                 }
 
                 override fun newName(kind: String) = shapeName(kind)
+
+                override fun bearing(
+                    from: LatLon,
+                    to: LatLon,
+                ) = magneticBearing(from, to)
+
+                override fun setSector(
+                    point: ObjectId,
+                    sector: Sector?,
+                ) {
+                    session.update(point, mapOf(Fields.SECTOR to PointSector.write(sector)))
+                    saveSession()
+                    refreshPoints()
+                }
             },
         )
     }
@@ -1680,12 +1703,31 @@ class MainActivity : ComponentActivity() {
         val style = map?.style ?: return
         style.getSourceAs<GeoJsonSource>(SHAPES_SOURCE)?.setGeoJson(shapeFeatures(shapes()))
         style.getSourceAs<GeoJsonSource>(DRAFT_SOURCE)?.setGeoJson(draftFeatures(draw.state))
+        style.getSourceAs<GeoJsonSource>(SECTORS_SOURCE)?.setGeoJson(sectorsNow())
+    }
+
+    /** The sectors kept on the points, and the one being set at the crosshair (F4). */
+    private fun sectorsNow(): FeatureCollection {
+        val d = draw.state?.takeIf { it.sector }
+        // The point's own sector gives way to the one being set.
+        val points = pois().filter { it.id != d?.sectorOf }
+        return sectorFeatures(points, d?.stand, draw.sectorNow(), crosshair().takeIf { d != null })
+    }
+
+    /** F4: the sector of a point is set from where it stands, as a line is drawn (D-98). */
+    private fun startSector(point: MapObject) {
+        val stand = runCatching { LatLon(point.lat ?: return, point.lon ?: return) }.getOrNull() ?: return
+        closePanels()
+        keyCatcher.requestFocus()
+        map?.moveCamera(CameraUpdateFactory.newLatLng(LatLng(stand.lat, stand.lon)))
+        draw.startSector(point.id, stand)
     }
 
     private fun refreshPoints() {
         val density = resources.displayMetrics.density
         map?.style?.let {
             it.getSourceAs<GeoJsonSource>(RINGS_SOURCE)?.setGeoJson(ringFeatures(pois()))
+            it.getSourceAs<GeoJsonSource>(SECTORS_SOURCE)?.setGeoJson(sectorsNow())
             it.getSourceAs<GeoJsonSource>(POINTS_SOURCE)?.setGeoJson(it.pointFeatures(pois(), density))
         }
     }
@@ -1763,6 +1805,7 @@ class MainActivity : ComponentActivity() {
         const val TAG = "OSTIE"
         const val POINTS_SOURCE = "ostie-points"
         const val RINGS_SOURCE = "ostie-point-rings"
+        const val SECTORS_SOURCE = "ostie-point-sectors"
 
         /** The relief is read every this many metres along a path for its walking time, at most [PROFILE_SAMPLES]. */
         const val WALK_STEP_METERS = 25.0

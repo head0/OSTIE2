@@ -406,4 +406,13 @@
     <!-- F3 : temps de marche et cercles autour d’un point -->
     <string name="walk">Marche %1$s</string>
     <string name="rings">Cercles</string>
+    <string name="sector">Secteur</string>
+    <string name="sector_value">%1$s – %2$s mag · %3$s</string>
+    <string name="sector_not_safety">Un dessin, pas un dispositif de sécurité.</string>
+    <string name="sector_first_edge">Déplacez la carte sur le premier bord, puis posez-le.</string>
+    <string name="sector_second_edge">Déplacez la carte sur le second bord, à la portée, puis posez-le.</string>
+    <string name="sector_aim">Depuis le point : %1$s · %2$s mag</string>
+    <string name="sector_set_edge">Poser ce bord</string>
+    <string name="sector_none">Pas de secteur</string>
+    <string name="sector_cancel">Annuler</string>
 </resources>

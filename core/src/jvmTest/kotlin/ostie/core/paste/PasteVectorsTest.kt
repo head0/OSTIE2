@@ -8,6 +8,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import ostie.core.Colours
 import ostie.core.PointSymbols
+import ostie.core.Sector
 import ostie.core.grid.LatLon
 import java.io.File
 import kotlin.test.Test
@@ -60,6 +61,11 @@ class PasteVectorsTest {
                 colour = text("colour") ?: Colours.DEFAULT,
                 glyph = text("glyph"),
                 rings = o["rings"]?.jsonArray?.map { it.jsonPrimitive.content.toInt() }.orEmpty(),
+                sector =
+                    o["sector"]?.jsonObject?.let { v ->
+                        fun n(k: String) = v.getValue(k).jsonPrimitive.content
+                        Sector(n("from").toDouble(), n("to").toDouble(), n("range").toInt())
+                    },
             )
         }
 
@@ -107,5 +113,22 @@ class PasteVectorsTest {
             PasteFormat.decode(payload).elements.map { it.copy(rings = emptyList()) },
         )
         assertEquals(strings("pieces", rings), PasteFormat.cut(payload))
+    }
+
+    @Test
+    fun F4_aSectorTravelsInItsOwnFieldAndAnOlderReaderDropsOnlyIt() {
+        val sector = vectors.getValue("sector").jsonObject
+        val payload = PasteFormat.encode(elements("elements", sector))
+        assertEquals(
+            sector.getValue("payload_hex").jsonPrimitive.content,
+            payload.joinToString("") { "%02x".format(it) },
+        )
+        assertEquals(elements("decoded", sector), PasteFormat.decode(payload).elements)
+        // What a version before F4 reads: the same points, without their sector.
+        assertEquals(
+            elements("decoded_by_a_version_before_sectors", sector),
+            PasteFormat.decode(payload).elements.map { it.copy(sector = null) },
+        )
+        assertEquals(strings("pieces", sector), PasteFormat.cut(payload))
     }
 }

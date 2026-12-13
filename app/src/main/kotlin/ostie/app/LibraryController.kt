@@ -8,6 +8,7 @@ import ostie.core.Fields
 import ostie.core.MapObject
 import ostie.core.ObjectId
 import ostie.core.PointRings
+import ostie.core.PointSector
 import ostie.core.Session
 import ostie.core.app.LibraryItem
 import ostie.core.app.LibraryTab
@@ -17,6 +18,7 @@ import ostie.core.app.libraryItems
 import ostie.core.app.placesOf
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
+import ostie.core.grid.UtmProjection
 import ostie.core.paste.PasteObjects
 import ostie.core.paste.PasteReader
 import ostie.core.paste.PasteResult
@@ -146,6 +148,9 @@ class LibraryController(
             rings: List<Int>,
         )
 
+        /** F4: the sector of this point is set at the crosshair, the panel closed. */
+        fun drawSector(point: MapObject)
+
         /** The eye of an object changed: draw the map again. */
         fun hiddenChanged()
 
@@ -210,6 +215,17 @@ class LibraryController(
     fun crosshair(): LatLon? = host.crosshair()
 
     fun version(): String = host.version()
+
+    /**
+     * The sector of a point as the sheet shows it: its two edges as magnetic bearings, and its range; null for none.
+     * The field keeps true north; the magnetic bearing of true north at the point turns it (D-98).
+     */
+    fun sectorEdges(o: MapObject): Triple<Double, Double, Int>? {
+        val s = PointSector.read(o.fields[Fields.SECTOR]) ?: return null
+        val at = placesOf(o).firstOrNull() ?: return null
+        val north = host.bearing(at, UtmProjection.destination(at, 0.0, 1000.0))
+        return Triple((s.from + north) % 360, (s.to + north) % 360, s.range)
+    }
 
     private fun setSettings(a: AppSettings) {
         host.setSettings(a)
@@ -526,6 +542,10 @@ class LibraryController(
                 val now = PointRings.choices.indexOf(PointRings.read(o.fields[Fields.RINGS]))
                 host.setRings(o, PointRings.choices[(now + 1) % PointRings.choices.size])
                 changes++
+            }
+            SheetAction.SECTOR -> {
+                close()
+                host.drawSector(o)
             }
             SheetAction.ON_MAP -> {
                 hidden = toggled(hidden, o.id)

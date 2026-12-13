@@ -72,9 +72,12 @@ def encode(elements: list, scale: int = 100_000) -> bytes:
     of every point, each minus the previous one of the same axis in the whole text (the first
     minus 0); glyph = 6, one per point whose symbol is custom; rings = 7 packed (F3, December
     2026), only when a point has rings: for every point in order, its number of rings, then their
-    radii in whole metres. A reader that does not know field 7 drops it and loses only the rings."""
+    radii in whole metres. A reader that does not know field 7 drops it and loses only the rings.
+    sectors = 8 packed (F4, D-98), likewise only when a point has a sector: for every point in
+    order, its number of sectors (0 or 1), then for each its two edges in tenths of a degree from
+    true north (0 to 3599) and its range in whole metres."""
     last = [0, 0]
-    kinds, styles, counts, coords, names, glyphs, rings = [], [], [], [], b"", b"", []
+    kinds, styles, counts, coords, names, glyphs, rings, sectors = [], [], [], [], b"", b"", [], []
     for e in elements:
         kinds.append(KINDS.index(e["kind"]))
         names += varint(2 << 3 | 2) + varint(len(e.get("name", "").encode())) + e.get("name", "").encode()
@@ -83,6 +86,8 @@ def encode(elements: list, scale: int = 100_000) -> bytes:
             if e.get("symbol") == "custom":  # written even when empty, so the glyphs stay in step
                 glyphs += varint(6 << 3 | 2) + varint(len(e["glyph"].encode())) + e["glyph"].encode()
             rings += [len(e.get("rings", []))] + e.get("rings", [])
+            s = e.get("sector")
+            sectors += [1, round(s["from"] * 10) % 3600, round(s["to"] * 10) % 3600, s["range"]] if s else [0]
         else:
             styles.append(COLOURS.index(e.get("colour", "red")))
             counts.append(len(e["points"]))
@@ -92,8 +97,10 @@ def encode(elements: list, scale: int = 100_000) -> bytes:
                 last[axis] = v
     if not any(e.get("rings") for e in elements):
         rings = []  # no point has rings: the text is what it was before F3
+    if not any(e.get("sector") for e in elements):
+        sectors = []  # likewise before F4
     return (field_packed(1, kinds) + names + field_packed(3, styles) + field_packed(4, counts)
-            + field_packed(5, coords) + glyphs + field_packed(7, rings))
+            + field_packed(5, coords) + glyphs + field_packed(7, rings) + field_packed(8, sectors))
 
 
 def per_element(elements: list, scale: int = 100_000) -> bytes:
@@ -152,10 +159,11 @@ def unpack(b: bytes) -> list:
     return values
 
 
-def decode(payload: bytes, scale: int = 100_000, rings: bool = True) -> list:
-    """`rings=False` reads as a version before F3 did: field 7 is a field it does not know."""
-    col = {1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: []}
-    known = (1, 3, 4, 5, 7) if rings else (1, 3, 4, 5)
+def decode(payload: bytes, scale: int = 100_000, rings: bool = True, sectors: bool = True) -> list:
+    """`rings=False` reads as a version before F3 did: field 7 is a field it does not know;
+    `sectors=False` as a version before F4, field 8."""
+    col = {1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [], 8: []}
+    known = (1, 3, 4, 5) + ((7,) if rings else ()) + ((8,) if sectors else ())
     for no, v in read_fields(payload):
         if no in known:
             col[no] += unpack(v)  # a packed field may come in several parts
@@ -166,7 +174,7 @@ def decode(payload: bytes, scale: int = 100_000, rings: bool = True) -> list:
     kinds = (col[1] + [0] * n)[:n]
     styles = (col[3] + [0] * n)[:n]
     coords = [(z >> 1) ^ -(z & 1) for z in col[5]]
-    counts, glyphs, radii, last, elements = iter(col[4]), iter(col[6]), iter(col[7]), [0, 0], []
+    counts, glyphs, radii, arcs, last, elements = iter(col[4]), iter(col[6]), iter(col[7]), iter(col[8]), [0, 0], []
     for kind, name, style in zip(kinds, col[2], styles):
         kind = KINDS[kind] if kind < len(KINDS) else None
         size = 1 if kind == "poi" else next(counts)
@@ -183,6 +191,10 @@ def decode(payload: bytes, scale: int = 100_000, rings: bool = True) -> list:
                 found = [next(radii) for _ in range(next(radii))]
                 if found:
                     out["rings"] = found
+            if col[8]:
+                found = [[next(arcs) for _ in range(3)] for _ in range(next(arcs))]
+                if found:
+                    out["sector"] = {"from": found[0][0] / 10, "to": found[0][1] / 10, "range": found[0][2]}
         else:
             out["colour"] = COLOURS[style] if style < len(COLOURS) else "red"
         if kind:  # a kind of a newer version is skipped; any kind but a point has a count, so the rest still reads
@@ -362,6 +374,9 @@ def normalised(elements: list) -> list:
                 n["glyph"] = e["glyph"]
             if e.get("rings"):
                 n["rings"] = e["rings"]
+            if e.get("sector"):
+                s = e["sector"]
+                n["sector"] = {"from": round(s["from"] * 10) % 3600 / 10, "to": round(s["to"] * 10) % 3600 / 10, "range": s["range"]}
         else:
             n["colour"] = e.get("colour", "red")
         out.append(n)
@@ -397,6 +412,15 @@ def self_check(elements: list, pieces: list) -> None:
 # F3: a stand with its rings next to a point without; field 7 is written, an older reader drops it.
 RINGS = [
     {"kind": "poi", "name": "Big oak", "symbol": "high-seat", "rings": [100, 200], "points": [["49.611600", "6.131900"]]},
+    {"kind": "poi", "name": "Parking", "symbol": "vehicle", "points": [["49.614210", "6.135530"]]},
+]
+
+
+# F4: a stand with its sector (300 to 20 degrees, 250 m) next to a point without; field 8 is written, an
+# older reader drops it.
+SECTOR = [
+    {"kind": "poi", "name": "Big oak", "symbol": "high-seat", "sector": {"from": 299.8, "to": 20.0, "range": 250},
+     "points": [["49.611600", "6.131900"]]},
     {"kind": "poi", "name": "Parking", "symbol": "vehicle", "points": [["49.614210", "6.135530"]]},
 ]
 
@@ -441,6 +465,13 @@ def build() -> dict:
             "decoded_by_a_version_before_rings": decode(cut_and_join(RINGS), rings=False),
             "payload_hex": encode(RINGS).hex(),
             "pieces": cut(encode(RINGS)),
+        },
+        "sector": {
+            "elements": SECTOR,
+            "decoded": decode(cut_and_join(SECTOR)),
+            "decoded_by_a_version_before_sectors": decode(cut_and_join(SECTOR), sectors=False),
+            "payload_hex": encode(SECTOR).hex(),
+            "pieces": cut(encode(SECTOR)),
         },
         "sizes": sizes,
     }

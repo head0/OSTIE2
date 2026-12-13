@@ -374,6 +374,16 @@ private fun ColumnScope.SheetScreen(
                                     .takeIf { it.isNotEmpty() }
                                     ?.let(ostie.core.PointRings::text)
                                     ?: no
+                            SheetAction.SECTOR ->
+                                lib.sectorEdges(o)?.let { (a, b, range) ->
+                                    val angles = lib.settings().angles
+                                    stringResource(
+                                        R.string.sector_value,
+                                        angles.format(a),
+                                        angles.format(b),
+                                        formatDistance(range.toDouble()),
+                                    )
+                                } ?: no
                             else -> null
                         },
                     colour = if (action == SheetAction.DELETE) Look.ERROR else Look.TEXT,

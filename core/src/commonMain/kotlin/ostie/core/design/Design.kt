@@ -278,7 +278,7 @@ object MapColours {
 
     /**
      * Rings around a point (F3): a dark dashed line over a white casing, its distance written at its top. The dashes
-     * and the casing tell it from the map's black paths and from the measure's solid red rings (rule 3).
+     * and the casing tell it from the map's black paths and from the measure's long-dashed rings (rule 3).
      */
     const val POINT_RING = "#222222"
     const val POINT_RING_WIDTH = 1.5f
@@ -286,6 +286,21 @@ object MapColours {
     const val POINT_RING_DASH = 3f
     const val POINT_RING_GAP = 2f
     const val POINT_RING_TEXT_SIZE = 13f
+
+    /**
+     * A sector from a point (F4, D-98): a closed wedge from the stand, its outline solid on a white casing, its inside
+     * hatched with thin diagonal lines [SECTOR_HATCH] apart. Told from the measure (one open line) and from the rings
+     * (dashed circles) by its shape, and from a drawn area (an even see-through fill) by the hatching (rule 3), in
+     * every theme. Deep red: the colour hunters give a shooting angle.
+     */
+    const val SECTOR = "#B3261E"
+    const val SECTOR_WIDTH = 2.5f
+    const val SECTOR_CASING = 5.5f
+    const val SECTOR_HATCH = 14f
+    const val SECTOR_HATCH_WIDTH = 1f
+
+    /** Each line of the hatching on a white casing, as the outline: without it, red night loses the hatching. */
+    const val SECTOR_HATCH_CASING = 3f
 
     /** The eight colours of a drawing, by their name in the objects format. */
     val DRAWING =

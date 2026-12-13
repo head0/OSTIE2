@@ -3,7 +3,9 @@ package ostie.core.paste
 import ostie.core.Colours
 import ostie.core.Kinds
 import ostie.core.PointRings
+import ostie.core.PointSector
 import ostie.core.PointSymbols
+import ostie.core.Sector
 import ostie.core.grid.LatLon
 import kotlin.math.abs
 import kotlin.math.floor
@@ -22,6 +24,8 @@ data class PasteElement(
     val glyph: String? = null,
     /** The rings of a point, radii in whole metres (F3); empty for none and for anything but a point. */
     val rings: List<Int> = emptyList(),
+    /** The sector of a point (F4, D-98); null for none and for anything but a point. */
+    val sector: Sector? = null,
 )
 
 /**
@@ -107,6 +111,7 @@ object PasteFormat {
         val names = Bytes()
         val glyphs = Bytes()
         val rings = mutableListOf<Long>()
+        val sectors = mutableListOf<Long>()
         var last = intArrayOf(0, 0)
         for (e in elements) {
             kindsColumn += kinds.indexOf(e.kind).coerceAtLeast(0).toLong()
@@ -116,6 +121,11 @@ object PasteFormat {
                 if (e.symbol == PointSymbols.CUSTOM) glyphs.string(6, e.glyph.orEmpty())
                 rings += e.rings.size.toLong()
                 rings += e.rings.map { it.toLong() }
+                sectors += listOfNotNull(e.sector).size.toLong()
+                e.sector?.let {
+                    sectors +=
+                        listOf(PointSector.tenths(it.from), PointSector.tenths(it.to), it.range).map(Int::toLong)
+                }
             } else {
                 styles += colours.indexOf(e.colour).coerceAtLeast(0).toLong()
                 counts += e.points.size.toLong()
@@ -135,6 +145,8 @@ object PasteFormat {
         out.raw(glyphs)
         // F3: only when a point has rings, so that a text without any is what it was before.
         if (elements.any { it.rings.isNotEmpty() }) out.packed(7, rings)
+        // F4: likewise only when a point has a sector.
+        if (elements.any { it.sector != null }) out.packed(8, sectors)
         return out.toByteArray()
     }
 
@@ -177,6 +189,7 @@ object PasteFormat {
         val counts = column[4].orEmpty().iterator()
         val coords = column[5].orEmpty().map { unzigzag(it) }.iterator()
         val radii = column[7].orEmpty().iterator()
+        val arcs = column[8].orEmpty().iterator()
         var last = intArrayOf(0, 0)
         var unreadable = 0
         val elements = mutableListOf<PasteElement>()
@@ -205,6 +218,18 @@ object PasteFormat {
                 } else {
                     emptyList()
                 }
+            // F4: for every point, its number of sectors then each one's edges in tenths of a degree and its range;
+            // the first that reads is kept (one per point today).
+            val sector =
+                if (kind == Kinds.POI && arcs.hasNext()) {
+                    (0 until arcs.next().toInt())
+                        .map { (0 until 3).map { if (arcs.hasNext()) arcs.next() else -1L } }
+                        .firstNotNullOfOrNull { (from, to, range) ->
+                            PointSector.read("${from / 10.0} ${to / 10.0} $range".takeIf { from >= 0 && to >= 0 })
+                        }
+                } else {
+                    null
+                }
             val points = runCatching { units.map { LatLon(degrees(it[0]), degrees(it[1])) } }.getOrNull()
             val minimum = mapOf(Kinds.POI to 1, Kinds.LINE to 2, Kinds.AREA to 3, Kinds.TRACK to 2)
             if (kind == null || points == null || points.size < minimum.getValue(kind)) {
@@ -220,6 +245,7 @@ object PasteFormat {
                         symbol = symbols.getOrElse(style) { PointSymbols.POINT },
                         glyph = glyph,
                         rings = PointRings.read(rings.joinToString(" ")),
+                        sector = sector,
                     )
                 } else {
                     PasteElement(kind, name, points, colour = colours.getOrElse(style) { Colours.DEFAULT })

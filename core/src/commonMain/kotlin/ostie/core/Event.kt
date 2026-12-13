@@ -65,6 +65,9 @@ object Fields {
 
     /** The rings around a point (F3): radii in whole metres separated by a space, see [PointRings]. */
     const val RINGS = "rings"
+
+    /** The sector drawn from a point (F4, D-98): `from to range`, see [PointSector]. */
+    const val SECTOR = "sector"
 }
 
 /** Basic object kinds. */

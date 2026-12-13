@@ -6,9 +6,12 @@ import ostie.core.Colours
 import ostie.core.HybridClock
 import ostie.core.Kinds
 import ostie.core.LinePath
+import ostie.core.ObjectId
+import ostie.core.Sector
 import ostie.core.Session
 import ostie.core.app.colourHex
 import ostie.core.grid.LatLon
+import ostie.core.grid.UtmProjection
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -21,6 +24,7 @@ class DrawTest {
     private var here = LatLon(49.10, 6.20)
     private val pans = mutableListOf<Pair<Int, Int>>()
     private var redraws = 0
+    private val sectors = mutableListOf<Pair<ObjectId, Sector?>>()
 
     private val draw =
         DrawController(
@@ -41,10 +45,61 @@ class DrawTest {
                 }
 
                 override fun newName(kind: String) = if (kind == Kinds.AREA) "Area 1" else "Line 1"
+
+                override fun bearing(
+                    from: LatLon,
+                    to: LatLon,
+                ) = UtmProjection.bearingDegrees(from, to)
+
+                override fun setSector(
+                    point: ObjectId,
+                    sector: Sector?,
+                ) {
+                    sectors += point to sector
+                }
             },
         )
 
     private fun keys(vararg codes: Int) = codes.forEach { draw.handleKey(it) }
+
+    @Test
+    fun F4_aSectorIsSetAtTheCrosshairFirstEdgeThenSecondAtTheRange() {
+        val stand = LatLon(49.10, 6.20)
+        val oak = ObjectId("oak")
+        here = UtmProjection.destination(stand, 300.0, 120.0)
+        draw.startSector(oak, stand)
+        assertTrue(draw.state!!.sector)
+        // OK sets the first edge; the second, on the stand itself, gives no range and is not taken.
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        here = stand
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(1, draw.state?.points?.size)
+        // At 20 degrees and 250 m it is: the sector is kept on the point and the setting ends.
+        here = UtmProjection.destination(stand, 20.0, 250.0)
+        draw.aim()
+        assertEquals(250.0, draw.state!!.aim!!.first, 0.5)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertNull(draw.state)
+        val (point, sector) = sectors.single()
+        assertEquals(oak, point)
+        assertEquals(300.0, sector!!.from, 0.11)
+        assertEquals(20.0, sector.to, 0.11)
+        assertEquals(250, sector.range)
+        assertTrue(shapes().isEmpty())
+    }
+
+    @Test
+    fun F4_noSectorRemovesItAndBackLeavesItAsItWas() {
+        val oak = ObjectId("oak")
+        draw.startSector(oak, here)
+        keys(KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(listOf<Pair<ObjectId, Sector?>>(oak to null), sectors)
+        assertNull(draw.state)
+        draw.startSector(oak, here)
+        keys(KeyEvent.KEYCODE_BACK)
+        assertNull(draw.state)
+        assertEquals(1, sectors.size)
+    }
 
     private fun shapes() =
         session

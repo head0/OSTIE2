@@ -71,6 +71,7 @@ class LibraryTest {
                 "See on the map",
                 "Change the symbol",
                 "Rings",
+                "Sector",
                 "Rename",
                 "Copy the position",
                 "On the map",
@@ -187,6 +188,10 @@ class LibraryTest {
                     session.update(o.id, mapOf(Fields.RINGS to ostie.core.PointRings.write(rings)))
                 }
 
+                override fun drawSector(point: MapObject) {
+                    did += "sector"
+                }
+
                 override fun hiddenChanged() {
                     did += "redraw"
                 }
@@ -292,8 +297,9 @@ class LibraryTest {
         keys(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(LibraryScreen.Sheet(far, LibraryTab.POINTS, LibraryScreen.Lists(LibraryTab.POINTS)), lib.screen)
 
-        // Rename is the fifth line; letters are left to the text field.
+        // Rename is the sixth line; letters are left to the text field.
         keys(
+            KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_DOWN,
