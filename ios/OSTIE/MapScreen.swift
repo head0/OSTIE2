@@ -42,7 +42,7 @@ struct MapScreen: View {
             VStack(alignment: .leading, spacing: 6) {
                 if let place = here.place,
                    let readout = Readout.companion.at(here: place, seen: here.seen, format: ReadoutPanel.format(format)) {
-                    ReadoutPanel(readout: readout, place: place, theme: theme) { panel = .formats(place) }
+                    ReadoutPanel(readout: readout, place: place, theme: theme, altitude: ReliefFiles.elevation(place)) { panel = .formats(place) }
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { here.panel = $0 }
                 }
                 // Guiding and measuring side by side, out of the way while a panel is open (D-76).
@@ -214,10 +214,15 @@ extension MapScreen {
         case .line:
             if tools.measureFrom != nil { here.show(tools.keepMeasure(to: place)) } else { draw(Kinds.shared.LINE) }
         case .area: draw(Kinds.shared.AREA)
-        // Android opens My maps on its map sources, to cut the view; the iPhone has the catalogue's regions only.
+        // As Android's `keepArea`: with one source, straight to how much the view is; otherwise My maps on its sources.
         case .keepMap:
-            mapsNotice = "Keep the map: download the region you need below. Cutting a view out of a map source comes with a next version on iPhone."
-            panel = .maps(MapTab.download, [])
+            let sources = Sources.all().compactMap(Sources.source)
+            if sources.count == 1, let area = PanelView.view(sources[0], here) {
+                panel = .cut(sources[0], area)
+            } else {
+                mapsNotice = "Keep the map: pick a map source below, then Cut this view. No source yet? Add a map source… at the bottom of the list."
+                panel = .maps(MapTab.download, [])
+            }
         case .track: here.show("Tracks come with a next version on iPhone")
         }
     }

@@ -25,9 +25,11 @@ class ReliefReader private constructor(
     private val tiles = LinkedHashMap<Long, FloatArray?>()
 
     /** Altitude in metres at `place`, or `null` outside the file. */
-    fun elevation(
+    fun elevation(place: LatLon): Double? = elevation(place, header.maxZoom)
+
+    private fun elevation(
         place: LatLon,
-        zoom: Int = header.maxZoom,
+        zoom: Int,
     ): Double? {
         val (x, y) = Relief.tilePosition(place, zoom)
         // Between the centres of the four nearest pixels.

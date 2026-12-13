@@ -14,6 +14,8 @@ enum Panel: Equatable {
     case exchange, choose(Set<String>), sent([String]), pasted, added([String])
     /// The maps screen (U1): a tab (`nil`: the core chooses), the groups opened in *Download*; the question before deleting a map.
     case maps(MapTab?, [String]), deleteMap(String)
+    /// Cutting the view out of a source (F-25), and typing a source in (F-24).
+    case cut(TileSource, TileArea), addSource
 }
 
 /// The panel of the mock-up, as Android's `LibraryPanel.kt`: a side panel in landscape, from the bottom in portrait;
@@ -33,6 +35,11 @@ struct PanelView: View {
     @State var row = 0
     @State var mapsMessage: String?
     @State var picking = false
+    @ObservedObject var cutter = Cutter.shared
+    /// The weight of one tile of the area to cut; `nil` while a few are weighed.
+    @State var tileBytes: Int64?
+    @State var sourceName = ""
+    @State var sourceAddress = ""
     @AppStorage("theme") private var themeName = "DAY"
     @AppStorage("coordinate-format") var format = "MGRS"
     @AppStorage("grid") private var grid = true
@@ -53,7 +60,11 @@ struct PanelView: View {
                 button("✕", p) { panel = nil }
             }
             .padding(EdgeInsets(top: 6, leading: 14, bottom: 4, trailing: 8))
-            ScrollView { VStack(alignment: .leading, spacing: 0) { content(p) } }
+            ScrollViewReader { list in
+                ScrollView { VStack(alignment: .leading, spacing: 0) { content(p) } }
+                    // The selected line of the maps screen stays in sight, as on Android.
+                    .onChange(of: row) { list.scrollTo(row, anchor: .center) }
+            }
             // Out of the scrolled list, so that they are seen however long the list is, as on Android.
             if case let .maps(tab, path) = panel { mapButtons(browsing(tab, path), p) }
         }
@@ -62,8 +73,18 @@ struct PanelView: View {
         .background(p.panel, in: RoundedRectangle(cornerRadius: 12))
         .onChange(of: panel) {
             if case .maps = panel { row = 0 }
+            selectFirstSource()
             mapsMessage = nil
+            if case let .cut(_, area) = panel {
+                Tools.shared.keepFrame = area
+            } else {
+                // Leaving the cut screen cancels a cut under way, as Back and Close do on Android.
+                Tools.shared.keepFrame = nil
+                cutter.cancel()
+            }
         }
+        // The regions arrive before the sources in the list: the selection moves past them, as on Android.
+        .onChange(of: downloads.catalogue == nil) { selectFirstSource() }
         .onReceive(NotificationCenter.default.publisher(for: .mapsChanged)) { _ in mapIndex = MapFolder.index() }
         .onAppear { if downloads.catalogue == nil { downloads.readCatalogue() } }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.item]) { result in
@@ -86,6 +107,8 @@ struct PanelView: View {
         case let .maps(_, path) where !path.isEmpty: (["Download"] + path.map(Self.groupName)).joined(separator: " › ")
         case .maps: "Maps"
         case .deleteMap: "Delete the map?"
+        case let .cut(source, _): "Cut out of \(source.name)"
+        case .addSource: "Add a map source"
         default: "OSTIE"
         }
     }
@@ -100,6 +123,7 @@ struct PanelView: View {
         case let .rename(id), let .delete(id), let .symbols(id?): .sheet(id)
         case let .maps(_, path) where !path.isEmpty: .maps(MapTab.download, Array(path.dropLast()))
         case .deleteMap: .maps(MapTab.mine, [])
+        case .cut, .addSource: .maps(MapTab.download, [])
         default: nil
         }
     }
@@ -121,6 +145,8 @@ struct PanelView: View {
         case let .added(ids): added(ids, p)
         case let .maps(tab, path): maps(tab, path, p)
         case let .deleteMap(stem): deleteMap(stem, p)
+        case let .cut(source, area): cut(source, area, p)
+        case .addSource: addSource(p)
         default:
             line("My points and tracks", value: "›") { panel = .things(.points) }
             line("Send or paste", value: "›") { panel = .exchange }

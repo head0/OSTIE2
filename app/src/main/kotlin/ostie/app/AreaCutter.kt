@@ -9,6 +9,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import ostie.core.grid.LatLon
+import ostie.core.map.CutPlan
 import ostie.core.map.PmtilesWriter
 import ostie.core.map.Relief
 import ostie.core.map.Tile
@@ -97,24 +98,15 @@ class AreaCutter(
         area: TileArea,
     ): Long? =
         withContext(Dispatchers.IO) {
-            val finest = area.copy(minZoom = area.maxZoom).tiles()
-            val step = (finest.size / SAMPLES).coerceAtLeast(1)
             val sizes =
-                finest
-                    .filterIndexed {
-                        i,
-                        _,
-                        ->
-                        i % step == 0
-                    }.take(SAMPLES)
-                    .mapNotNull {
-                        try {
-                            fetch(source, it)?.size
-                        } catch (e: IOException) {
-                            null
-                        }
+                CutPlan.samples(area).mapNotNull {
+                    try {
+                        fetch(source, it)?.size
+                    } catch (e: IOException) {
+                        null
                     }
-            if (sizes.isEmpty()) null else sizes.sum().toLong() / sizes.size
+                }
+            CutPlan.tileBytes(sizes)
         }
 
     /** Downloads the area and makes it the region map. `onProgress` gets 0..1. */
@@ -199,7 +191,6 @@ class AreaCutter(
     }
 
     private companion object {
-        const val SAMPLES = 5
         const val TIMEOUT_MS = 15_000
     }
 }

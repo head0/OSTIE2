@@ -13,6 +13,8 @@ final class Tools: ObservableObject {
     @Published var measureFrom: LatLon?
     /// The line or area being drawn: nothing is stored before *Done*.
     @Published var draft: Draft?
+    /// The frame of the area about to be cut out of a source, while the cut screen shows how much it is (F-25).
+    @Published var keepFrame: TileArea?
 
     struct Draft {
         let kind: String
@@ -119,6 +121,10 @@ final class ToolLayers {
         measure.lineColor = NSExpression(forConstantValue: Grid.colour("#A3154F", theme))
         measure.lineWidth = NSExpression(forConstantValue: 2.5)
         style.addLayer(measure)
+        let keep = MLNLineStyleLayer(identifier: "ostie-keep-layer", source: add(style, "ostie-keep"))
+        keep.lineColor = NSExpression(forConstantValue: Grid.colour("#FF7A1A", theme))
+        keep.lineWidth = NSExpression(forConstantValue: 3)
+        style.addLayer(keep)
         let target = MLNCircleStyleLayer(identifier: "ostie-target-layer", source: add(style, "ostie-target"))
         target.circleRadius = NSExpression(forConstantValue: 7)
         target.circleColor = NSExpression(forConstantValue: Grid.colour("#F5A623", theme))
@@ -166,6 +172,12 @@ final class ToolLayers {
 
     /// The line from the measure's start to the crosshair, and range rings around the start: as the map moves.
     func drawMeasure(_ view: MLNMapView) {
+        sources["ostie-keep"]?.shape = Tools.shared.keepFrame.map { a in
+            let sw = a.southWest, ne = a.northEast
+            var c = [sw, LatLon(lat: sw.lat, lon: ne.lon), ne, LatLon(lat: ne.lat, lon: sw.lon), sw]
+                .map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
+            return MLNPolylineFeature(coordinates: &c, count: UInt(c.count))
+        }
         guard let from = Tools.shared.measureFrom else {
             sources["ostie-measure"]?.shape = nil
             return

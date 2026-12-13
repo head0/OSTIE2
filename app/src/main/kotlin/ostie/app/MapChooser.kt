@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ostie.core.map.ChooserState
 import ostie.core.map.CutDetail
+import ostie.core.map.CutPlan
 import ostie.core.map.MapAction
 import ostie.core.map.MapFix
 import ostie.core.map.MapHeading
@@ -373,7 +374,7 @@ private fun Cutting(
     maps: MapsController,
     state: ChooserState.Cutting,
 ) {
-    val tooMany = state.tiles > MapsController.MAX_TILES
+    val tooMany = CutPlan.tooMany(state.area)
     BasicText(stringResource(R.string.cut_title, state.source.name), style = TEXT.copy(fontWeight = FontWeight.Bold))
     BasicText(stringResource(R.string.cut_area), style = MUTED)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

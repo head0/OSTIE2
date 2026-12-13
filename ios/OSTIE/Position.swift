@@ -130,6 +130,8 @@ struct ReadoutPanel: View {
     let readout: Readout
     let place: LatLon
     let theme: MapTheme
+    /// The altitude under the crosshair, from the relief (D-19); `nil` without.
+    var altitude: Double?
     /// Opens the position formats panel (`PanelView`).
     let onTap: () -> Void
 
@@ -140,7 +142,9 @@ struct ReadoutPanel: View {
         Button(action: onTap) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(readout.full).font(.system(size: 20, weight: .bold))
-                if let short = readout.shortRef { Text(short).font(.system(size: 13)) }
+                // The short reference when it is unambiguous (F-15), then the altitude, as on Android.
+                let here = [readout.shortRef, altitude.map { "\(Int($0.rounded())) m alt." }].compactMap { $0 }
+                if !here.isEmpty { Text(here.joined(separator: " · ")).font(.system(size: 13)) }
             }
             .monospacedDigit() // a changing figure does not shift (D-76)
             .foregroundStyle(p.ink)
