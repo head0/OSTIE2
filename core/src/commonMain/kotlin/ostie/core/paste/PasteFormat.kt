@@ -2,6 +2,7 @@ package ostie.core.paste
 
 import ostie.core.Colours
 import ostie.core.Kinds
+import ostie.core.PointRings
 import ostie.core.PointSymbols
 import ostie.core.grid.LatLon
 import kotlin.math.abs
@@ -19,6 +20,8 @@ data class PasteElement(
     val colour: String = Colours.DEFAULT,
     /** What a `custom` symbol draws; `null` for any other symbol. */
     val glyph: String? = null,
+    /** The rings of a point, radii in whole metres (F3); empty for none and for anything but a point. */
+    val rings: List<Int> = emptyList(),
 )
 
 /**
@@ -103,6 +106,7 @@ object PasteFormat {
         val coords = mutableListOf<Long>()
         val names = Bytes()
         val glyphs = Bytes()
+        val rings = mutableListOf<Long>()
         var last = intArrayOf(0, 0)
         for (e in elements) {
             kindsColumn += kinds.indexOf(e.kind).coerceAtLeast(0).toLong()
@@ -110,6 +114,8 @@ object PasteFormat {
             if (e.kind == Kinds.POI) {
                 styles += symbols.indexOf(e.symbol).coerceAtLeast(0).toLong()
                 if (e.symbol == PointSymbols.CUSTOM) glyphs.string(6, e.glyph.orEmpty())
+                rings += e.rings.size.toLong()
+                rings += e.rings.map { it.toLong() }
             } else {
                 styles += colours.indexOf(e.colour).coerceAtLeast(0).toLong()
                 counts += e.points.size.toLong()
@@ -127,6 +133,8 @@ object PasteFormat {
         out.packed(4, counts)
         out.packed(5, coords)
         out.raw(glyphs)
+        // F3: only when a point has rings, so that a text without any is what it was before.
+        if (elements.any { it.rings.isNotEmpty() }) out.packed(7, rings)
         return out.toByteArray()
     }
 
@@ -168,6 +176,7 @@ object PasteFormat {
         val styles = column[3].orEmpty()
         val counts = column[4].orEmpty().iterator()
         val coords = column[5].orEmpty().map { unzigzag(it) }.iterator()
+        val radii = column[7].orEmpty().iterator()
         var last = intArrayOf(0, 0)
         var unreadable = 0
         val elements = mutableListOf<PasteElement>()
@@ -188,6 +197,14 @@ object PasteFormat {
                 } else {
                     null
                 }
+            // F3: for every point, its number of rings then their radii; a short column gives no rings.
+            val rings =
+                if (kind == Kinds.POI && radii.hasNext()) {
+                    val n = radii.next().toInt()
+                    (0 until n).mapNotNull { if (radii.hasNext()) radii.next().toInt() else null }
+                } else {
+                    emptyList()
+                }
             val points = runCatching { units.map { LatLon(degrees(it[0]), degrees(it[1])) } }.getOrNull()
             val minimum = mapOf(Kinds.POI to 1, Kinds.LINE to 2, Kinds.AREA to 3, Kinds.TRACK to 2)
             if (kind == null || points == null || points.size < minimum.getValue(kind)) {
@@ -202,6 +219,7 @@ object PasteFormat {
                         points,
                         symbol = symbols.getOrElse(style) { PointSymbols.POINT },
                         glyph = glyph,
+                        rings = PointRings.read(rings.joinToString(" ")),
                     )
                 } else {
                     PasteElement(kind, name, points, colour = colours.getOrElse(style) { Colours.DEFAULT })

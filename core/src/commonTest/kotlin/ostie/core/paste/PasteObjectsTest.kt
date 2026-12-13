@@ -161,4 +161,44 @@ class PasteObjectsTest {
         }
         assertTrue(PasteObjects.text(s.state().objects.values).isEmpty())
     }
+
+    @Test
+    fun F3_aStandKeepsItsRingsFromOnePhoneToTheOther() {
+        val mine = session("hugo")
+        val stand =
+            mine.createObject(
+                Kinds.POI,
+                mapOf(
+                    Fields.NAME to "Big oak",
+                    Fields.LAT to "49.6116",
+                    Fields.LON to "6.1319",
+                    Fields.SYMBOL to "high-seat",
+                    Fields.RINGS to "100 200",
+                ),
+            )
+        val element = PasteObjects.element(mine.state().objects.getValue(stand))!!
+        assertEquals(listOf(100, 200), element.rings)
+        val payload = PasteFormat.encode(listOf(element))
+        val theirs = session("margaux")
+        val added = PasteObjects.add(theirs, PasteFormat.decode(payload).elements)
+        assertEquals(
+            "100 200",
+            theirs
+                .state()
+                .objects
+                .getValue(added.single())
+                .fields[Fields.RINGS],
+        )
+        // A point without rings writes no field, and a text without rings no field 7.
+        val plain = PasteElement(Kinds.POI, "Parking", listOf(a), symbol = "vehicle")
+        val again = PasteObjects.add(theirs, listOf(plain))
+        assertNull(
+            theirs
+                .state()
+                .objects
+                .getValue(again.single())
+                .fields[Fields.RINGS],
+        )
+        assertTrue(PasteFormat.encode(listOf(plain)).none { it == (7 shl 3 or 2).toByte() })
+    }
 }

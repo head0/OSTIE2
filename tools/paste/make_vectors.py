@@ -70,9 +70,11 @@ def encode(elements: list, scale: int = 100_000) -> bytes:
     kind = 1 and style = 3 packed, one per element, left out when all are 0; name = 2, one per
     element; count = 4 packed, one per line, area or track; coord = 5 packed sint32, lat then lon
     of every point, each minus the previous one of the same axis in the whole text (the first
-    minus 0); glyph = 6, one per point whose symbol is custom."""
+    minus 0); glyph = 6, one per point whose symbol is custom; rings = 7 packed (F3, December
+    2026), only when a point has rings: for every point in order, its number of rings, then their
+    radii in whole metres. A reader that does not know field 7 drops it and loses only the rings."""
     last = [0, 0]
-    kinds, styles, counts, coords, names, glyphs = [], [], [], [], b"", b""
+    kinds, styles, counts, coords, names, glyphs, rings = [], [], [], [], b"", b"", []
     for e in elements:
         kinds.append(KINDS.index(e["kind"]))
         names += varint(2 << 3 | 2) + varint(len(e.get("name", "").encode())) + e.get("name", "").encode()
@@ -80,6 +82,7 @@ def encode(elements: list, scale: int = 100_000) -> bytes:
             styles.append(SYMBOLS.index(e.get("symbol", "point")))
             if e.get("symbol") == "custom":  # written even when empty, so the glyphs stay in step
                 glyphs += varint(6 << 3 | 2) + varint(len(e["glyph"].encode())) + e["glyph"].encode()
+            rings += [len(e.get("rings", []))] + e.get("rings", [])
         else:
             styles.append(COLOURS.index(e.get("colour", "red")))
             counts.append(len(e["points"]))
@@ -87,8 +90,10 @@ def encode(elements: list, scale: int = 100_000) -> bytes:
             for axis, v in enumerate((units(lat, scale), units(lon, scale))):
                 coords.append(zigzag(v - last[axis]))
                 last[axis] = v
+    if not any(e.get("rings") for e in elements):
+        rings = []  # no point has rings: the text is what it was before F3
     return (field_packed(1, kinds) + names + field_packed(3, styles) + field_packed(4, counts)
-            + field_packed(5, coords) + glyphs)
+            + field_packed(5, coords) + glyphs + field_packed(7, rings))
 
 
 def per_element(elements: list, scale: int = 100_000) -> bytes:
@@ -147,10 +152,12 @@ def unpack(b: bytes) -> list:
     return values
 
 
-def decode(payload: bytes, scale: int = 100_000) -> list:
-    col = {1: [], 2: [], 3: [], 4: [], 5: [], 6: []}
+def decode(payload: bytes, scale: int = 100_000, rings: bool = True) -> list:
+    """`rings=False` reads as a version before F3 did: field 7 is a field it does not know."""
+    col = {1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: []}
+    known = (1, 3, 4, 5, 7) if rings else (1, 3, 4, 5)
     for no, v in read_fields(payload):
-        if no in (1, 3, 4, 5):
+        if no in known:
             col[no] += unpack(v)  # a packed field may come in several parts
         elif no in (2, 6):
             col[no].append(v.decode())
@@ -159,7 +166,7 @@ def decode(payload: bytes, scale: int = 100_000) -> list:
     kinds = (col[1] + [0] * n)[:n]
     styles = (col[3] + [0] * n)[:n]
     coords = [(z >> 1) ^ -(z & 1) for z in col[5]]
-    counts, glyphs, last, elements = iter(col[4]), iter(col[6]), [0, 0], []
+    counts, glyphs, radii, last, elements = iter(col[4]), iter(col[6]), iter(col[7]), [0, 0], []
     for kind, name, style in zip(kinds, col[2], styles):
         kind = KINDS[kind] if kind < len(KINDS) else None
         size = 1 if kind == "poi" else next(counts)
@@ -172,6 +179,10 @@ def decode(payload: bytes, scale: int = 100_000) -> list:
             out["symbol"] = SYMBOLS[style] if style < len(SYMBOLS) else "point"
             if out["symbol"] == "custom":
                 out["glyph"] = next(glyphs)
+            if col[7]:
+                found = [next(radii) for _ in range(next(radii))]
+                if found:
+                    out["rings"] = found
         else:
             out["colour"] = COLOURS[style] if style < len(COLOURS) else "red"
         if kind:  # a kind of a newer version is skipped; any kind but a point has a count, so the rest still reads
@@ -349,6 +360,8 @@ def normalised(elements: list) -> list:
             n["symbol"] = e.get("symbol", "point")
             if n["symbol"] == "custom":
                 n["glyph"] = e["glyph"]
+            if e.get("rings"):
+                n["rings"] = e["rings"]
         else:
             n["colour"] = e.get("colour", "red")
         out.append(n)
@@ -379,6 +392,13 @@ def self_check(elements: list, pieces: list) -> None:
     words[3] = ("Z" if words[3][0] != "Z" else "Y") + words[3][1:]  # one symbol of the data changed
     t = read_text(" ".join(words))[words[2]]
     assert t["damaged"] == [1] and not t["pieces"]
+
+
+# F3: a stand with its rings next to a point without; field 7 is written, an older reader drops it.
+RINGS = [
+    {"kind": "poi", "name": "Big oak", "symbol": "high-seat", "rings": [100, 200], "points": [["49.611600", "6.131900"]]},
+    {"kind": "poi", "name": "Parking", "symbol": "vehicle", "points": [["49.614210", "6.135530"]]},
+]
 
 
 def build() -> dict:
@@ -415,8 +435,21 @@ def build() -> dict:
             "pieces": pieces,
             "pieces_of_40_bytes": small,
         },
+        "rings": {
+            "elements": RINGS,
+            "decoded": decode(cut_and_join(RINGS)),
+            "decoded_by_a_version_before_rings": decode(cut_and_join(RINGS), rings=False),
+            "payload_hex": encode(RINGS).hex(),
+            "pieces": cut(encode(RINGS)),
+        },
         "sizes": sizes,
     }
+
+
+def cut_and_join(elements: list) -> bytes:
+    pieces = cut(encode(elements))
+    self_check(elements, pieces)
+    return assemble(read_text(" ".join(pieces))[pieces[0].split()[2]])
 
 
 def main() -> int:

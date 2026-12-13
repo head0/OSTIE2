@@ -15,8 +15,6 @@ class NumbersTest {
             assertEquals("350 m", Search.distanceText(350.4))
             assertEquals("3,2 ha", formatSurface(32_499.0))
             assertEquals("1,25 km²", formatSurface(1_250_000.0))
-            assertEquals("12,4 km", formatLength(12_480.0))
-            assertEquals("850 m", formatLength(850.9))
         } finally {
             Numbers.decimalMark = '.'
         }
@@ -25,7 +23,15 @@ class NumbersTest {
     @Test
     fun U3_englishKeepsThePoint() {
         assertEquals("1.9 km", Search.distanceText(1_940.0))
-        assertEquals("12.4 km", formatLength(12_480.0))
+    }
+
+    @Test
+    fun F3_aLengthIsRoundedTheSameWhileDrawnAndOnceSaved() {
+        // One rule, Search.distanceText, for the drawing panel, the lists, the sheets and the iPhone: the nearest
+        // value, so a line of 1.86 km reads 1.9 km while it is drawn and once saved (it read 1.8 km, then 1.9 km).
+        assertEquals("1.9 km", Search.distanceText(1_860.0))
+        assertEquals("1.8 km", Search.distanceText(1_840.0))
+        assertEquals("851 m", Search.distanceText(850.9))
     }
 
     @Test

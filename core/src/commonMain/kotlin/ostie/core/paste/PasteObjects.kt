@@ -5,6 +5,7 @@ import ostie.core.Kinds
 import ostie.core.LinePath
 import ostie.core.MapObject
 import ostie.core.ObjectId
+import ostie.core.PointRings
 import ostie.core.PointSymbols
 import ostie.core.Session
 import ostie.core.Shapes
@@ -32,17 +33,14 @@ object PasteObjects {
                 val symbol =
                     PointSymbols.find(o.fields[Fields.SYMBOL])?.id
                         ?: o.fields[Fields.SYMBOL].takeIf { it == PointSymbols.CUSTOM }
-                if (symbol == PointSymbols.CUSTOM) {
-                    PasteElement(
-                        Kinds.POI,
-                        name,
-                        listOf(point),
-                        symbol = symbol,
-                        glyph = o.fields[Fields.GLYPH].orEmpty(),
-                    )
-                } else {
-                    PasteElement(Kinds.POI, name, listOf(point), symbol = symbol ?: PointSymbols.POINT)
-                }
+                PasteElement(
+                    Kinds.POI,
+                    name,
+                    listOf(point),
+                    symbol = symbol ?: PointSymbols.POINT,
+                    glyph = if (symbol == PointSymbols.CUSTOM) o.fields[Fields.GLYPH].orEmpty() else null,
+                    rings = PointRings.read(o.fields[Fields.RINGS]),
+                )
             }
             // What the other phone could not draw is not sent: a line or a track of one point, an area of two.
             Kinds.LINE, Kinds.AREA ->
@@ -107,7 +105,8 @@ object PasteObjects {
                     val p = e.points.single()
                     mapOf(Fields.NAME to e.name, Fields.LAT to p.lat.toString(), Fields.LON to p.lon.toString()) +
                         (if (e.symbol != PointSymbols.POINT) mapOf(Fields.SYMBOL to e.symbol) else emptyMap()) +
-                        (e.glyph?.let { mapOf(Fields.GLYPH to it) } ?: emptyMap())
+                        (e.glyph?.let { mapOf(Fields.GLYPH to it) } ?: emptyMap()) +
+                        mapOf(Fields.RINGS to PointRings.write(e.rings))
                 } else {
                     mapOf(Fields.NAME to e.name, LinePath.field(0) to LinePath.encode(e.points)) +
                         (if (e.kind != Kinds.TRACK) mapOf(Fields.COLOUR to e.colour) else emptyMap())

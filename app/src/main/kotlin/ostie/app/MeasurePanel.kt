@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ostie.core.app.Walking
 import ostie.core.grid.AngleUnit
 import ostie.core.map.Terrain
 import kotlin.math.roundToInt
@@ -64,6 +65,9 @@ fun MeasurePanel(
                 stringResource(R.string.climb, terrain.climb.up.roundToInt(), terrain.climb.down.roundToInt()),
                 style = style,
             )
+            Walking.minutes(measure.distanceMeters, terrain.climb)?.let {
+                BasicText(stringResource(R.string.walk, Walking.text(it)), style = style)
+            }
             val blockedAt = terrain.sight.blockedAtMeters
             BasicText(
                 if (blockedAt == null) {

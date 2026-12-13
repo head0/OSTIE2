@@ -62,6 +62,9 @@ object Fields {
 
     /** A point's photo: the SHA-256 of its JPEG file, see [PhotoRef]. Never the image itself. */
     const val PHOTO = "photo"
+
+    /** The rings around a point (F3): radii in whole metres separated by a space, see [PointRings]. */
+    const val RINGS = "rings"
 }
 
 /** Basic object kinds. */

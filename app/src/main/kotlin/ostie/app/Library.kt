@@ -41,6 +41,9 @@ enum class SheetAction(
     /** A line or an area: each press, the next of the format's colours. */
     COLOUR(R.string.draw_colour),
     COPY_POSITION(R.string.copy_the_position),
+
+    /** A point: each press, the next rings of `PointRings.choices`, none after the last (F3). */
+    RINGS(R.string.rings),
     ON_MAP(R.string.on_the_map),
     DELETE(R.string.delete),
 }
@@ -57,6 +60,7 @@ fun sheetActions(
                     SheetAction.GO_THERE,
                     SheetAction.SEE_ON_MAP,
                     SheetAction.SYMBOL,
+                    SheetAction.RINGS,
                     SheetAction.RENAME,
                     SheetAction.COPY_POSITION,
                     SheetAction.ON_MAP,

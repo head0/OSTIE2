@@ -20,7 +20,7 @@ The `kind` field says what the object is. It is set at creation and never change
 
 | Kind | What it is | Fields it uses |
 | --- | --- | --- |
-| `poi` | A point of interest (F-03). | `lat`, `lon`, `name`, `note`, `symbol`, `glyph`, `photo` |
+| `poi` | A point of interest (F-03). | `lat`, `lon`, `name`, `note`, `symbol`, `glyph`, `photo`, `rings` |
 | `note` | A text that is not a marked point. Declared; no screen writes it yet. | `note`, `name`; `lat` and `lon` if it is tied to a place |
 | `track` | The path a device has travelled, recorded as it moves (F-02). | `name`, `path.<n>` |
 | `measure` | A distance measured on the map. Declared; today a measure lives on the screen only and nothing is written, so its fields are not defined yet. | none yet |
@@ -42,6 +42,7 @@ Every kind also carries `kind` and `visibility`.
 | `symbol` | The symbol of a point. | An id of the symbols table below. Absent or unknown: a plain point. |
 | `glyph` | What a `custom` symbol draws. | An emoji, or 1 to 3 letters. Only read when `symbol` is `custom`. |
 | `colour` | The colour of a line or an area. | A name of the colours table below. Absent or unknown: the default. |
+| `rings` | The rings drawn around a point (F3, D-91 point 6), added in December 2026. | Radii in whole metres, from 1 to 20000, separated by one space, smallest first: `100 200`. At most four. Absent or empty: no rings. A reader skips what is not a whole number in range. A version that does not know the field keeps it and passes it on, as any field it does not know. |
 | `photo` | The photo of a point. | The SHA-256 of the JPEG file: 64 hex digits, lowercase. See "Photo". |
 | `path.<n>` | The points of a track, a line or an area, in chunks numbered `path.0`, `path.1`… | `lat,lon` pairs separated by one space. See "Points of a track, a line, an area". |
 
