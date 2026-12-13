@@ -214,7 +214,6 @@
     <string name="nothing_yet">Rien pour l\'instant</string>
     <string name="hide_all">Tout masquer</string>
     <string name="show_all">Tout afficher</string>
-    <string name="distance_bearing">%1$s · %2$s mag</string>
     <string name="see_on_map">Voir sur la carte</string>
     <string name="change_symbol">Changer le symbole</string>
     <string name="rename">Renommer</string>
@@ -261,7 +260,6 @@
     <string name="draw_undo">Annuler</string>
     <string name="draw_colour">Couleur</string>
     <string name="draw_done">Terminé</string>
-    <string name="draw_points">%1$d points</string>
     <string name="draw_area_needs">Une zone demande 3 points</string>
     <string name="draw_line_needs">Une ligne demande 2 points</string>
     <string name="new_line_name">Ligne %1$d</string>
@@ -387,4 +385,10 @@
         <item>Dernier quartier</item>
         <item>Dernier croissant</item>
     </string-array>
+    <string name="measure_length">Longueur %1$s</string>
+    <string name="distance_over_bearing">%1$s\n%2$s mag</string>
+    <string name="measure_surface">Surface %1$s</string>
+    <string name="measure_area">Surface %1$s · périmètre %2$s</string>
+    <!-- The decimal mark of the numbers read on screen (U3); never of text read back. -->
+    <string name="decimal_mark">,</string>
 </resources>

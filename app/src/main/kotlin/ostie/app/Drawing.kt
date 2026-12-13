@@ -136,7 +136,3 @@ fun colourLabel(colour: String): Int =
         Colours.WHITE -> R.string.colour_white
         else -> R.string.colour_red
     }
-
-/** "850 m", "12.4 km". */
-fun formatLength(meters: Double): String =
-    if (meters < 1000) "${meters.toInt()} m" else "${(meters / 100).toInt() / 10.0} km"

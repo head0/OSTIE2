@@ -29,6 +29,37 @@ class OneLookTest {
     private fun source(name: String) = File(dir, name).readText()
 
     @Test
+    fun U3_noLabelIsWrittenInCapitals() {
+        // Sentence case everywhere (D-93, pick 3); `replaceFirstChar { it.uppercase() }` makes a sentence, it stays.
+        for (file in dir.listFiles()!!.filter { it.name.endsWith(".kt") }) {
+            val capitals = file.readLines().filter { "uppercase()" in it && "replaceFirstChar" !in it }
+            assertTrue(capitals.isEmpty(), "${file.name} writes in capitals: $capitals")
+        }
+    }
+
+    @Test
+    fun U3_theAccentMarksWhatIsActiveAndNeverDecorates() {
+        // D-93, pick 2: the accent is the chosen tab, the main button, Actions, the chosen action of the wheel and the
+        // edge of the readout, the one edge left. A new use of it fails here until it is said why.
+        val allowed =
+            mapOf(
+                "Look.kt" to 2, // the accent itself, the outline of a chosen tab
+                "DrawPanel.kt" to 1, // the main key
+                "FormatsPanel.kt" to 1, // the main button of a panel
+                "MapScreen.kt" to 2, // Actions, the edge of the readout
+                "Wheel.kt" to 1, // the chosen action
+            )
+        val accent = Regex("""\bLook\.ACCENT\b|\bp\.accent\b|\bpalette\.accent\b""")
+        val found =
+            dir
+                .listFiles()!!
+                .filter { it.name.endsWith(".kt") }
+                .associate { it.name to accent.findAll(it.readText()).count() }
+                .filterValues { it > 0 }
+        assertEquals(allowed, found)
+    }
+
+    @Test
     fun D59_noPanelWritesAColourASizeOrACornerOfItsOwn() {
         val written = Regex("""Color\(0x|\d\.sp\b|RoundedCornerShape\(""")
         val named = Regex("""Color\.(White|Black|Gray|DarkGray|LightGray|Red|Blue|Green)\b""")

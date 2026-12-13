@@ -69,6 +69,8 @@ class DesignTest {
         }) {
             assertTrue(touched >= Size.BUTTON)
         }
+        // The rim around Actions, in the panel's colour: 2 to 3 dp (audit 3).
+        assertTrue(Size.ACTIONS_RIM in 2..3)
     }
 
     @Test

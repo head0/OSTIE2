@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -371,6 +372,7 @@ private fun MapButton(
                 .size(size)
                 .shadow(4.dp, CircleShape)
                 .background(if (actions) p.accent else p.button, CircleShape)
+                .then(if (actions) Modifier.border(Dimension.ACTIONS_RIM.dp, p.button, CircleShape) else Modifier)
                 .clickable(onClick = onClick)
                 .semantics { contentDescription = text },
             contentAlignment = Alignment.Center,

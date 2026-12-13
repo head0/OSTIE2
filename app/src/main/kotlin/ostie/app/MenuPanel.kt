@@ -47,7 +47,6 @@ fun MenuPanel(
     modifier: Modifier = Modifier,
 ) {
     val text = TextStyle(color = Look.TEXT, fontSize = Look.LINE)
-    val titleStyle = TextStyle(color = Look.TEXT, fontSize = Look.SMALL, fontWeight = FontWeight.Bold)
 
     @Composable
     fun Group(
@@ -63,13 +62,7 @@ fun MenuPanel(
                 .padding(vertical = 2.dp),
         ) {
             // A title is not a line: it is never selected and does nothing when touched.
-            BasicText(
-                stringResource(group.title).uppercase(),
-                style = titleStyle,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier.padding(start = 8.dp, top = 2.dp, bottom = 2.dp),
-            )
+            Section(stringResource(group.title), Modifier.padding(start = 8.dp, top = 2.dp, bottom = 2.dp))
             for (i in first until first + group.actions.size) {
                 val line = lines[i]
                 val on = i == selected

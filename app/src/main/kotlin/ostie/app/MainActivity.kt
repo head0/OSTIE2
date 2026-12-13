@@ -58,6 +58,7 @@ import ostie.core.PointSymbols
 import ostie.core.Session
 import ostie.core.Shapes
 import ostie.core.TrackRecorder
+import ostie.core.app.Numbers
 import ostie.core.app.ReadoutItem
 import ostie.core.app.SkyPill
 import ostie.core.app.length
@@ -145,6 +146,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Numbers on screen take the decimal mark of the language of the words (U3): 1,9 km in French.
+        Numbers.decimalMark = getString(R.string.decimal_mark).first()
         MapLibre.getInstance(this)
         session = loadOrCreateSession()
         restore(savedInstanceState)
