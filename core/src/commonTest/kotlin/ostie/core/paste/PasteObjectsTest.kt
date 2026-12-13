@@ -144,4 +144,21 @@ class PasteObjectsTest {
         ids.forEach(mine::delete)
         assertEquals(1, mine.state().objects.size)
     }
+
+    @Test
+    fun F30_theTextToSendIsMadeOrEmptyWhenTooLong() {
+        val s = session("hugo")
+        s.createObject(Kinds.POI, mapOf(Fields.NAME to "Source", Fields.LAT to "49.61421", Fields.LON to "6.13553"))
+        s.createObject(Kinds.NOTE, mapOf(Fields.NOTE to "Rien"))
+        val pieces = PasteObjects.text(s.state().objects.values)
+        val read = PasteReader().paste(pieces.joinToString("\n")) as PasteResult.Complete
+        assertEquals(listOf("Source"), read.elements.map { it.name })
+        repeat(400) { i ->
+            s.createObject(
+                Kinds.POI,
+                mapOf(Fields.NAME to "A rather long point name number $i", Fields.LAT to "49.$i", Fields.LON to "6.$i"),
+            )
+        }
+        assertTrue(PasteObjects.text(s.state().objects.values).isEmpty())
+    }
 }

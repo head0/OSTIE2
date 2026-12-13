@@ -61,6 +61,10 @@ object PasteObjects {
         }
     }
 
+    /** The text that carries [objects], cut in pieces; empty when it would take more than 99 messages. */
+    fun text(objects: Collection<MapObject>): List<String> =
+        runCatching { PasteFormat.write(objects.mapNotNull { element(it) }) }.getOrDefault(emptyList())
+
     /** Pasted elements split into what would be added and what the phone already has. */
     data class Preview(
         val toAdd: List<PasteElement>,

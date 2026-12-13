@@ -10,6 +10,8 @@ enum Panel: Equatable {
     case things(LibraryTab), sheet(String), rename(String), delete(String)
     /// The symbol panel: for a new point under the crosshair, or for this point (F-03).
     case symbols(String?)
+    /// *Send or paste* (F-30): its three lines, the elements to tick, the text made, a paste read, what was added.
+    case exchange, choose(Set<String>), sent([String]), pasted, added([String])
 }
 
 /// The panel of the mock-up, as Android's `LibraryPanel.kt`: a side panel in landscape, from the bottom in portrait;
@@ -60,6 +62,8 @@ struct PanelView: View {
         case .rename: "Rename"
         case .delete: "Delete for good?"
         case let .symbols(id): id.flatMap { notebook.object($0)?.name } ?? "New point"
+        case .exchange, .choose, .sent: "Send or paste"
+        case .pasted, .added: "Paste a text"
         default: "OSTIE"
         }
     }
@@ -68,7 +72,8 @@ struct PanelView: View {
         switch panel {
         case .settings: .menu
         case .about: .settings
-        case .things: .menu
+        case .things, .exchange: .menu
+        case .choose, .sent, .pasted: .exchange
         case let .sheet(id): .things(notebook.object(id).map { LibraryTab.companion.of(kind: $0.kind) } ?? .points)
         case let .rename(id), let .delete(id), let .symbols(id?): .sheet(id)
         default: nil
@@ -85,8 +90,14 @@ struct PanelView: View {
         case let .rename(id): rename(id, p)
         case let .delete(id): delete(id, p)
         case let .symbols(id): symbols(id, p)
+        case .exchange: exchange(p)
+        case let .choose(ticked): choose(ticked, p)
+        case let .sent(pieces): sent(pieces, p)
+        case .pasted: pasted(p)
+        case let .added(ids): added(ids, p)
         default:
             line("My points and tracks", value: "›") { panel = .things(.points) }
+            line("Send or paste", value: "›") { panel = .exchange }
             line("My maps", value: "›") { panel = nil; openMaps() }
             line("Settings", value: "›") { panel = .settings }
         }
@@ -165,7 +176,7 @@ struct PanelView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(text).font(.system(size: 18))
-                    if let sub { Text(sub).font(.system(size: 14)).opacity(0.7) }
+                    if let sub { Text(sub).font(.system(size: 14)).opacity(0.7).multilineTextAlignment(.leading) }
                 }
                 Spacer()
                 if let value { Text(value).font(.system(size: 18, weight: .bold)) }

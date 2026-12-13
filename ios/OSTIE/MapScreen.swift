@@ -12,7 +12,7 @@ struct MapScreen: View {
     @StateObject private var finder = Finder()
     @State private var searching = false
     // The launch argument `-panel settings` (or `menu`, `about`, `formats`, `things`, `lines`) opens that panel (screenshots on the simulator).
-    @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "about": .about, "things": .things(.points),
+    @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "about": .about, "things": .things(.points), "exchange": .exchange,
                                                     "lines": .things(.shapes)][
         UserDefaults.standard.string(forKey: "panel") ?? ""] ?? nil
     @AppStorage("grid") private var grid = true

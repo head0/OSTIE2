@@ -17,6 +17,9 @@ final class Notebook: ObservableObject {
     @Published private(set) var changes = 0
     /// Says a short line over the map (*Point 3 · …*, a save that failed).
     var say: (String) -> Void = { _ in }
+    /// The pieces of a text pasted so far (they can come one message at a time), and what the last paste gave.
+    let reader = PasteReader()
+    var pasted: (PasteResult, PasteObjects.Preview?)?
     /// How many newer files could not be read when OSTIE opened.
     let unreadable: Int
 
