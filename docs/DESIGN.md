@@ -1,0 +1,197 @@
+# Interface design
+
+*Written 13/12/2026 from the code at `167f55e`, the mock-up ([`mockup/index.html`](mockup/index.html), validated by D-73 and D-74) and the decisions up to D-91. Read this page before any task that changes a screen, on either phone: it stands in for reading the mock-up's code. What was found wrong that day, and what is proposed, is in [`DESIGN-AUDIT-2026-12.md`](DESIGN-AUDIT-2026-12.md).*
+
+**How to read it.** A rule that names a decision is decided. A value in a table is what the Android code does today; it is the reference for both phones (D-70, D-88) until a block changes it. ***Open*** marks a point the audit asks Hugo to settle: until he does, do as the table says and do not spread the pattern any further. This page changes in the same pull request as the code it describes; a rule changes only with a decision entry.
+
+Design skills written for web pages do not know this brief: they ask for a display font, and some forbid system fonts or pure black. Where one disagrees with this page, this page holds.
+
+## What it is
+
+A field instrument laid on a topographic map. The map is the subject. On it: a crosshair, one readout, a few round buttons, and one wheel of eight actions around the crosshair. Panels come and go beside it.
+
+It is read in full sun, at arm's length on a chest rig (D-56), in gloves or with a direction pad (D-64), or in the dark by eyes used to the dark (D-74). It is used by someone who has never seen it (manifesto, 1).
+
+So it is blunt where an app made for a sofa is subtle. Nothing is there to look good. The wheel is the one shape people remember; everything else stays quiet.
+
+## Rules
+
+Each has its reason. A screen that breaks one is not finished.
+
+**1. The map is the subject.**
+- Every action acts at the crosshair (D-71). A panel narrows the map instead of covering its middle, so the crosshair stays at the centre of what is seen (block I3).
+- Panels are opaque (D-64, the mock-up): a page of text stays readable over a photo in the sun.
+- The interface takes no colour the map already uses for something else, and what is drawn on the map is set off from it (*On the map*).
+- Nothing is half hidden behind something else. A control that a panel or the wheel would cover is taken away while it is open. ***Open*** *(audit 5): the search panel and the wheel cover part of the readout.*
+
+**2. Blunt, not subtle.**
+- A difference that matters is shown by size, weight, a word, a mark (✓, ›) or by swapping ink and ground. Never by a tint, a hairline or a fainter grey alone. In the audit's model of the Galaxy S7 at its brightest under an overcast sky, a 25 % tint keeps about 1.4 to 1 against its ground, where text keeps 5.8.
+- Secondary text is smaller, not fainter (D-64, the mock-up).
+- Two sizes of text in a panel (D-59); two weights in the whole app.
+- Nothing moves for the sake of moving (D-18).
+
+**3. Never colour alone.** Red night turns every colour into one red (D-74, `MapNight`), and about one man in twelve does not tell red from green. Each kind of thing is also told by its shape, its line, its casing or a word. Yes and no are words.
+
+**4. Buttons over fingers** (manifesto, 5).
+- Every action can be done with the arrows, OK and Back (D-44, D-64, F-05). The volume keys exist on Android only, so what they do is also on screen (D-70).
+- Whatever is touched is at least 48 dp wide and high; a line is 54, a map button 56, the Actions button 68 (D-64 point 9, the mock-up).
+- No slider, no drag, no small target, no fine gesture (D-64 point 9). A pinch is never required: the map has zoom buttons (the mock-up).
+- A label fits on one line, in English and in French, in landscape and in portrait (D-59). Landscape first.
+
+**5. One design, two phones** (D-70, D-88). Same layout, same words, same icons, same colours and sizes. A phone keeps only its safe areas, its back gesture and its font. A value is written once and named on this page. ***Open*** *(audit 1): the iPhone has its own values, no zoom buttons and other places for the map buttons.*
+
+**6. Plain words** (manifesto, 1).
+- A name says what the thing does: *Keep the map*, *Go there*. The same thing has the same name on every screen and on both phones.
+- A number always has its unit. Two numbers side by side each say what they are. A bearing has three digits (*096° mag*; the mock-up).
+- ***Open*** *(audit 7): titles and section labels are in capitals on Android; the audit proposes sentence case everywhere.*
+
+**7. One accent, for what is active** (the mock-up): the Actions button, the action chosen on the wheel, the main button of a panel, the chosen tab, the frame of what will be kept. ***Open*** *(audit 3): it also decorates, as an edge under each action of the wheel and beside the headings of the Maps screen; the audit proposes that it never does, the edge of the position readout excepted.*
+
+## Colours of the panels
+
+`app/src/main/kotlin/ostie/app/Theme.kt`. Day is the default. Night is darker, with dimmer inks, so that the screen does not glare. In red night every light on the screen is red (D-74, D-90). ***Open*** *(audit 9): on the map the reds have no green and no blue at all (`MapNight`); the reds of this table have a little of both.*
+
+| Role | For | Day | Night | Red night |
+| --- | --- | --- | --- | --- |
+| `panel` | Panels, the readout, map buttons | `#14181B` | `#0A0C0D` | `#000000` |
+| `raised` | Buttons, tabs and fields inside a panel | `#232A2F` | `#15191C` | `#1C0403` |
+| `ink` | Text and icons | `#F4F1E8` | `#C9C4B6` | `#E3251B` |
+| `muted` | Secondary text, section labels | `#DAD6CC` | `#959184` | `#A11C14` |
+| `line` | The rule between two lines of a list | `#374047` | `#272D32` | `#4D0D09` |
+| `accent` | What is active (rule 7) | `#FF7A1A` | `#B9590C` | `#E3251B` |
+| `accentInk` | Text and icon on the accent | `#14181B` | `#0A0C0D` | `#000000` |
+| `selected` | The selected line (***open***, see *States*) | white at 25 % | ink at 20 % | `#4D0D09` |
+| `error` | *Delete* and messages of failure | `#FFB4AB` | `#D9958D` | `#E3251B` |
+
+`Palette` has two more fields that are not roles: `button`, the same value as `panel`, and `mapFilter`, the veil laid over a colour shown in a panel (the swatch of a drawing, the icon of a line).
+
+Fixed, outside the themes: the veil under the wheel (black at 73 %), the ring around an action of the wheel (ink at 33 %), the ground of the terrain profile (ink at 40 %), and its line of sight (`#7CFC9A` clear, `#FFD166` blocked; ink and muted in red night).
+
+Text on its panel measures 15.8 to 1 by day, 11.3 at night and 4.6 in red night, where pure red on black cannot go above 5.3. Floors for a new colour: text on its ground at 4.5 to 1 or more by day and at night; in red night 4.5 for text, and for secondary text as near as a red allows. It comes with its three values and its measure (`tools/design/colours.py`).
+
+## Type
+
+The system font of each phone (D-71: the plain font reads better): nothing is shipped for the interface. The map's own labels and the grid numbers are in Noto Sans (D-25). Sizes are in sp on Android, so they follow the phone's text size, and in points on iPhone.
+
+| Role (`Look.kt`) | Size | Weight | Where |
+| --- | --- | --- | --- |
+| `BIG` | 20 | Bold | The position, first line of the readout |
+| `FIGURE` | 22 | Bold | The main figure of a banner: a bearing, a distance |
+| `READOUT` | 15 | Regular | The other lines of a banner |
+| `LINE` | 16 | Regular; bold for titles, buttons, values | Lines, buttons, fields, titles of panels |
+| `SMALL` | 13 | Regular; bold for labels | Text under a label, section labels, labels of the wheel, the lower lines of the readout |
+
+Digits keep one width, so that a changing figure does not shift (D-76): `tnum` on Android, `monospacedDigit()` on iPhone. Never a monospace font (tried, dropped at Hugo's first look, D-71).
+
+## Shape and size
+
+| Shape | For |
+| --- | --- |
+| Circle, 56 dp; 68 dp for Actions | Buttons that float on the map; icon 26 dp, 34 dp for Actions; shadow |
+| 16 dp corners, 80 × 64 dp | An action of the wheel; icon 26 dp over a label on two lines at most; shadow |
+| 6 dp corners | Panels and everything inside them: buttons, tabs, fields, the selected line |
+| 4 dp on the side of its edge, 12 dp on the other | The position readout only |
+
+Heights: line 54; header 52, with back and close 52 square; tab and button 48 or more (a few older ones are under it: audit 6); the keys of a drawing 54, its main key 64; a key of the digit pad 56; the eye of a list 60 wide. Margins: 8 between and around what floats on the map; 14 inside a panel. A side panel is 360 wide in landscape; in portrait a panel rises from the bottom and takes at most 72 % of the height. A shadow only under what floats on the map; none inside a panel.
+
+## States
+
+What the mock-up shows (D-64's proposals, kept by D-74), and what each phone does today. ***Open*** *(audit 2): the phones differ from the mock-up and from each other. Until Hugo settles it, a screen keeps what its phone does and no new way is added.*
+
+| State | The mock-up | Android today | iPhone today |
+| --- | --- | --- | --- |
+| The line the keys are on (in a list with buttons under it, the line last touched) | Inverted over its whole width: `ink` ground, `panel` text | `selected`, a grey tint | Ink at 12 % |
+| The value chosen in a set (a tab, a view, a theme) | An accent outline of 3 px | ✓ at the right of a line; for a tab, the same grey as above, label in bold | ✓ at the right of a line; for a tab, `accent` ground |
+| On or off | A pill with the word, filled with the accent for *yes* | The word at the right, in bold | The word at the right, in bold |
+| The main button of a panel | `accent` ground, `accentInk` text | The same grey again | `accent` ground |
+| Cannot act now | The whole button at 35 % | Label in `muted`, which is almost `ink` | Label at 45 % |
+| Destroys something | Label in red (`#FF5A4A`), and a question first (*Delete for good?*) | Label in `error`, and the question | Label in `#E5484D`, and the question |
+| Hidden on the map (the eye of a list) | The eye at 35 % | The eye at 35 % | The eye at 35 % |
+
+Three kinds of lines are told apart at a glance (D-64): an action has nothing at its right, a switch has its word, a line that opens a screen has ›.
+
+## On the map
+
+What the map already uses, by day (`assets/map/style.json`, `contours-layers.json`): black for paths, railways and buildings; blue for water; green for woods; brown for contours; yellow, orange and salmon for roads; a greyed purple for boundaries. At night the same in darker values (`night.json`, D-77).
+
+What OSTIE draws over it today (`MainActivity.kt`, `GridOverlay.kt`, `MapLayers.kt`, `SymbolIcons.kt`; the same values typed again in `ios/OSTIE/Tools.swift`, `Position.swift`, `Grid.swift`, `Symbols.swift`). Widths are in the map library's pixels, which follow the screen's density:
+
+| Thing | Colour | Drawn as |
+| --- | --- | --- |
+| Crosshair | Black on white; on the theme's ink at night | 32 dp across: four arms around an empty centre, a black line of 1.5 dp over a light one of 4 dp |
+| MGRS grid | `#C2006B` | Lines 1.2 px at 65 %, finer ones 0.8 px at 50 %; numbers 14 px with a white halo, kept clear of the panels (D-58) |
+| My position | `#1E6FD9` | Disc of radius 7, white ring |
+| My track | `#1E6FD9` | Line 3 px, no casing (***open***, audit 4) |
+| Measure and its rings | `#A3154F` | Line 2.5 px, no casing (***open***, audit 4) |
+| Target of *Go there* | `#F5A623` | Disc of radius 7, white ring (***open***, audit 4) |
+| Frame of *Keep the map* | `#FF7A1A` | Line 3 px |
+| A line or an area | One of eight (`core/…/app/Drawn.kt`): red `#E53935`, orange `#FB8C00`, yellow `#FDD835`, green `#43A047`, blue `#1E88E5`, purple `#8E24AA`, black `#212121`, white `#FAFAFA` | Line 3 px over a casing of 6 px at 50 %, white under black, blue and purple, black under the others; an area filled at 18 % |
+| A plain point | `#E5484D` | Disc of radius 7, white ring |
+| An everyday symbol, one's own letters | The system's emoji, or letters in `#222222` | On a white disc of 36 dp with a dark ring (***open***, audit 8) |
+| A NATO unit | The standard's fills: friend `#80E0FF`, hostile `#FF8080`, neutral `#AAFFAA`, unknown `#FFFF80` | The standard's frames, black line of 2 dp (D-14) |
+
+Rules for whatever is added:
+- It takes a hue the map does not use for a line of the same width, or it carries a casing; and it differs from the other things of this table by more than its colour (rule 3).
+- At night no light is brighter than `#D8D8D8`; in red night it becomes the red of its own lightness. Both come from `MapNight.overlay` in the core: never a second table.
+- A photo cannot be recoloured: it keeps a veil at night (black at 55 %) and in red night (`#4A0000` at 80 %).
+
+## Parts
+
+Use these. A new kind of line, button or heading is a change to this page first.
+
+- **Layers**, from the bottom: the map; what is drawn on it; the crosshair; the readout, the banners and the map buttons; one panel at most; the wheel on its veil.
+- **Readout.** Top left, 8 from the edges, 48 high or more. The position in the chosen format, then the short reference and the altitude, then the distance and bearing from me. Touching it opens the position formats. Its 4 dp accent edge is the one mark of that kind in the app.
+- **Banner.** One per running activity (guiding, measure), under the readout, side by side; `FIGURE` then `READOUT`. Taken away while a panel is open (D-76).
+- **Map buttons.** Bottom left: zoom in, zoom out, My position (a row in landscape, a column in portrait). Bottom right, in a column: Menu, Search, Map, then Actions. While a gamepad is connected, each carries the letter of its button (D-59).
+- **Wheel.** Eight actions, clockwise from the top: Point, Go there, Measure, Line, Keep the map, Area, Track, Copy position (D-71, D-74). Opened by Actions, a long press on the map, a long press on Volume + or the centre of the pad. An arrow selects the action on its side. Spread a little wider than high. An action already running says how to stop it.
+- **Panel.** Header (back ‹, title, close ✕), then lines; buttons that act on the selected line sit under the list, outside the scroll.
+- **Line.** Label; under it at most one line of secondary text; at its right a value in bold, a word, ✓ or ›. A rule under it.
+- **Section label.** `SMALL`, bold, `muted`, above a group of lines. It is not a line: never selected, does nothing.
+- **Tabs.** A row of two or three. The tab of a list says how many it holds (*Points 9*).
+- **Step buttons.** − and + instead of a slider, in fixed steps (see-through: 10 %).
+- **Digit pad.** Ten digits, dot, space, rub out, for a reference typed with gloves; *ABC* brings the phone's keyboard back.
+- **Icons.** The mock-up's set: drawn on a 24 dp grid, lines of 2 dp with round ends, one colour, tinted in code (`res/drawable/ic_*.xml`). ***Open*** *(audit 8): the iPhone uses Apple's system symbols.*
+
+## Never
+
+Each of these is what a model, or a designer in a hurry, does by default. Here is why not in OSTIE.
+
+1. A state shown by a tint alone: gone outdoors (rule 2).
+2. Fainter text for "less important": smaller instead (rule 2).
+3. A colour typed in a screen's file. A colour is a role in the tables of this page.
+4. A colour taken from a stock palette by habit. It has not been looked at against the map.
+5. The accent as decoration: an edge, an underline, a stripe, a dot (rule 7).
+6. More than two values joined by a middle dot; two values in the same unit with no word to tell them apart (rule 6).
+7. A whole label in capitals, or letters spaced out. ***Open*** *(audit 7).*
+8. A monospace font, a font shipped for the interface, a third weight, a new size (*Type*).
+9. Gradients, glows, blur, glass, see-through panels, a shadow as the only separation: decoration indoors, nothing outdoors (rules 1 and 2).
+10. Animation for its own sake (D-18).
+11. A panel made of cards inside cards: a panel is one surface, its lines separated by a rule.
+12. An emoji as part of the interface: a button, a label, a state.
+13. A control half hidden behind another (rule 1).
+14. A slider, a drag, a swipe as the only way (rule 4).
+15. "Tactical" dress: neon green on black, stencil letters, cut corners, brackets around figures, scan lines. OSTIE is for people, not operators (manifesto, 1); its character comes from the map and from the conditions it is read in, not from a costume.
+
+## Before a screen is called done
+
+1. Seen in landscape, then portrait; in day, night and red night; at the Galaxy S7's size and on the iPhone. Screenshots in the pull request, as today.
+2. Done with the arrows, OK and Back only; the selected line never leaves the screen.
+3. Nothing touched is under 48; nothing is half hidden; every label is on one line in both languages.
+4. No state depends on a tint: an opacity on a ground that carries a meaning is a finding.
+5. Red night: nothing on screen that is not red; on the map, no green and no blue at all.
+6. No colour, size or corner that is not in the tables above; the same values on the other phone.
+7. Every number has its unit; the words are those the other screens use.
+
+## Where the values live
+
+| What | Android | iPhone | Shared |
+| --- | --- | --- | --- |
+| Colours of the panels | `Theme.kt`, read through `Look.kt` | `Position.swift` (`Palette`: three roles, the rest by opacity) | — |
+| Sizes of text, corners | `Look.kt` | Typed in each view | — |
+| Colours on the map | `MainActivity.kt`, `GridOverlay.kt`, `SymbolIcons.kt` | `Tools.swift`, `Position.swift`, `Grid.swift`, `Symbols.swift` | The eight drawing colours: `core/…/app/Drawn.kt` |
+| Night and red night | — | — | `core/…/map/MapNight.kt`, `assets/map/night.json` |
+| The map's own style | — | — | `assets/map/style.json`, `contours-layers.json`, `core/…/map/MapStyle.kt` |
+| Icons | `res/drawable/ic_*.xml` | Names of system symbols in each view; `WheelIcon` | — |
+| Words | `res/values/strings.xml`, `values-fr/` | Typed in English in each view | — |
+
+The audit proposes one file of the core for every colour and size, read by both phones (fix 1). When that is done, this table has one column.

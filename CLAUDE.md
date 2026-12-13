@@ -6,6 +6,7 @@ Read `docs/STATUS.md` first: current state, what is next, open questions. Then r
 
 - Project rules: `CONTRIBUTING.md`. Decisions: `docs/DECISIONS.md` (a decision is only changed by a new entry). Requirements: `docs/specification.md`.
 - One-page brief: `docs/BRIEF.md`. Plans: `docs/PLAN-phase1.md` (done), `docs/PLAN-phase2.md` (current). Parked ideas: `docs/BACKLOG.md`, never in code.
+- Interface: `docs/DESIGN.md` (rules, values, parts; read it before any task that changes a screen, on either phone). Findings of 13/12/2026: `docs/DESIGN-AUDIT-2026-12.md`.
 - Maps are built in `head0/OSTIE-Maps`.
 - The repository is `head0/OSTIE2` since 11/12/2026 (D-81). `head0/OSTIE` is the frozen first version: nothing is pushed or merged there. Pull request numbers up to #112 in the docs are those of `head0/OSTIE`.
 
