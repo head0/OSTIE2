@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Drawn after the mock-up's icon "act" (docs/mockup/index.html): the wheel. -->
+  <path d="M10,12a2,2 0 1,0 4,0a2,2 0 1,0 -4,0" fill="#000" stroke="none"/>
+  <path d="M20.50,12.00h0.01M18.01,18.01h0.01M12.00,20.50h0.01M5.99,18.01h0.01M3.50,12.00h0.01M5.99,5.99h0.01M12.00,3.50h0.01M18.01,5.99h0.01" stroke-width="3.2"/>
+</svg>

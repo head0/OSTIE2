@@ -66,7 +66,7 @@ The reader is lenient: capitals or not, spaces, dashes and line breaks anywhere 
 
 **Positions.** Whole hundred-thousandths of a degree: 1.1 m north–south, 0.7 m east–west at 49° N. Rounded half away from zero from the decimal text of format version 1. The first point of the text is written in full; every other point as its difference from the previous point of the text, across elements. Ten points spread over 3 km then cost 4 bytes each instead of 8. At 10 m the text is barely shorter (ten points: 138 bytes instead of 156, still 2 SMS), which is why 1 m was proposed and Hugo took it. MGRS digits (option A) are not used: 15 characters for each position, and a line written in MGRS is mostly repeated zone letters.
 
-**Names** go as they are (UTF-8): an accent costs one more byte, not the whole SMS. **Symbols and colours** are numbers in a fixed table, in the order of `formats/objects.md` (`point` 0, `danger` 1 … `custom` 9, then the sixteen NATO symbols; `red` 0 … `white` 7). A new symbol or colour is added at the end, never in between; a number the reader does not know reads as a plain point or as red, like an unknown value in format version 1. A `custom` symbol carries its glyph.
+**Names** go as they are (UTF-8): an accent costs one more byte, not the whole SMS. **Symbols and colours** are numbers in a fixed table, in the order of `formats/objects.md` (`point` 0, `danger` 1 … `custom` 9, then the sixteen NATO symbols, then the six hunting symbols of F3, 26 to 31, added in December 2026; `red` 0 … `white` 7). A new symbol or colour is added at the end, never in between; a number the reader does not know reads as a plain point or as red, like an unknown value in format version 1. A `custom` symbol carries its glyph.
 
 **The layout.**
 

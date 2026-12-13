@@ -61,6 +61,16 @@
     <string name="sym_medical">Soins</string>
     <string name="sym_observation">Observation</string>
     <string name="sym_custom">Symbole perso</string>
+    <string name="sym_high_seat">Mirador</string>
+    <string name="sym_hide">Affût</string>
+    <string name="sym_game_seen">Gibier vu</string>
+    <string name="sym_shot">Tir</string>
+    <string name="sym_blood">Sang</string>
+    <string name="sym_found">Retrouvé</string>
+    <string name="group_everyday">Courants</string>
+    <string name="group_hunt">Chasse</string>
+    <string name="group_nato">Unités OTAN</string>
+    <string name="group_own">Le tien</string>
     <string name="aff_friend">Ami</string>
     <string name="aff_hostile">Hostile</string>
     <string name="aff_neutral">Neutre</string>
@@ -173,7 +183,7 @@
     <string name="menu_next_map">Autre carte dessus</string>
     <string name="menu_grid">Grille</string>
     <string name="menu_expert">Mode expert</string>
-    <string name="menu_lock_screen">Sur écran verrouillé</string>
+    <string name="menu_lock_screen">Sur verrouillage</string>
     <string name="state_on">oui</string>
     <string name="state_off">non</string>
     <string name="map_next_on_top">Carte dessus : %1$s</string>

@@ -9,11 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ostie.core.design.Design
@@ -97,16 +93,6 @@ internal object Look {
     val SIGHT_CLEAR get() = if (red) palette.ink else Color(Design.SIGHT_CLEAR)
     val SIGHT_BLOCKED get() = if (red) palette.muted else Color(Design.SIGHT_BLOCKED)
 }
-
-/**
- * A point symbol in a panel gets the map's night filter, on its own pixels only: in red night a white disc or a
- * blue drop would be the one light that is not red (D-74).
- */
-internal fun Modifier.likeTheMap() =
-    graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
-        drawContent()
-        drawRect(Look.palette.mapFilter, blendMode = BlendMode.SrcAtop)
-    }
 
 /** The colour of the icons inside a line: the panel's colour while the line is inverted, `Look.TEXT` otherwise. */
 internal val LocalInk = staticCompositionLocalOf<Color?> { null }

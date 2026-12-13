@@ -1,5 +1,6 @@
 package ostie.app
 
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
@@ -7,30 +8,45 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.RectF
 import ostie.core.PointSymbols
 import ostie.core.design.MapColours
 import ostie.core.design.Size
+import ostie.core.map.MapNight
 
 /**
- * Draws the symbol of a point (F-03, D-14): a plain dot, an everyday symbol, a NATO unit frame
- * (APP-6 shapes and colours) or the user's own emoji or letters. Drawn by the app itself: no
- * image file, nothing to download.
+ * Draws the symbol of a point (F-03, D-14): a plain dot, a symbol of the app, a NATO unit frame
+ * (APP-6 shapes and colours) or the user's own emoji or letters. Nothing to download: the symbols
+ * of the app are the drawings of `drawings/symbols/`, made into drawables at build time (U5).
  */
 object SymbolIcons {
     private const val SIZE_DP = Size.SYMBOL
 
-    private val emoji =
+    /** The app's resources, set by MainActivity before anything is drawn. */
+    lateinit var resources: Resources
+
+    /** The drawing of each symbol of the app, one colour, told by its shape (U5). */
+    private val drawings =
         mapOf(
-            "danger" to "\u26A0\uFE0F",
-            "rally" to "\uD83D\uDEA9",
-            "resource" to "\uD83D\uDCE6",
-            "vehicle" to "\uD83D\uDE97",
-            "person" to "\uD83D\uDEB6",
-            "water" to "\uD83D\uDCA7",
-            "medical" to "\uD83C\uDFE5",
-            "observation" to "\uD83D\uDC41\uFE0F",
+            "danger" to R.drawable.sym_danger,
+            "rally" to R.drawable.sym_rally,
+            "resource" to R.drawable.sym_resource,
+            "vehicle" to R.drawable.sym_vehicle,
+            "person" to R.drawable.sym_person,
+            "water" to R.drawable.sym_water,
+            "medical" to R.drawable.sym_medical,
+            "observation" to R.drawable.sym_observation,
+            "high-seat" to R.drawable.sym_high_seat,
+            "hide" to R.drawable.sym_hide,
+            "game-seen" to R.drawable.sym_game_seen,
+            "shot" to R.drawable.sym_shot,
+            "blood" to R.drawable.sym_blood,
+            "found" to R.drawable.sym_found,
         )
+
+    /** The ids that have a drawing: a test checks that every symbol of the core has one. */
+    val drawn: Set<String> get() = drawings.keys
 
     fun bitmap(
         symbol: String,
@@ -41,13 +57,40 @@ object SymbolIcons {
         val bitmap = Bitmap.createBitmap(size.toInt(), size.toInt(), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val parts = symbol.split('.')
-        val text = if (symbol == PointSymbols.CUSTOM) glyph else emoji[symbol]
+        val drawing = drawings[symbol]
+        if (drawing != null) return drawn(bitmap, size, drawing, density)
         when {
             parts.size == 3 && parts[0] == "nato" -> unit(canvas, size, parts[1], parts[2], density)
-            text.isNullOrBlank() -> dot(canvas, size, density)
-            else -> badge(canvas, size, text, density)
+            symbol != PointSymbols.CUSTOM || glyph.isNullOrBlank() -> dot(canvas, size, density)
+            else -> badge(canvas, size, glyph, density)
         }
         return tinted(bitmap)
+    }
+
+    /** A colour of the symbol in the theme's colours, the map's own (`MapNight.overlay`). */
+    private fun ink(argb: Long): Int {
+        val hex = "#" + (argb and 0xFFFFFF).toString(16).padStart(6, '0')
+        return android.graphics.Color.parseColor(MapNight.overlay(hex, Look.theme.map))
+    }
+
+    /** A symbol of the app: its drawing in one dark colour on the light disc, both through `MapNight.overlay` (rule 3). */
+    private fun drawn(
+        bitmap: Bitmap,
+        size: Float,
+        drawing: Int,
+        density: Float,
+    ): Bitmap {
+        val canvas = Canvas(bitmap)
+        val radius = size / 2 - 2 * density
+        canvas.drawCircle(size / 2, size / 2, radius, fill(ink(MapColours.SYMBOL_GROUND)))
+        canvas.drawCircle(size / 2, size / 2, radius, stroke(ink(MapColours.LETTERS), 1.5f * density))
+        val inset = (size * 0.22f).toInt()
+        resources.getDrawable(drawing, null).mutate().apply {
+            setBounds(inset, inset, size.toInt() - inset, size.toInt() - inset)
+            colorFilter = PorterDuffColorFilter(ink(MapColours.LETTERS), PorterDuff.Mode.SRC_IN)
+            draw(canvas)
+        }
+        return bitmap
     }
 
     /** The symbol in the colours of the theme (D-77): a little dimmer at night, in one red in red night. */

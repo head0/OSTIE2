@@ -158,4 +158,14 @@ class PasteTextTest {
             PasteReader().paste(PasteFormat.write(bad).joinToString(" ")),
         )
     }
+
+    @Test
+    fun F3_aHuntingSymbolTravelsAndAnOlderTableReadsItAsAPlainPoint() {
+        val seat = PasteElement(Kinds.POI, "Big oak", listOf(LatLon(49.6116, 6.1319)), symbol = "high-seat")
+        val payload = PasteFormat.encode(listOf(seat, parking))
+        assertEquals(listOf("high-seat", "vehicle"), PasteFormat.decode(payload).elements.map { it.symbol })
+        // Its number is after the 26 of the first table, which an older version reads as a plain point.
+        assertEquals(26, PasteFormat.symbols.indexOf("high-seat"))
+        assertEquals("vehicle", PasteFormat.symbols[4])
+    }
 }
