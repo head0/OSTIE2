@@ -28,7 +28,8 @@ final class Grid: NSObject, MLNMapViewDelegate {
         }
         // The drawing, the measure and the target, at each change of a tool (after it, hence `DispatchQueue.main`).
         let t = Tools.shared
-        toolsWatch = t.$draft.map { _ in () }.merge(with: t.$target.map { _ in () }, t.$measureFrom.map { _ in () }, t.$keepFrame.map { _ in () })
+        toolsWatch = t.$draft.map { _ in () }.merge(with: t.$target.map { _ in () }, t.$measureFrom.map { _ in () }, t.$keepFrame.map { _ in () },
+                                                                             Track.shared.$changes.map { _ in () })
             .receive(on: DispatchQueue.main).sink { [weak self] in
                 guard let self else { return }
                 tools.drawShapes()

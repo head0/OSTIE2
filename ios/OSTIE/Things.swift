@@ -146,6 +146,8 @@ extension PanelView {
             Text(o?.name ?? "").font(.system(size: 18))
             HStack(spacing: 8) {
                 wide("Delete", p, filled: true) {
+                    // A track deleted while it records stops first, as on Android.
+                    if let o, Track.shared.isRecording(o.id) { Track.shared.stop(saying: false) }
                     if let o { notebook.points.delete(id: o.id) }
                     panel = .things(o.map { LibraryTab.companion.of(kind: $0.kind) } ?? .points)
                 }

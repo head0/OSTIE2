@@ -6,8 +6,8 @@ import SwiftUI
 enum WheelAction: CaseIterable {
     case point, goThere, measure, line, keepMap, area, track, copyPosition
 
-    /// Not on the iPhone yet (the track is block iP7): shown dimmed, it says so when touched.
-    var coming: Bool { self == .track }
+    /// Not on the iPhone yet: shown dimmed, it says so when touched. Nothing left since the track (iP7).
+    var coming: Bool { false }
 
     /// The label, as Android's `wheelLabel`: on a point, *Point* opens it; a running tool is stopped by its action;
     /// while measuring, *Line* keeps the measure as a line (block L1).
@@ -19,7 +19,7 @@ enum WheelAction: CaseIterable {
         case .line: s.measuring ? "Keep as a line" : "Line"
         case .keepMap: "Keep the map"
         case .area: "Area"
-        case .track: "Track"
+        case .track: s.tracking ? "Stop track" : "Track"
         case .copyPosition: "Copy position"
         }
     }
@@ -40,7 +40,7 @@ enum WheelAction: CaseIterable {
 
 /// What changes the wheel's labels, as Android's `WheelState`.
 struct WheelState {
-    var onPoint = false, navigating = false, measuring = false
+    var onPoint = false, navigating = false, measuring = false, tracking = false
 }
 
 /// The wheel around the crosshair, over a dark veil; touching the veil closes it (Android's `ActionWheel`).

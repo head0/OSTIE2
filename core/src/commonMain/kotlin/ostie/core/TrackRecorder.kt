@@ -1,10 +1,5 @@
-package ostie.app
+package ostie.core
 
-import ostie.core.Fields
-import ostie.core.Kinds
-import ostie.core.LinePath
-import ostie.core.ObjectId
-import ostie.core.Session
 import ostie.core.grid.LatLon
 import ostie.core.grid.UtmProjection
 
@@ -12,9 +7,11 @@ import ostie.core.grid.UtmProjection
  * Records where I go as a track of the session (F-02). The points are added to the track in
  * chunks (`docs/formats/session-file.md`): `save` is called after each chunk, `onChange` each
  * time the line to draw has changed.
+ * The same on both phones; each gives it the fixes of its GPS.
  *
- * shortcut: a track is recorded only while the app is on screen (the GPS stops in onPause);
- * recording with the phone in a pocket needs a foreground service.
+ * shortcut (Android): a track is recorded only while the app is on screen (the GPS stops in
+ * onPause); recording with the phone in a pocket needs a foreground service. The iPhone records
+ * in the background (iP7).
  */
 class TrackRecorder(
     private val session: () -> Session,

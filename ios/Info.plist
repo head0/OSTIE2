@@ -2,8 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <!-- Merged with the keys of the build settings (INFOPLIST_KEY_*): only what they cannot say.
-     The files OSTIE opens from Files and AirDrop (iP4): PMTiles maps, MBTiles files, map source files (XML). -->
+     The files OSTIE opens from Files and AirDrop (iP4): PMTiles maps, MBTiles files, map source files (XML).
+     The location background mode (iP7): a track goes on with the phone locked, iOS showing its blue indicator;
+     location stays "While Using the App" (NSLocationWhenInUseUsageDescription, in the build settings). -->
 <dict>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
