@@ -28,7 +28,7 @@ extension PanelView {
                 HStack(spacing: 0) {
                     line(item.name, sub: measured(item), value: whereIs(item)) { panel = .sheet("\(item.id)") }
                     Button { notebook.eye(item.id) } label: {
-                        Image(systemName: "eye").font(.system(size: Look.big))
+                        Icon(name: "ic_eye")
                             .opacity(item.shown ? 1 : Double(Design.shared.HIDDEN_ALPHA))
                             .frame(width: Look.eyeWidth, height: Look.line).contentShape(Rectangle())
                     }

@@ -9,11 +9,13 @@
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000020 /* MapLibre */; };
 		A10000000000000000000002 /* assets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* assets */; };
+		A10000000000000000000003 /* drawings in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* drawings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000010 /* OSTIE.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OSTIE.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000011 /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = assets; path = ../app/src/main/assets; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000013 /* drawings */ = {isa = PBXFileReference; lastKnownFileType = folder; name = drawings; path = ../drawings; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -37,6 +39,7 @@
 			children = (
 				A10000000000000000000012 /* OSTIE */,
 				A10000000000000000000011 /* assets */,
+				A10000000000000000000013 /* drawings */,
 				A10000000000000000000041 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -115,6 +118,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000002 /* assets in Resources */,
+				A10000000000000000000003 /* drawings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

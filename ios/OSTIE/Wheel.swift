@@ -23,14 +23,14 @@ enum WheelAction: CaseIterable {
 
     var symbol: String {
         switch self {
-        case .point: "mappin"
-        case .goThere: "arrow.up.forward"
-        case .measure: "ruler"
-        case .line: "line.diagonal"
-        case .keepMap: "square.and.arrow.down"
-        case .area: "square.dashed"
-        case .track: "point.bottomleft.forward.to.point.topright.scurvepath"
-        case .copyPosition: "doc.on.doc"
+        case .point: "ic_pin"
+        case .goThere: "ic_goto"
+        case .measure: "ic_ruler"
+        case .line: "ic_line"
+        case .keepMap: "ic_keep"
+        case .area: "ic_area"
+        case .track: "ic_track"
+        case .copyPosition: "ic_copy"
         }
     }
 }
@@ -89,29 +89,12 @@ struct ActionsButton: View {
     var body: some View {
         let p = Palette.of(theme)
         Button(action: action) {
-            WheelIcon().fill(p.accentInk).frame(width: Look.actionsIcon, height: Look.actionsIcon)
+            Icon(name: "ic_actions", box: Look.actionsIcon).foregroundStyle(p.accentInk)
                 .frame(width: Look.actionsButton, height: Look.actionsButton)
                 .background(p.accent, in: Circle())
                 // A rim in the panel's colour: orange alone fades into an orange road (audit 3).
                 .overlay(Circle().strokeBorder(p.panel, lineWidth: Look.actionsRim))
         }
         .accessibilityLabel(tr("actions_button"))
-    }
-}
-
-/// Android's `ic_actions`: a dot ringed by eight smaller ones, the wheel it opens.
-struct WheelIcon: Shape {
-    func path(in r: CGRect) -> Path {
-        let s = r.width / 24
-        var path = Path()
-        func dot(_ x: Double, _ y: Double, _ radius: Double) {
-            path.addEllipse(in: CGRect(x: (x - radius) * s, y: (y - radius) * s, width: 2 * radius * s, height: 2 * radius * s))
-        }
-        dot(12, 12, 3)
-        for i in 0 ..< 8 {
-            let a = Double(i) * .pi / 4
-            dot(12 + 8.5 * cos(a), 12 + 8.5 * sin(a), 1.3)
-        }
-        return path
     }
 }

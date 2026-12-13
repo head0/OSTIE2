@@ -69,9 +69,12 @@ struct PanelView: View {
                 ScrollView { VStack(alignment: .leading, spacing: 0) { content(p) } }
                     // The selected line of the maps screen stays in sight, as on Android.
                     .onChange(of: row) { list.scrollTo(row, anchor: .center) }
+                    // The point's own symbol, when it is further down.
+                    .onChange(of: pick) { list.scrollTo("symbol-\(pick)") }
             }
             // Out of the scrolled list, so that they are seen however long the list is, as on Android.
             if case let .maps(tab, path) = panel { mapButtons(browsing(tab, path), p) }
+            if case let .symbols(id) = panel { symbolButtons(id, p) }
         }
         .foregroundStyle(p.ink)
         .monospacedDigit() // a changing figure does not shift (D-76)
