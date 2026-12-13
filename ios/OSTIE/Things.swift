@@ -10,7 +10,7 @@ extension PanelView {
         let lists = [LibraryTab.points, .tracks, .shapes].map { t in
             LibraryKt.libraryItems(
                 objects: all, tab: t, from: from,
-                bearing: { a, b in KotlinDouble(value: Double(here.magnetic(a, b) ?? 0)) },
+                bearing: { a, b in KotlinDouble(value: here.magnetic(a, b) ?? 0) },
                 hidden: notebook.hidden
             )
         }
@@ -46,15 +46,15 @@ extension PanelView {
         }
     }
 
-    /// "350 m · 045° mag", the surface and the length first for a track, a line or an area; the bearing only once the
+    /// "350 m · 045° mag" (or in mils), the surface and the length first for a track, a line or an area; the bearing only once the
     /// compass gave the declination.
     private func subLine(_ item: OstieCore.LibraryItem) -> String {
-        let bearing = here.declination == nil ? nil : item.bearing?.intValue
+        let bearing = here.declination == nil ? nil : item.bearingDegrees?.doubleValue
         let distance = item.distance.map { Search.shared.distanceText(meters: $0.doubleValue) }
         return [
             item.surface.map { DrawnKt.formatSurface(squareMeters: $0.doubleValue) },
             item.length.map { Search.shared.distanceText(meters: $0.doubleValue) },
-            distance.map { d in bearing.map { String(format: "%@ · %03d° mag", d, $0) } ?? d },
+            distance.map { d in bearing.map { "\(d) · \(angles.format(degrees: $0)) mag" } ?? d },
         ].compactMap { $0 }.joined(separator: " · ")
     }
 
@@ -72,7 +72,7 @@ extension PanelView {
             if point, let at = places.first, let me = here.map?.userLocation?.location, me.horizontalAccuracy >= 0 {
                 let mine = LatLon(lat: me.coordinate.latitude, lon: me.coordinate.longitude)
                 let d = Search.shared.distanceText(meters: UtmProjection.shared.distanceMeters(a: mine, b: at))
-                Text(here.magnetic(mine, at).map { String(format: "From me: %@ · %03d° mag", d, $0) } ?? "From me: \(d)")
+                Text(here.magnetic(mine, at).map { "From me: \(d) · \(angles.format(degrees: $0)) mag" } ?? "From me: \(d)")
                     .font(.system(size: 14)).opacity(0.7).padding(EdgeInsets(top: 2, leading: 14, bottom: 2, trailing: 14))
             }
             let track = o.kind == Kinds.shared.TRACK
