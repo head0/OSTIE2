@@ -74,6 +74,11 @@ extension PanelView {
                     .font(.system(size: Look.small)).foregroundStyle(p.muted)
                     .padding(EdgeInsets(top: 2, leading: Look.padding, bottom: 2, trailing: Look.padding))
             }
+            // The walking time (F3): from me to a point; along a line; around an area. None for a track or outside the relief.
+            if o.kind != Kinds.shared.TRACK, let walk = walk(places, point: point, area: area) {
+                Text(tr("walk", walk)).font(.system(size: Look.small)).foregroundStyle(p.muted)
+                    .padding(EdgeInsets(top: 2, leading: Look.padding, bottom: 2, trailing: Look.padding))
+            }
             let track = o.kind == Kinds.shared.TRACK
             if point, let at = places.first {
                 line(tr("go_there")) {
@@ -89,6 +94,15 @@ extension PanelView {
                 }
             }
             if point { line(tr("change_symbol"), value: "›") { panel = .symbols(id) } }
+            // Each touch, the next rings of the core's list, none after the last (F3).
+            if point {
+                let rings = PointRings.shared.read(value: o.fields[Fields.shared.RINGS])
+                line(tr("rings"), value: rings.isEmpty ? tr("state_no") : PointRings.shared.text(rings: rings)) {
+                    let choices = PointRings.shared.choices
+                    let next = choices[((choices.firstIndex(of: rings) ?? -1) + 1) % choices.count]
+                    notebook.points.update(id: o.id, fields: [Fields.shared.RINGS: PointRings.shared.write(rings: next)])
+                }
+            }
             line(tr("rename"), value: "›") {
                 name = o.name ?? ""
                 panel = .rename(id)
@@ -115,6 +129,14 @@ extension PanelView {
                 }
             }
         }
+    }
+
+    private func walk(_ places: [LatLon], point: Bool, area: Bool) -> String? {
+        if point {
+            guard let to = places.first, let me = here.me else { return nil }
+            return ReliefFiles.walk([me, to])
+        }
+        return ReliefFiles.walk(area ? places + places.prefix(1) : places)
     }
 
     private func shown(_ o: MapObject) -> Bool { !notebook.hidden.contains(o.id as! AnyHashable) }

@@ -213,6 +213,7 @@
 "put_on_top" = "Montrer en premier";
 "rename" = "Renommer";
 "retry" = "Réessayer";
+"rings" = "Cercles";
 "rings_every" = "Cercles tous les %@";
 "search_button" = "Chercher";
 "search_hint" = "MGRS, 47 12-7, lat lon, un lieu, une adresse";
@@ -312,6 +313,7 @@
 "track_stopped" = "Trace enregistrée";
 "under_the_position" = "Sous la position";
 "waiting_gps" = "En attente du GPS…";
+"walk" = "Marche %1$@";
 "wheel_area" = "Zone";
 "wheel_copy" = "Copier position";
 "wheel_end_measure" = "Fin de mesure";

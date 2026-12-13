@@ -123,6 +123,46 @@ final class ToolLayers {
             dots.predicate = NSPredicate(format: "$geometryType == %@", "Point")
             style.addLayer(dots)
         }
+        addPointRings(style)
+    }
+
+    /// The rings kept on points (F3), as Android's `addPointRings`: a white casing, the short-dashed ring, its distance
+    /// written at its top. The short dashes and the figures tell it from the measure's long-dashed rings.
+    private func addPointRings(_ style: MLNStyle) {
+        let core = MapColours.shared
+        let rings = add(style, "ostie-point-rings")
+        style.addLayer(line("ostie-point-rings-casing", rings, core.WHITE, core.POINT_RING_CASING))
+        style.addLayer(line("ostie-point-rings-layer", rings, core.POINT_RING, core.POINT_RING_WIDTH,
+                            dashes: [core.POINT_RING_DASH, core.POINT_RING_GAP]))
+        let labels = MLNSymbolStyleLayer(identifier: "ostie-point-rings-labels", source: add(style, "ostie-point-ring-labels"))
+        labels.text = NSExpression(forKeyPath: "label")
+        labels.textFontNames = NSExpression(forConstantValue: ["NotoSans-Regular"]) // the only font shipped
+        labels.textFontSize = NSExpression(forConstantValue: core.POINT_RING_TEXT_SIZE)
+        labels.textColor = NSExpression(forConstantValue: Grid.colour(core.POINT_RING, theme))
+        labels.textHaloColor = NSExpression(forConstantValue: Grid.colour(core.WHITE, theme))
+        labels.textHaloWidth = NSExpression(forConstantValue: core.GRID_NUMBER_HALO)
+        labels.textAnchor = NSExpression(forConstantValue: "bottom")
+        labels.textAllowsOverlap = NSExpression(forConstantValue: true)
+        style.addLayer(labels)
+    }
+
+    private func drawPointRings() {
+        var lines: [[LatLon]] = []
+        var labels: [MLNPointFeature] = []
+        let notebook = Notebook.shared
+        for o in notebook.session.state().objects.values where o.kind == Kinds.shared.POI && !notebook.hidden.contains(o.id as! AnyHashable) {
+            guard let centre = LibraryKt.placesOf(o: o).first else { continue }
+            for r in PointRings.shared.read(value: o.fields[Fields.shared.RINGS]) {
+                lines.append(RangeRings.shared.ring(center: centre, meters: r.doubleValue, points: 72))
+                let top = UtmProjection.shared.destination(from: centre, degrees: 0, meters: r.doubleValue)
+                let label = MLNPointFeature()
+                label.coordinate = CLLocationCoordinate2D(latitude: top.lat, longitude: top.lon)
+                label.attributes = ["label": PointRings.shared.text(rings: [r])]
+                labels.append(label)
+            }
+        }
+        sources["ostie-point-rings"]?.shape = polylines(lines)
+        sources["ostie-point-ring-labels"]?.shape = MLNShapeCollectionFeature(shapes: labels)
     }
 
     /// Over my points: the measure, the frame of *Keep the map*, then the target of *Go there* (U4, as Android's
@@ -205,6 +245,7 @@ final class ToolLayers {
             return dot
         }
         sources["ostie-target"]?.shape = MLNShapeCollectionFeature(shapes: target.map { [$0] } ?? [])
+        drawPointRings()
     }
 
     /// The line from the measure's start to the crosshair, and range rings around the start: as the map moves.
@@ -281,6 +322,7 @@ struct NavPanel: View {
                     }
                     Text(Search.shared.distanceText(meters: UtmProjection.shared.distanceMeters(a: me, b: target)))
                         .font(.system(size: Look.readout))
+                    if let walk = ReliefFiles.walk([me, target]) { Text(tr("walk", walk)).font(.system(size: Look.readout)) }
                 }
             } else {
                 Text(tr("waiting_gps")).font(.system(size: Look.readout))
@@ -311,6 +353,7 @@ struct MeasurePanel: View {
             if let ground = ReliefFiles.ground(from, to) {
                 GroundProfile(ground: ground, theme: theme)
                 Text(tr("climb", Int(ground.climb.up.rounded()), Int(ground.climb.down.rounded()))).font(.system(size: Look.readout))
+                if let walk = ReliefFiles.walk([from, to]) { Text(tr("walk", walk)).font(.system(size: Look.readout)) }
                 Text(ground.sight.blockedAtMeters.map { tr("sight_blocked", Search.shared.distanceText(meters: $0.doubleValue)) } ?? tr("sight_clear"))
                     .font(.system(size: Look.readout, weight: .bold))
             }
