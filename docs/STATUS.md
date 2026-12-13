@@ -3,6 +3,27 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## Field tools (D-91): F4 on iPhone, a sector from a point (13/12/2026)
+
+**Done in code on iPhone**, in the format of D-98. Screenshots: [`screenshots-f4-iphone/`](../screenshots-f4-iphone/README.md).
+
+- **Point sheet → Sector:** the map goes to the point and the drawing panel takes Android's words: *Set this edge*, *Undo*, *No sector*, *Cancel*, and in bold *A drawing, not a safety device.* The first edge at the crosshair, then the second at the range; a second edge on the point or on the first edge's bearing is not taken; a sector half set is dropped.
+- **The sheet** reads *298° – 038° mag · 250 m*, in degrees or mils, the range by the core's rule.
+- **On the map:** the closed wedge of `PointSector.outline`, solid on a white casing, hatched by a pattern image whose lines have their casing, under the points; values from `MapColours.SECTOR*`. The text to paste carries it through the core (field 8).
+- **About:** the two texts now use Android's keys (`build`, `build_changed`).
+- **Differs from Android:** the bearings wait for the compass, as every bearing on iPhone: until then the sheet gives the range alone and the panel the distance alone. The magnetic correction is that of where I stand, not of the point. No keys.
+- **For Hugo to read (both phones):** in French *Undo* and *Cancel* are both *Annuler*, side by side in this panel (*Annuler · Pas de secteur · Annuler*); the two instructions say *Déplacez … posez-le* (*vous*, where the rest says *tu*). Android's words, copied as they are.
+- **For screenshots only:** the launch arguments `-tool sector`, `sectorAim`, `sectorBeside`.
+
+**Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test`, simulator build; screenshots on the iPhone 16e simulator, landscape and portrait, day, night, red night, one in French; 0 red-night pixels with green or blue. **Not checked:** a real iPhone; any touch (the four buttons, the *Sector* line); a real compass; mils on screen; a text with a sector pasted from one phone to the other (the core's tests cover the format).
+
+**For Hugo, on your iPhone in airplane mode** (after the merge, `git pull` in your copy, then ▶ in Xcode, landscape):
+
+1. **Menu** → **My points and tracks** → a point → **Sector**: move the map to about 300°, **Set this edge**; to about 020° at 250 m, **Set this edge**.
+2. The wedge is drawn, hatched; the sheet reads the two bearings and 250 m.
+3. Close and reopen the app: the sector is still there.
+4. **Red night**: the wedge and its hatching are seen, apart from the rings and the measure.
+
 ## Field tools (D-91): F4 on Android, a sector from a point (13/12/2026)
 
 **Done in code on Android and in the core**, with the format Hugo approved (D-98, written by its own pull request). Screenshots: [`screenshots-f4/`](../screenshots-f4/README.md).

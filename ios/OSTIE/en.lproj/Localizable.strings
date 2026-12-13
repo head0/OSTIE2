@@ -17,6 +17,8 @@
 "angles_mils" = "Mils (6400)";
 "back" = "Back";
 "back_bearing" = "Back: %1$@ mag";
+"build" = "Build %1$@ · %2$@";
+"build_changed" = "with local changes";
 "cancel" = "Cancel";
 "cannot_draw" = "Cannot be drawn, skipped: %1$ld";
 "change" = "Change";
@@ -99,8 +101,6 @@
 "hide_all" = "Hide all";
 "import_file" = "Import a map file…";
 "ios_add_source_title" = "Add a map source";
-"ios_build" = "Build %1$@ · %2$@";
-"ios_build_changed" = "with local changes";
 "ios_cut_keep_open" = "Keep OSTIE on the screen: the cut waits while OSTIE is away, and goes on when you come back.";
 "ios_delete_map_title" = "Delete the map?";
 "ios_downloading_percent" = "Downloading %1$ld %%";
@@ -119,6 +119,7 @@
 "ios_screen" = "Screen";
 "ios_screen_off" = "Switches off normally";
 "ios_screen_stays_on" = "Stays on while OSTIE is in front";
+"ios_sector_aim_no_bearing" = "From the point: %1$@";
 "keep_map_notice" = "Keep the map: pick a map source below, then Cut this view. No source yet? Add a map source… at the bottom of the list.";
 "kept_as_line" = "Kept: %1$@, in My points and tracks, tab Lines";
 "magnetic_bearing" = "%1$@ mag";
@@ -219,6 +220,15 @@
 "search_hint" = "MGRS, 47 12-7, lat lon, a place, an address";
 "search_nothing" = "Nothing found";
 "search_title" = "Search";
+"sector" = "Sector";
+"sector_aim" = "From the point: %1$@ · %2$@ mag";
+"sector_cancel" = "Cancel";
+"sector_first_edge" = "Move the map to the first edge, then set it.";
+"sector_none" = "No sector";
+"sector_not_safety" = "A drawing, not a safety device.";
+"sector_second_edge" = "Move the map to the second edge, at the range, then set it.";
+"sector_set_edge" = "Set this edge";
+"sector_value" = "%1$@ – %2$@ mag · %3$@";
 "see_on_map" = "See on the map";
 "see_them_on_map" = "See them on the map";
 "send_everything" = "Send everything";

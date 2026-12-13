@@ -17,6 +17,8 @@
 "angles_mils" = "Millièmes (6400)";
 "back" = "Retour";
 "back_bearing" = "Contre-azimut : %1$@ mag";
+"build" = "Version %1$@ · %2$@";
+"build_changed" = "avec des changements locaux";
 "cancel" = "Annuler";
 "cannot_draw" = "Impossibles à dessiner, laissés : %1$ld";
 "change" = "Changer";
@@ -99,8 +101,6 @@
 "hide_all" = "Tout masquer";
 "import_file" = "Importer un fichier carte…";
 "ios_add_source_title" = "Ajouter une source de carte";
-"ios_build" = "Version %1$@ · %2$@";
-"ios_build_changed" = "avec des changements locaux";
 "ios_cut_keep_open" = "Garde OSTIE à l'écran : la découpe attend quand tu quittes OSTIE, et reprend quand tu reviens.";
 "ios_delete_map_title" = "Supprimer la carte ?";
 "ios_downloading_percent" = "Téléchargement %1$ld %%";
@@ -119,6 +119,7 @@
 "ios_screen" = "Écran";
 "ios_screen_off" = "S'éteint normalement";
 "ios_screen_stays_on" = "Reste allumé tant qu'OSTIE est devant";
+"ios_sector_aim_no_bearing" = "Depuis le point : %1$@";
 "keep_map_notice" = "Garder la carte : choisis une source de carte ci-dessous, puis Découper cette vue. Pas encore de source ? Ajouter une source de carte… en bas de la liste.";
 "kept_as_line" = "Gardée : %1$@, dans Mes points et traces, onglet Lignes";
 "magnetic_bearing" = "%1$@ mag";
@@ -219,6 +220,15 @@
 "search_hint" = "MGRS, 47 12-7, lat lon, un lieu, une adresse";
 "search_nothing" = "Rien trouvé";
 "search_title" = "Chercher";
+"sector" = "Secteur";
+"sector_aim" = "Depuis le point : %1$@ · %2$@ mag";
+"sector_cancel" = "Annuler";
+"sector_first_edge" = "Déplacez la carte sur le premier bord, puis posez-le.";
+"sector_none" = "Pas de secteur";
+"sector_not_safety" = "Un dessin, pas un dispositif de sécurité.";
+"sector_second_edge" = "Déplacez la carte sur le second bord, à la portée, puis posez-le.";
+"sector_set_edge" = "Poser ce bord";
+"sector_value" = "%1$@ – %2$@ mag · %3$@";
 "see_on_map" = "Voir sur la carte";
 "see_them_on_map" = "Les voir sur la carte";
 "send_everything" = "Tout envoyer";

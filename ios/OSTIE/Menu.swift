@@ -214,8 +214,8 @@ struct PanelView: View {
         day.locale = Locale(identifier: "en_US_POSIX")
         day.dateFormat = "yyyy-MM-dd"
         let date = day.date(from: lines[1]).map { DateFormatter.localizedString(from: $0, dateStyle: .medium, timeStyle: .none) }
-        let text = tr("ios_build", lines[0], date ?? lines[1])
-        return lines[2].isEmpty ? text : "\(text) (\(tr("ios_build_changed")))"
+        let text = tr("build", lines[0], date ?? lines[1])
+        return lines[2].isEmpty ? text : "\(text) (\(tr("build_changed")))"
     }
 
     private var about: some View {
