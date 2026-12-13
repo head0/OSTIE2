@@ -306,10 +306,11 @@ struct DrawPanel: View {
                     .accessibilityLabel("Close")
                 }
                 .padding(EdgeInsets(top: 6, leading: 14, bottom: 0, trailing: 8))
-                Text(([String("\(d.points.count) points")]
-                        + [d.area && d.surface > 0 ? DrawnKt.formatSurface(squareMeters: d.surface) : nil,
-                           d.length > 0 ? Search.shared.distanceText(meters: d.length) : nil].compactMap { $0 })
-                        .joined(separator: " · "))
+                // How many points, then what it measures with each value named (audit 7).
+                Text([d.points.count == 1 ? "1 point" : "\(d.points.count) points",
+                      measures(d.area && d.surface > 0 ? DrawnKt.formatSurface(squareMeters: d.surface) : nil,
+                               d.length > 0 ? DrawnKt.formatLength(meters: d.length) : nil)]
+                    .compactMap { $0 }.joined(separator: "\n"))
                     .font(.system(size: Look.text)).padding(.horizontal, Look.padding)
                 if !d.enough {
                     Text(d.area ? "An area needs 3 points" : "A line needs 2 points").font(.system(size: Look.small)).foregroundStyle(p.muted)

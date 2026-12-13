@@ -22,6 +22,7 @@ enum Look {
     static let actionsButton = CGFloat(Size.shared.ACTIONS_BUTTON)
     static let icon = CGFloat(Size.shared.ICON)
     static let actionsIcon = CGFloat(Size.shared.ACTIONS_ICON)
+    static let actionsRim = CGFloat(Size.shared.ACTIONS_RIM)
     static let wheelItemWidth = CGFloat(Size.shared.WHEEL_ITEM_WIDTH)
     static let wheelItemHeight = CGFloat(Size.shared.WHEEL_ITEM_HEIGHT)
     static let drawKey = CGFloat(Size.shared.DRAW_KEY)

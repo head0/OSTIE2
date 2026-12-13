@@ -26,7 +26,7 @@ extension PanelView {
         } else {
             ForEach(items, id: \.self) { item in
                 HStack(spacing: 0) {
-                    line(item.name, sub: subLine(item)) { panel = .sheet("\(item.id)") }
+                    line(item.name, sub: measured(item), value: whereIs(item)) { panel = .sheet("\(item.id)") }
                     Button { notebook.eye(item.id) } label: {
                         Image(systemName: "eye").font(.system(size: Look.big))
                             .opacity(item.shown ? 1 : Double(Design.shared.HIDDEN_ALPHA))
@@ -42,16 +42,19 @@ extension PanelView {
         }
     }
 
-    /// "350 m · 045° mag" (or in mils), the surface and the length first for a track, a line or an area; the bearing only once the
-    /// compass gave the declination.
-    private func subLine(_ item: OstieCore.LibraryItem) -> String {
-        let bearing = here.declination == nil ? nil : item.bearingDegrees?.doubleValue
-        let distance = item.distance.map { Search.shared.distanceText(meters: $0.doubleValue) }
-        return [
-            item.surface.map { DrawnKt.formatSurface(squareMeters: $0.doubleValue) },
-            item.length.map { Search.shared.distanceText(meters: $0.doubleValue) },
-            distance.map { d in bearing.map { "\(d) · \(angles.format(degrees: $0)) mag" } ?? d },
-        ].compactMap { $0 }.joined(separator: " · ")
+    /// What the thing measures, under its name: one value fits beside the distance, an area's surface or a line's
+    /// length (the sheet gives both). Nothing for a point.
+    private func measured(_ item: OstieCore.LibraryItem) -> String? {
+        if let s = item.surface { return measures(DrawnKt.formatSurface(squareMeters: s.doubleValue), nil) }
+        return measures(nil, item.length.map { Search.shared.distanceText(meters: $0.doubleValue) })
+    }
+
+    /// Where it is from the crosshair, distance over bearing, at the right of the line, as in the search; the bearing
+    /// only once the compass gave the declination.
+    private func whereIs(_ item: OstieCore.LibraryItem) -> String? {
+        guard let d = item.distance.map({ Search.shared.distanceText(meters: $0.doubleValue) }) else { return nil }
+        guard here.declination != nil, let b = item.bearingDegrees?.doubleValue else { return d }
+        return "\(d)\n\(angles.format(degrees: b)) mag"
     }
 
     /// An object's sheet: where it is in large, then the lines of Android's mock-up the iPhone has so far.
@@ -61,9 +64,8 @@ extension PanelView {
             let point = o.kind == Kinds.shared.POI
             let area = o.kind == Kinds.shared.AREA
             let big = point ? places.first.map { ReadoutPanel.format(format).format(p: $0) }
-                : ([area ? DrawnKt.formatSurface(squareMeters: Shapes.shared.surface(points: places)) : nil]
-                    + [Search.shared.distanceText(meters: Shapes.shared.length(points: places, closed: area))]).compactMap { $0 }
-                    .joined(separator: " · ")
+                : measures(area ? DrawnKt.formatSurface(squareMeters: Shapes.shared.surface(points: places)) : nil,
+                           Search.shared.distanceText(meters: Shapes.shared.length(points: places, closed: area)))
             if let big { Text(big).font(.system(size: Look.text, weight: .bold)).padding(.horizontal, Look.padding) }
             if point, let at = places.first, let me = here.map?.userLocation?.location, me.horizontalAccuracy >= 0 {
                 let mine = LatLon(lat: me.coordinate.latitude, lon: me.coordinate.longitude)
@@ -152,5 +154,15 @@ extension PanelView {
             }
         }
         .padding(14)
+    }
+}
+
+/// The measures of a line or an area, each named, as Android's `measures`: two numbers side by side say what they are.
+func measures(_ surface: String?, _ length: String?) -> String? {
+    switch (surface, length) {
+    case let (s?, l?): "Surface \(s) · perimeter \(l)"
+    case let (nil, l?): "Length \(l)"
+    case let (s?, nil): "Surface \(s)"
+    default: nil
     }
 }
