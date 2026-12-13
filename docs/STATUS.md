@@ -200,7 +200,49 @@ Set up in WSL (Ubuntu 24.04, 26 GB, disk on D:, files on H:), described in [`WOR
 
 Checks on the PC files: `pmtiles verify` passes on all four; `check.py contours`: 55,634 tiles, 1,672,181 lines, elevations 5 to 1490 m, all multiples of 5, nothing below -500 m (the C5b border fix works on the real region); `check_schema.py`: every style layer finds features. **To explain, not done here:** the contours file is 134 MB smaller than the runner's 410 MB (same lines rule, same tippecanoe 2.49 / GDAL 3.8.4 as far as the logs say); the C5b figure may predate the border fix, to compare against the artifact of that run. The step times come from a 20 s sampling of the running programs; the "other" bucket is not reliable.
 
-Not done: building without the network, upload to a release, monthly run (`WORKSHOP.md`, last section). The Luxembourg grid is tiny against Grand Est: its speed-up (about 1.5x) is a first figure, not a forecast for France.
+**Grand Est again and PACA (W2, 12/12/2026).** The first try with C5c on `main` (43d2131) ran out of memory in the contours step, twice (8 workers: killed at 3.7 min, one process at 22 GB; 2 workers: 25 GB after 40 of 73 strips). Cause: the parent process kept the coordinates of every line piece cut at a strip seam. Fixed in `OSTIE-Maps` #17 (merged, fc0be9b): the pieces go to disk, the parent keeps only their ends. Old and new code give byte-identical files on Luxembourg.
+
+| Grand Est on the PC | before C5c (c8b5be4) | with the fix (C5d) |
+| --- | --- | --- |
+| BD TOPO, map, names | about 3 + 8.5 + 1.4 min | 8.7 min map, 1.3 min names |
+| Elevation grid | 3 h 02 (one block at a time) | 1 h 04 (3 at a time) |
+| Contours | 31 min | 38 min |
+| Relief | 14 min | 15 min |
+| **Total** | **3 h 59** | **2 h 09** |
+| Contours peak memory (whole machine) | about 8 GB | 5.9 GB (6.2 GB when run alone) |
+| Peak disk | 47 GB | about 60 GB |
+| Contours file | 276.5 MB | 276.6 MB |
+
+Checks on the new Grand Est: `pmtiles verify`, `check.py contours` (55,634 tiles, 1,672,185 lines in tiles against 1,672,181, 5 to 1490 m), `check_schema.py` pass. Against the first file: same tile ids; on 300 random zoom-14 tiles no unmatched piece, worst distance 11.9 m (150 tiles on strip seams 15.7 m; 150 on the region's border 7.6 m, except one 9.6 m fragment at a tile edge with no counterpart). Likely the GDAL 3.8 single-pass difference C5c describes; not proven for every place. The 410 MB of the runner against about 276 MB here is still not explained.
+
+**Provence-Alpes-Côte d'Azur built** (trial entry, `OSTIE-Maps` #16, BD TOPO `R93` 15/09/2026), same code: **2 h 08** total; map 17 min, names 1 min, elevation 40 min (195 blocks), contours 61 min, relief 6 min; peak memory 11.1 GB, peak disk 76 GB. Files: map 562 MB, relief 101 MB, contours 430 MB, names 15 MB. Checks pass; contours run from -30 to 4070 m (the -30 m was not looked into). Not seen in the app.
+
+**The rest of France, queued on the PC since 12/12/2026 11:04** (`OSTIE-Maps` #16, merged: the French regions in `regions-trial.json`, `build-region.sh`, `build-queue.sh`). One region after the other, each checked (`pmtiles verify`, `check.py contours`), no retry. The queue ended on 13/12/2026 at 06:59: every region built and passed its checks except Pays de la Loire. Status on the PC: `~/ostie/queue-status.txt`; files in `H:\OSTIE-data\out\<id>`. Nouvelle-Aquitaine is cut at 45.1° N.
+
+| Region | Result | Time | Map / relief / contours / names |
+| --- | --- | --- | --- |
+| Grand Est | built | 2 h 09 | 696 / 177 / 277 / 29 MB |
+| Provence-Alpes-Côte d'Azur | built | 2 h 08 | 562 / 101 / 430 / 15 MB |
+| Hauts-de-France | built | 58 min | 473 / 71 / 66 / 25 MB |
+| Normandie | built | 1 h 10 | 404 / 62 / 62 / 21 MB |
+| Île-de-France | built | 29 min | 302 / 26 / 23 / 20 MB |
+| Auvergne-Rhône-Alpes | built | 3 h 51 | 1158 / 219 / 739 / 46 MB |
+| Nouvelle-Aquitaine (north) | built | 1 h 37 | 680 / 95 / 125 / 22 MB |
+| Nouvelle-Aquitaine (south) | built | 1 h 56 | 529 / 114 / 274 / 19 MB |
+| Bourgogne-Franche-Comté | built | 1 h 38 | 605 / 127 / 210 / 22 MB |
+| Occitanie | built | 3 h 41 | 1095 / 182 / 557 / 38 MB |
+| Centre-Val de Loire | built | 1 h 22 | 472 / 83 / 67 / 17 MB |
+| Pays de la Loire | built from the June 2026 edition, checks passed (see below) | 39 min | 516 / 81 / 72 / 20 MB |
+| Bretagne | built, checks passed | 1 h 15 | 452 / 49 / 54 / 20 MB |
+| Corse | built, checks passed | 33 min | 104 / 17 / 96 / 1 MB |
+
+**Sending a region to GitHub** (`OSTIE-Maps` #18, merged): `send.py`, run from Windows, dry run unless `--upload`; a new release per upload, the regions already published keep their addresses; it also writes the table of what the phone can download in the `OSTIE-Maps` README; the monthly schedule of *Publish maps* is removed. Grand Est, PACA, Hauts-de-France, Normandie and Île-de-France were published on 12/12/2026 (release `maps-20261212-1353`); publishing the next regions waits for Hugo's word.
+
+**Pays de la Loire failed (13/12/2026):** IGN's GeoPackage of `R52`, edition 15/09/2026 (751 MB, size as announced), holds 31 tables and no `region`, `departement`, `commune`, `zone_de_vegetation` nor `parc_ou_reserve`, so the map has no land, forests or boundaries. `pmtiles verify` failed on it; `check_schema.py` also did, but alone it would not have blocked (`build-region.sh` only reports it). Rebuilt the same day, that region only, from the edition of 15/06/2026 (all the layers, 11.8 GB unpacked): `BDTOPO_EDITION=2026-06-15 FILE=regions-trial.json maps/build-region.sh pays-de-la-loire`; every check passes. No recipe change, so a later build takes the latest edition again: read its checks before sending it.
+
+**IGN downloads kept, one region measured (Normandie):** 11.6 GB on `H:`, that is 1.6 GB of BD TOPO archive and 9.9 GB of RGE ALTI blocks, against 0.55 GB of files built.
+
+Not done: building without the network, monthly run (`WORKSHOP.md`, last section). The Luxembourg grid is tiny against Grand Est: its speed-up (about 1.5x) is a first figure, not a forecast for France.
 
 ## Open questions for Hugo
 
