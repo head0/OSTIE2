@@ -605,3 +605,15 @@ Statuses: **accepted**, **proposed** (to be validated), **replaced**.
 **Context:** on his iPhone Hugo found the MapLibre logo and its (i) button too large on the map; in red night the (i) turned blue when touched, against D-74. Both are the library's defaults, shown on Android too; MapLibre's licence does not ask for them on the map.
 **Choice (Hugo):** "Si Maplibre n'oblige pas alors on ne le met pas sur la carte en revanche on peut créditer tout le monde sur le git et dans les "a propos" au fond des réglages."
 **What it changes:** the logo and the (i) button are hidden on the map, on both phones. Everyone is credited in two places: the repository, and *Settings › About, licences* in the app (MapLibre and the other libraries, and the map data: IGN, OpenStreetMap and the others). Android has that page already: MapLibre is added to it if missing. The iPhone gets it with its Settings (iP6).
+
+### D-91 — Field tools for hunting, hiking and reconnaissance: blocks F1 to F6, the seven picks of ADR 0009 · accepted · 13/12/2026
+**Context:** Hugo asked when the tools for hunting and the outdoors come ("les outils \"chasses / outoor etc c'est pour quand ?\""), then asked for a design study before building ("une réflexion design puis mise en prod"). The study is [`adr/0009-field-tools.md`](adr/0009-field-tools.md); D-76 had drawn part of these tools in the mock-up without putting them in the plan.
+**Choice (Hugo):** asked whether he takes the seven picks of the study's part 5 as they are: "Oui, tous".
+1. F1 to F3 are built now, before the routing study R0; the missions (F5, F6) after F3, then R0.
+2. Mils are 6400 to the circle.
+3. Walking time follows the hiking clubs' rule (4 km/h on the flat, 300 m an hour up, 500 m an hour down, the longer of flat and climb plus half the shorter), not the mock-up's.
+4. A *light for hunting* pill: sunrise − 1 h and sunset + 1 h, the offset changeable, never worded as "allowed"; off until chosen.
+5. The sector drawn from a stand (F4) is kept, after F3, with the line "a drawing, not a safety device".
+6. Rings and sector are saved on the point (a new optional field of the objects format), not shown only while its sheet is open.
+7. Nothing of the study's *later* list goes in the plan now (bearings from two landmarks, offline declination on iPhone, view from a stand, steepness layer, land parcels); the iPhone declination comes first when one is wanted.
+**What it changes:** rows F1 to F6 in [`PLAN-phase2.md`](PLAN-phase2.md), before R0. The app informs and never says what is permitted (ADR 0009, part 3). Each block covers both phones, the logic in the core.
