@@ -54,6 +54,7 @@ import ostie.core.Kinds
 import ostie.core.MapObject
 import ostie.core.ObjectId
 import ostie.core.PointEdits
+import ostie.core.PointRings
 import ostie.core.PointSymbols
 import ostie.core.Session
 import ostie.core.Shapes
@@ -61,6 +62,7 @@ import ostie.core.TrackRecorder
 import ostie.core.app.Numbers
 import ostie.core.app.ReadoutItem
 import ostie.core.app.SkyPill
+import ostie.core.app.Walking
 import ostie.core.app.length
 import ostie.core.design.MapColours
 import ostie.core.grid.AngleUnit
@@ -237,6 +239,7 @@ class MainActivity : ComponentActivity() {
                     draw = draw,
                     formatPlace = { coordinateFormat.format(it) },
                     fromMeTo = ::fromMeTo,
+                    walk = ::walkMinutes,
                 )
             }
         }
@@ -396,6 +399,7 @@ class MainActivity : ComponentActivity() {
             )
             it.addShapes(SHAPES_SOURCE, shapeFeatures(shapes()))
             it.addShapes(DRAFT_SOURCE, draftFeatures(draw.state))
+            it.addPointRings(RINGS_SOURCE, ringFeatures(pois()))
             it.addPoints(POINTS_SOURCE, pois(), resources.displayMetrics.density)
             it.addLine(FRAME_SOURCE, MapColours.FRAME, MapColours.FRAME_WIDTH, keepFrame())
             it.addLine(MEASURE_SOURCE, MapColours.MEASURE, MapColours.MEASURE_WIDTH)
@@ -752,7 +756,33 @@ class MainActivity : ComponentActivity() {
             UtmProjection.distanceMeters(me, target),
             magnetic,
             heading?.let { (magnetic - it).toFloat() },
+            walkMinutes(listOf(me, target)),
         )
+    }
+
+    /** The last walking times worked out, by their path rounded to about 10 m: a path is read once, not each frame. */
+    private val walks = LinkedHashMap<List<Pair<Int, Int>>, Int?>()
+
+    /**
+     * Minutes to walk along [places] by the hiking clubs' rule (F3, `Walking`), with the climb read from the relief;
+     * one place alone is the way from me to it. `null` without a fix or where the relief does not cover the whole
+     * way: no time rather than a wrong one.
+     */
+    private fun walkMinutes(places: List<LatLon>): Int? {
+        val path = if (places.size == 1) listOf(myLocation ?: return null, places.single()) else places
+        val key = path.map { (it.lat * 10_000).roundToInt() to (it.lon * 10_000).roundToInt() }
+        if (key in walks) return walks[key]
+        val elevations = mutableListOf<Double>()
+        var known = true
+        for ((a, b) in path.zipWithNext()) {
+            val samples = (UtmProjection.distanceMeters(a, b) / WALK_STEP_METERS).toInt().coerceIn(2, PROFILE_SAMPLES)
+            val part = stack.profile(a, b, samples)
+            if (part == null) known = false else elevations += part
+        }
+        val minutes = if (known) Walking.minutes(length(path), Terrain.climb(elevations)) else null
+        if (walks.size >= WALKS_KEPT) walks.remove(walks.keys.first())
+        walks[key] = minutes
+        return minutes
     }
 
     /** True bearing minus the declination of the World Magnetic Model at `from`, computed offline. */
@@ -984,6 +1014,15 @@ class MainActivity : ComponentActivity() {
                         refreshTracks()
                         toast(getString(R.string.track_deleted))
                     }
+                }
+
+                override fun setRings(
+                    o: MapObject,
+                    rings: List<Int>,
+                ) {
+                    session.update(o.id, mapOf(Fields.RINGS to PointRings.write(rings)))
+                    saveSession()
+                    refreshPoints()
                 }
 
                 override fun hiddenChanged() {
@@ -1609,7 +1648,10 @@ class MainActivity : ComponentActivity() {
 
     private fun refreshPoints() {
         val density = resources.displayMetrics.density
-        map?.style?.let { it.getSourceAs<GeoJsonSource>(POINTS_SOURCE)?.setGeoJson(it.pointFeatures(pois(), density)) }
+        map?.style?.let {
+            it.getSourceAs<GeoJsonSource>(RINGS_SOURCE)?.setGeoJson(ringFeatures(pois()))
+            it.getSourceAs<GeoJsonSource>(POINTS_SOURCE)?.setGeoJson(it.pointFeatures(pois(), density))
+        }
     }
 
     // --- Session (F-16): full local backup, until the storage question is settled ---
@@ -1684,6 +1726,11 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val TAG = "OSTIE"
         const val POINTS_SOURCE = "ostie-points"
+        const val RINGS_SOURCE = "ostie-point-rings"
+
+        /** The relief is read every this many metres along a path for its walking time, at most [PROFILE_SAMPLES]. */
+        const val WALK_STEP_METERS = 25.0
+        const val WALKS_KEPT = 16
         const val POINT_REACH_DP = 24
 
         // See on the map: a track shorter than this is shown like a point; the margin around a longer one.

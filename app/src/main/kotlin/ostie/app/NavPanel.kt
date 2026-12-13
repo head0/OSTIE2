@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ostie.core.app.Walking
 import ostie.core.grid.AngleUnit
 
 /**
@@ -29,6 +30,8 @@ data class NavInfo(
     val magneticBearing: Double? = null,
     /** Where the point is, clockwise from the top of the screen. */
     val arrowDegrees: Float? = null,
+    /** The walking time there (F3); `null` where the relief does not cover the way. */
+    val walkMinutes: Int? = null,
 )
 
 /** The arrow that turns with the phone, the magnetic bearing and the straight-line distance. */
@@ -56,6 +59,7 @@ fun NavPanel(
                     style = style.copy(fontSize = Look.FIGURE, fontWeight = FontWeight.Bold),
                 )
                 BasicText(formatDistance(nav.distanceMeters), style = style)
+                nav.walkMinutes?.let { BasicText(stringResource(R.string.walk, Walking.text(it)), style = style) }
             }
         }
     }

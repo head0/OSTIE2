@@ -224,6 +224,17 @@ object MapColours {
     const val AREA_FILL = 0.18f
     const val DRAFT_DOT_RADIUS = 5f
 
+    /**
+     * Rings around a point (F3): a dark dashed line over a white casing, its distance written at its top. The dashes
+     * and the casing tell it from the map's black paths and from the measure's solid red rings (rule 3).
+     */
+    const val POINT_RING = "#222222"
+    const val POINT_RING_WIDTH = 1.5f
+    const val POINT_RING_CASING = 4f
+    const val POINT_RING_DASH = 3f
+    const val POINT_RING_GAP = 2f
+    const val POINT_RING_TEXT_SIZE = 13f
+
     /** The eight colours of a drawing, by their name in the objects format. */
     val DRAWING =
         mapOf(

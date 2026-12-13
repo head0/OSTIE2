@@ -70,6 +70,7 @@ class LibraryTest {
                 "Go there",
                 "See on the map",
                 "Change the symbol",
+                "Rings",
                 "Rename",
                 "Copy the position",
                 "On the map",
@@ -179,6 +180,13 @@ class LibraryTest {
                     session.update(o.id, mapOf(Fields.COLOUR to colour))
                 }
 
+                override fun setRings(
+                    o: MapObject,
+                    rings: List<Int>,
+                ) {
+                    session.update(o.id, mapOf(Fields.RINGS to ostie.core.PointRings.write(rings)))
+                }
+
                 override fun hiddenChanged() {
                     did += "redraw"
                 }
@@ -238,6 +246,44 @@ class LibraryTest {
     private fun keys(vararg codes: Int) = codes.forEach { lib.handleKey(it) }
 
     @Test
+    fun F3_eachPressOnRingsGivesTheNextAndKeepsThemOnThePoint() {
+        val stand = point("Big oak", 49.801, 6.30)
+        lib.openMenu()
+        keys(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_CENTER)
+        // Rings is the fourth line of a point's sheet.
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(
+            "50 100",
+            session
+                .state()
+                .objects[stand]
+                ?.fields
+                ?.get(Fields.RINGS),
+        )
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(
+            "100 200",
+            session
+                .state()
+                .objects[stand]
+                ?.fields
+                ?.get(Fields.RINGS),
+        )
+        // After the last choice, none: the field is emptied, so the point has no rings.
+        repeat(ostie.core.PointRings.choices.size - 2) { keys(KeyEvent.KEYCODE_DPAD_CENTER) }
+        assertEquals(
+            "",
+            session
+                .state()
+                .objects[stand]
+                ?.fields
+                ?.get(Fields.RINGS)
+                .orEmpty(),
+        )
+    }
+
+    @Test
     fun withKeysOnlyAPointIsFoundRenamedAndDeleted() {
         val near = point("Near", 49.801, 6.30)
         val far = point("Far", 49.90, 6.30)
@@ -246,8 +292,9 @@ class LibraryTest {
         keys(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(LibraryScreen.Sheet(far, LibraryTab.POINTS, LibraryScreen.Lists(LibraryTab.POINTS)), lib.screen)
 
-        // Rename is the fourth line; letters are left to the text field.
+        // Rename is the fifth line; letters are left to the text field.
         keys(
+            KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_DOWN,

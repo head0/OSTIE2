@@ -309,7 +309,7 @@ struct DrawPanel: View {
                 // How many points, then what it measures with each value named (audit 7).
                 Text([trN("n_points", d.points.count),
                       measures(d.area && d.surface > 0 ? DrawnKt.formatSurface(squareMeters: d.surface) : nil,
-                               d.length > 0 ? DrawnKt.formatLength(meters: d.length) : nil)]
+                               d.length > 0 ? Search.shared.distanceText(meters: d.length) : nil)]
                     .compactMap { $0 }.joined(separator: "\n"))
                     .font(.system(size: Look.text)).padding(.horizontal, Look.padding)
                 if !d.enough {

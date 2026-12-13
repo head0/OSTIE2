@@ -401,4 +401,7 @@
     <string name="measure_area">Surface %1$s · périmètre %2$s</string>
     <!-- The decimal mark of the numbers read on screen (U3); never of text read back. -->
     <string name="decimal_mark">,</string>
+    <!-- F3 : temps de marche et cercles autour d’un point -->
+    <string name="walk">Marche %1$s</string>
+    <string name="rings">Cercles</string>
 </resources>
