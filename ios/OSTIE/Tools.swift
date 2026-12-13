@@ -24,6 +24,8 @@ final class Tools: ObservableObject {
         var sectorOf: String?
         var stand: LatLon?
         var sector: Bool { sectorOf != nil }
+        /// The point being moved: it takes the place under the crosshair.
+        var moveOf: String?
         var area: Bool { kind == Kinds.shared.AREA }
         var enough: Bool { points.count >= (sector ? 2 : Int(Shapes.shared.minPoints(kind: kind))) }
         var length: Double { Shapes.shared.length(points: points, closed: area) }
@@ -57,12 +59,28 @@ final class Tools: ObservableObject {
     func finish() {
         guard let d = draft else { return }
         draft = nil
-        guard d.enough else { return } // a sector half set is dropped, the point keeps the one it had
+        guard d.moveOf == nil, d.enough else { return } // a sector half set is dropped, the point keeps the one it had
         if let id = d.sectorOf, let stand = d.stand {
             if let sector = PointSector.shared.of(stand: stand, first: d.points[0], second: d.points[1]) { Self.keep(sector, on: id) }
         } else {
             save(d.kind, d.colour, d.points)
         }
+    }
+
+    // MARK: moving a point
+
+    /// The map goes to the point; it then takes the place set under the crosshair.
+    func startMove(_ id: String, _ from: LatLon, _ here: Here) {
+        draft = Draft(kind: Kinds.shared.POI, moveOf: id)
+        guard let map = here.map else { return }
+        map.setCenter(CLLocationCoordinate2D(latitude: from.lat, longitude: from.lon), animated: false)
+        here.update(map)
+    }
+
+    func move(to place: LatLon) {
+        guard let id = draft?.moveOf, let o = Notebook.shared.object(id) else { return }
+        draft = nil
+        Notebook.shared.points.update(id: o.id, fields: [Fields.shared.LAT: "\(place.lat)", Fields.shared.LON: "\(place.lon)"])
     }
 
     // MARK: a sector from a point (F4, D-98), as Android's `DrawController`
@@ -157,6 +175,16 @@ final class ToolLayers {
             line.lineColor = NSExpression(forKeyPath: "colour")
             line.lineWidth = NSExpression(forConstantValue: MapColours.shared.SHAPE_WIDTH)
             style.addLayer(line)
+            // An area's name, inside it, in its colour.
+            let names = MLNSymbolStyleLayer(identifier: "\(id)-names", source: source)
+            names.text = NSExpression(forKeyPath: "name")
+            names.textFontNames = NSExpression(forConstantValue: ["NotoSans-Regular"])
+            names.textFontSize = NSExpression(forConstantValue: MapColours.shared.POINT_RING_TEXT_SIZE)
+            names.textColor = NSExpression(forKeyPath: "colour")
+            names.textHaloColor = NSExpression(forKeyPath: "halo")
+            names.textHaloWidth = NSExpression(forConstantValue: MapColours.shared.GRID_NUMBER_HALO)
+            names.predicate = polygon
+            style.addLayer(names)
             let dots = MLNCircleStyleLayer(identifier: "\(id)-dots", source: source)
             dots.circleRadius = NSExpression(forConstantValue: MapColours.shared.DRAFT_DOT_RADIUS)
             dots.circleColor = NSExpression(forKeyPath: "colour")
@@ -318,7 +346,8 @@ final class ToolLayers {
             ($0.kind == Kinds.shared.LINE || $0.kind == Kinds.shared.AREA) && !notebook.hidden.contains($0.id as! AnyHashable)
         }
         sources["ostie-shapes"]?.shape = MLNShapeCollectionFeature(shapes: shapes.compactMap {
-            shape(LibraryKt.placesOf(o: $0), area: $0.kind == Kinds.shared.AREA, colour: Colours.shared.from(code: $0.fields[Fields.shared.COLOUR]))
+            shape(LibraryKt.placesOf(o: $0), area: $0.kind == Kinds.shared.AREA, colour: Colours.shared.from(code: $0.fields[Fields.shared.COLOUR]),
+                  name: $0.name)
         })
         var draft: [MLNShape & MLNFeature] = []
         if let d = tools.draft {
@@ -383,7 +412,7 @@ final class ToolLayers {
         return RangeRings.shared.step(meters: (seen.ne.latitude - seen.sw.latitude) * 111_320 / 4)
     }
 
-    private func shape(_ points: [LatLon], area: Bool, colour: String) -> (MLNShape & MLNFeature)? {
+    private func shape(_ points: [LatLon], area: Bool, colour: String, name: String? = nil) -> (MLNShape & MLNFeature)? {
         var c = points.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
         let feature: MLNShape & MLNFeature
         if area, c.count >= 3 {
@@ -395,6 +424,7 @@ final class ToolLayers {
         }
         let dark = MapColours.shared.WHITE_CASING.contains(colour)
         feature.attributes = ["colour": ink(DrawnKt.colourHex(colour: colour)), "halo": ink(dark ? MapColours.shared.WHITE : MapColours.shared.BLACK)]
+        if area, let name { feature.attributes["name"] = name }
         return feature
     }
 
@@ -479,7 +509,7 @@ struct DrawPanel: View {
         if let d = tools.draft {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    panelTitle(d.sector ? tr("sector") : d.area ? tr("wheel_area") : tr("wheel_line"))
+                    panelTitle(d.moveOf != nil ? tr("move_point") : d.sector ? tr("sector") : d.area ? tr("wheel_area") : tr("wheel_line"))
                     Spacer()
                     Button { tools.finish() } label: {
                         Text("✕").font(.system(size: Look.text, weight: .bold)).frame(width: Look.header, height: Look.header).contentShape(Rectangle())
@@ -487,7 +517,9 @@ struct DrawPanel: View {
                     .accessibilityLabel(tr("close"))
                 }
                 .padding(EdgeInsets(top: 6, leading: 14, bottom: 0, trailing: 8))
-                if d.sector {
+                if d.moveOf != nil {
+                    moveSteps(p)
+                } else if d.sector {
                     sectorSteps(d, p)
                 } else {
                     // How many points, then what it measures with each value named (audit 7).
@@ -517,6 +549,16 @@ struct DrawPanel: View {
             .monospacedDigit()
             .background(p.panel, in: RoundedRectangle(cornerRadius: Look.corner))
         }
+    }
+
+    @ViewBuilder private func moveSteps(_ p: Palette) -> some View {
+        Text(tr("move_point_step")).font(.system(size: Look.text)).fixedSize(horizontal: false, vertical: true)
+            .padding(EdgeInsets(top: 6, leading: Look.padding, bottom: 0, trailing: Look.padding))
+        VStack(spacing: 8) {
+            key(tr("move_point_here"), p, height: Look.drawMainKey, main: true) { if let place { tools.move(to: place) } }
+            cancel(p)
+        }
+        .padding(10)
     }
 
     /// F4: which edge comes next, where the crosshair is from the point, and, said plainly where the sector is set, that

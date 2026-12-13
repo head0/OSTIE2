@@ -110,6 +110,7 @@
 "ios_kind_point" = "point";
 "ios_kind_track" = "trace";
 "ios_location_off" = "La localisation est coupée pour OSTIE : Réglages de l'iPhone → OSTIE → Position";
+"ios_north" = "Nord en haut";
 "ios_opening" = "Ouverture de %1$@…";
 "ios_paste_sub" = "Un message copié";
 "ios_region_damaged" = "%1$@ : la carte est arrivée abîmée. Réessaie.";
@@ -174,6 +175,9 @@
 "moon_phase_5" = "Gibbeuse décroissante";
 "moon_phase_6" = "Dernier quartier";
 "moon_phase_7" = "Dernier croissant";
+"move_point" = "Déplacer";
+"move_point_here" = "Le poser ici";
+"move_point_step" = "Déplace la carte là où va le point, puis pose-le.";
 "my_maps" = "Mes cartes";
 "my_position" = "Ma position";
 "my_things" = "Mes points et traces";

@@ -3,6 +3,36 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## Hugo's remarks of 13/12/2026, iPhone side
+
+**Done in code on iPhone.** Screenshots: [`screenshots-remarks-iphone/`](../screenshots-remarks-iphone/README.md).
+
+1. **Moving a point** did not exist, on either phone. A point's sheet now has **Move** after *Rename*, as on Android since #77: the map goes to the point, you move the map, **Put it here** (or **Cancel**). It is written through the core's `PointEdits`; its rings and sector go with it.
+2. **Two fingers turn the map.** A compass button appears top right while it is turned; touching it brings north up. The core numbers the grid only in a box with north up, so on a turned map the iPhone places the numbers itself, where each line enters the screen; a number can end up under a point's symbol. My position's wedge turns with the map.
+3. **The app reopens where it was left** (place, zoom, bearing): the core's `LastView` under `last-view`, as on Android, written at each move. The launch arguments `-lat`, `-lon`, `-zoom`, `-direction` still come first.
+4. **The sector's magnetic correction is still that of where you stand, not of the point: not done.** iOS gives the declination only at the phone; Android has a model of the Earth's field (`GeomagneticField`). It needs that model (World Magnetic Model and its coefficients) in the core, for the session that owns it.
+5. **Sector panel in French:** Android's words since #77 (*Revenir*, *Déplace … pose-le*); the temporary `ios_sector_*` keys are gone. **Area names** are written inside the areas, in their colour, as on Android. The Settings line reads *Position, sun and moon* from Android's words.
+
+**Words:** *Move*, its instruction and *Put it here* are Android's; *North up* / *Nord en haut* (the compass button, for a screen reader) is the iPhone's own.
+
+**What differs between the two phones, menu by menu** (read in the code of `main`, nothing fixed here):
+
+- **Short menu:** Android has a fifth line, **All actions** (*Map*: my position, search, map view and layers, next view, my maps, other map on top; *Points and measures*: drop a point, symbol point, go there, measure, record my track; *Settings*: grid, position formats, settings, over lock screen). The iPhone has no such line.
+- **Map button:** Android opens the **Map panel** (Map, Photo, Lines over photo, See-through and its strength, Grid, Relief, Contour lines, Keep this area offline, All my maps). The iPhone opens the Maps screen: it has **no Map panel**, so no photo views and no way to turn relief or contour lines off.
+- **Settings:** Android has **Over lock screen** and **Volume keys**; the iPhone has **Screen** (stays on or not).
+- **Lists:** Android ends each list with **Send or paste**, and starts each line with the point's symbol or the line's shape; the iPhone has neither.
+- **Point sheet:** the same lines on both, walking time, *Rings* and *Sector* included; the iPhone now also has *Move*. The iPhone's sector shows no bearings until its compass has answered. **Line, area and track sheets:** the same.
+- **Wheel:** the same eight.
+- **Hunting tools:** all on the iPhone's `main` (the *Hunt* symbols, rings, sector, walking time, the pills of *Settings* → *What is shown on the map*). If Hugo did not see them, the build on the phone is probably older: *Settings* → *About* says which commit it is.
+
+**Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test`, simulator build; screenshots on the iPhone 16e simulator; the app launched without a place reopened on the one left, bearing included; 0 red-night pixels with green or blue. **Not checked:** a real iPhone; **any touch** (the two-finger turn, the compass button, *Move*); the grid numbers while turning; a real compass on a turned map. **For screenshots only:** `-tool move`, `-direction`.
+
+**For Hugo, on your iPhone** (after the merge, `git pull` in your copy, then ▶ in Xcode, landscape):
+
+1. A point's sheet → **Move**: move the map, **Put it here**: the point is there.
+2. Turn the map with two fingers; touch the compass button: north is up again.
+3. Leave the map somewhere, close OSTIE (swipe it away), open it: same place, same zoom, same turn.
+
 ## Hugo's test remarks of 13/12/2026 (evening), on Android, the core and the map style (14/12/2026)
 
 **Done in code on Android**, with the shared map style and the core. Screenshots, before and after at the same places: [`screenshots-remarks-android/`](../screenshots-remarks-android/README.md).

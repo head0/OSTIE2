@@ -99,6 +99,11 @@ final class Grid: NSObject, MLNMapViewDelegate {
         // The next turn of the main queue: the first call comes while `makeUIView` sets the centre, and nothing may be
         // published during a view update.
         DispatchQueue.main.async { [here] in here.update(view) }
+        // Where the map is left, for the next start: the core's `LastView`, as Android keeps it.
+        let at = view.centerCoordinate
+        UserDefaults.standard.set(LastView(lat: at.latitude, lon: at.longitude, zoom: view.zoomLevel, bearing: view.direction).write(),
+                                  forKey: LastView.companion.KEY)
+        turnMe(view)
         tools.drawMeasure(view)
         draw(view)
     }
@@ -119,7 +124,13 @@ final class Grid: NSObject, MLNMapViewDelegate {
     // The position under the crosshair follows the map while it moves.
     func mapViewRegionIsChanging(_ view: MLNMapView) {
         here.update(view)
+        turnMe(view)
         tools.drawMeasure(view)
+    }
+
+    /// My position's wedge is drawn on the screen: it turns with the map.
+    private func turnMe(_ view: MLNMapView) {
+        view.userLocation.flatMap { view.view(for: $0) as? Me }?.update()
     }
 
     func draw(_ view: MLNMapView) {
@@ -148,18 +159,68 @@ final class Grid: NSObject, MLNMapViewDelegate {
         // The buttons' bottom left corner: numbers under them start below them (D-58).
         let buttons = view.convert(here.buttons, from: nil)
         let clear = buttons.isEmpty ? nil : at(buttons.minX - 6, buttons.maxY + 6)
-        let labels = GridViewKt.labelsFor(
-            lines: grid.lines, southWest: at(inner.minX, inner.maxY), northEast: at(inner.maxX, inner.minY),
-            occupied: occupied, buttons: clear
-        )
+        // The core numbers the lines in a box with north up; a turned map is numbered on the screen instead.
+        let numbered: [(String, [LatLon])] = view.direction == 0
+            ? GridViewKt.labelsFor(lines: grid.lines, southWest: at(inner.minX, inner.maxY), northEast: at(inner.maxX, inner.minY),
+                                   occupied: occupied, buttons: clear).map { ($0.text, $0.path) }
+            : turnedLabels(grid.lines, view, frame: inner, hidden: [panel, buttons])
         sources["ostie-grid"]?.shape = shapes(grid.lines.map(\.points))
         sources["ostie-subgrid"]?.shape = shapes(grid.subLines.map(\.points))
         sources["ostie-junction"]?.shape = shapes(grid.junctions.map(\.points))
-        sources["labels"]?.shape = MLNShapeCollectionFeature(shapes: labels.map { label in
-            let feature = line(label.path)
-            feature.attributes = ["label": label.text]
+        sources["labels"]?.shape = MLNShapeCollectionFeature(shapes: numbered.map { text, path in
+            let feature = line(path)
+            feature.attributes = ["label": text]
             return feature
         })
+    }
+
+    /// One number per line, where it crosses the frame of the screen the numbers keep to: its topmost crossing, then
+    /// the leftmost, outside what the readout and the pills cover.
+    private func turnedLabels(_ lines: [GridLine], _ view: MLNMapView, frame: CGRect, hidden: [CGRect]) -> [(String, [LatLon])] {
+        func place(_ p: CGPoint) -> LatLon {
+            let c = view.convert(p, toCoordinateFrom: view)
+            return LatLon(lat: c.latitude, lon: c.longitude)
+        }
+        var taken = hidden
+        return lines.compactMap { line in
+            let points = line.points.map { view.convert(CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon), toPointTo: view) }
+            var best: (from: CGPoint, to: CGPoint)?
+            for (a, b) in zip(points, points.dropFirst()) {
+                guard let (p, q) = Grid.clip(a, b, frame) else { continue }
+                // Looked at every 8 points, so that a line that enters under the readout is numbered where it comes out.
+                let n = max(1, Int(hypot(q.x - p.x, q.y - p.y) / 8))
+                for i in 0 ... n {
+                    let from = CGPoint(x: p.x + (q.x - p.x) * CGFloat(i) / CGFloat(n), y: p.y + (q.y - p.y) * CGFloat(i) / CGFloat(n))
+                    guard !taken.contains(where: { $0.contains(from) }) else { continue }
+                    if best == nil || (from.y.rounded(), from.x) < (best!.from.y.rounded(), best!.from.x) { best = (from, i <= n / 2 ? q : p) }
+                }
+            }
+            guard let best else { return nil }
+            let length = hypot(best.to.x - best.from.x, best.to.y - best.from.y)
+            guard length > 1 else { return nil }
+            let t = min(1, 40 / length)
+            let end = CGPoint(x: best.from.x + (best.to.x - best.from.x) * t, y: best.from.y + (best.to.y - best.from.y) * t)
+            // Two lines that leave the screen together: the second number moves along its line.
+            taken.append(CGRect(x: best.from.x - 24, y: best.from.y - 16, width: 48, height: 32))
+            return (line.label, [place(best.from), place(end)])
+        }
+    }
+
+    /// The part of the segment inside the rectangle (Liang-Barsky), as its two ends.
+    private static func clip(_ a: CGPoint, _ b: CGPoint, _ r: CGRect) -> (CGPoint, CGPoint)? {
+        var from: CGFloat = 0, to: CGFloat = 1
+        let dx = b.x - a.x, dy = b.y - a.y
+        for (p, q) in [(-dx, a.x - r.minX), (dx, r.maxX - a.x), (-dy, a.y - r.minY), (dy, r.maxY - a.y)] {
+            if p == 0 {
+                if q < 0 { return nil }
+            } else if p < 0 {
+                from = max(from, q / p)
+            } else {
+                to = min(to, q / p)
+            }
+        }
+        guard from <= to else { return nil }
+        return (CGPoint(x: a.x + from * dx, y: a.y + from * dy), CGPoint(x: a.x + to * dx, y: a.y + to * dy))
     }
 
     private func shapes(_ lines: [[LatLon]]) -> MLNShapeCollectionFeature {

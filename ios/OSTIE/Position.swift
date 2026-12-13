@@ -22,6 +22,8 @@ final class Here: ObservableObject {
     /// My position and where the top of the phone points (true north), for *Go there*; `nil` until known.
     @Published var me: LatLon?
     @Published var heading: Double?
+    /// How far the map is turned: the bearing of the top of the screen, 0 for north up.
+    @Published var direction = 0.0
     weak var map: MLNMapView?
     /// A long press on the map, at that place.
     var longPress: ((CLLocationCoordinate2D) -> Void)?
@@ -41,6 +43,7 @@ final class Here: ObservableObject {
         seen = [b.ne, b.sw, CLLocationCoordinate2D(latitude: b.ne.latitude, longitude: b.sw.longitude),
                 CLLocationCoordinate2D(latitude: b.sw.latitude, longitude: b.ne.longitude)].map(Here.latLon)
         place = Here.latLon(view.centerCoordinate)
+        direction = view.direction
     }
 
     /// The *My position* button: asks for the permission the first time, then centres the map on me.

@@ -114,6 +114,12 @@ extension PanelView {
                 name = o.name ?? ""
                 panel = .rename(id)
             }
+            if point, let at = places.first {
+                line(tr("move_point")) {
+                    panel = nil
+                    Tools.shared.startMove(id, at, here)
+                }
+            }
             // A line or an area: each touch, the next of the format's colours (Android's `SheetAction.COLOUR`).
             if o.kind == Kinds.shared.LINE || area {
                 let colour = Colours.shared.from(code: o.fields[Fields.shared.COLOUR])
