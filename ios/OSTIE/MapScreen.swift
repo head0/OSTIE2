@@ -134,7 +134,7 @@ struct MapScreen: View {
             }
             if tools.draft != nil {
                 // Beside the map in landscape; low in portrait, under the crosshair, as on Android.
-                DrawPanel(place: here.place, theme: theme)
+                DrawPanel(place: here.place, theme: theme, here: here, angles: angles)
                     .frame(maxWidth: landscape ? Look.sidePanel : .infinity)
                     .padding(Look.gap)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { drawHeight = $0 }
@@ -353,6 +353,33 @@ extension MapScreen {
                                              y: map.bounds.midY + CGFloat(i / 6 - 1) * 56), toCoordinateFrom: map)
                 Notebook.shared.drop(at: LatLon(lat: at.latitude, lon: at.longitude),
                                      fields: PointSymbols.shared.fields(symbol: symbol, glyph: "CP", change: false), readout: nil)
+            }
+        // `sector`: a point with a sector under the crosshair (`-toolSheet YES` opens its sheet). `sectorAim`: its sector
+        // being set, the first edge taken. `sectorBeside`: a sector beside a point's rings and a measure (F4).
+        case "sector", "sectorAim", "sectorBeside":
+            if let place = here.place {
+                Notebook.shared.drop(at: place, fields: [Fields.shared.SYMBOL: "high-seat"], readout: nil)
+                guard let id = Notebook.shared.session.state().objects.values
+                    .first(where: { LibraryKt.placesOf(o: $0).first == place && $0.fields[Fields.shared.SECTOR] == nil }) else { break }
+                if tool == "sectorAim" {
+                    tools.startSector("\(id.id)", place, here)
+                    move(-80, -100)
+                    if let at = here.place { tools.setEdge(at) }
+                    move(160, 0)
+                } else {
+                    Notebook.shared.points.update(id: id.id, fields: [Fields.shared.SECTOR: PointSector.shared.write(sector: Sector(from: 300, to: 40, range: 250))])
+                    if UserDefaults.standard.bool(forKey: "toolSheet") { panel = .sheet("\(id.id)") }
+                }
+                if tool == "sectorBeside" {
+                    move(170, 0)
+                    if let east = here.place {
+                        Notebook.shared.drop(at: east, fields: [Fields.shared.SYMBOL: "high-seat",
+                                                                Fields.shared.RINGS: PointRings.shared.write(rings: [100])], readout: nil)
+                    }
+                    move(-60, -20)
+                    choose(.measure)
+                    move(-110, -40)
+                }
             }
         // `rings`: a high seat with 100 and 200 m rings under the crosshair; `-toolSheet YES` opens its sheet (F3).
         case "rings":

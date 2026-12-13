@@ -103,6 +103,13 @@ extension PanelView {
                     notebook.points.update(id: o.id, fields: [Fields.shared.RINGS: PointRings.shared.write(rings: next)])
                 }
             }
+            // F4: the sector is set on the map, as a line is drawn (D-98).
+            if point, let at = places.first {
+                line(tr("sector"), value: sectorText(o)) {
+                    panel = nil
+                    Tools.shared.startSector(id, at, here)
+                }
+            }
             line(tr("rename"), value: "›") {
                 name = o.name ?? ""
                 panel = .rename(id)
@@ -137,6 +144,16 @@ extension PanelView {
             return ReliefFiles.walk([me, to])
         }
         return ReliefFiles.walk(area ? places + places.prefix(1) : places)
+    }
+
+    /// *297° – 019° mag · 262 m*: the edges as magnetic bearings in the user's unit, the range; the range alone until the
+    /// compass gave the declination; *no* without a sector.
+    private func sectorText(_ o: MapObject) -> String {
+        guard let s = PointSector.shared.read(value: o.fields[Fields.shared.SECTOR]) else { return tr("state_no") }
+        let range = Search.shared.distanceText(meters: Double(s.range))
+        guard let declination = here.declination else { return range }
+        func magnetic(_ degrees: Double) -> String { angles.format(degrees: (degrees - declination + 360).truncatingRemainder(dividingBy: 360)) }
+        return tr("sector_value", magnetic(s.from), magnetic(s.to), range)
     }
 
     private func shown(_ o: MapObject) -> Bool { !notebook.hidden.contains(o.id as! AnyHashable) }

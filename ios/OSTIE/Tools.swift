@@ -20,8 +20,12 @@ final class Tools: ObservableObject {
         let kind: String
         var points: [LatLon] = []
         var colour = Colours.shared.DEFAULT
+        /// F4: the point whose sector is set, and where it stands; `points` are then the edges set so far.
+        var sectorOf: String?
+        var stand: LatLon?
+        var sector: Bool { sectorOf != nil }
         var area: Bool { kind == Kinds.shared.AREA }
-        var enough: Bool { points.count >= Int(Shapes.shared.minPoints(kind: kind)) }
+        var enough: Bool { points.count >= (sector ? 2 : Int(Shapes.shared.minPoints(kind: kind))) }
         var length: Double { Shapes.shared.length(points: points, closed: area) }
         var surface: Double { Shapes.shared.surface(points: points) }
     }
@@ -53,7 +57,43 @@ final class Tools: ObservableObject {
     func finish() {
         guard let d = draft else { return }
         draft = nil
-        if d.enough { save(d.kind, d.colour, d.points) }
+        guard d.enough else { return } // a sector half set is dropped, the point keeps the one it had
+        if let id = d.sectorOf, let stand = d.stand {
+            if let sector = PointSector.shared.of(stand: stand, first: d.points[0], second: d.points[1]) { Self.keep(sector, on: id) }
+        } else {
+            save(d.kind, d.colour, d.points)
+        }
+    }
+
+    // MARK: a sector from a point (F4, D-98), as Android's `DrawController`
+
+    /// The map goes to the point; then its first edge is set at the crosshair, and its second at the range.
+    func startSector(_ id: String, _ stand: LatLon, _ here: Here) {
+        draft = Draft(kind: Kinds.shared.POI, sectorOf: id, stand: stand)
+        guard let map = here.map else { return }
+        map.setCenter(CLLocationCoordinate2D(latitude: stand.lat, longitude: stand.lon), animated: false)
+        here.update(map)
+    }
+
+    /// *Set this edge*: a second edge that gives no sector (on the point, or on the first edge's bearing) is not taken.
+    func setEdge(_ place: LatLon) {
+        guard let d = draft, let stand = d.stand else { return }
+        if d.points.count == 1, PointSector.shared.of(stand: stand, first: d.points[0], second: place) == nil { return }
+        draft?.points.append(place)
+        if draft?.enough == true { finish() }
+    }
+
+    /// *No sector*: the point's sector is removed.
+    func removeSector() {
+        guard let id = draft?.sectorOf else { return }
+        draft = nil
+        Self.keep(nil, on: id)
+    }
+
+    private static func keep(_ sector: Sector?, on id: String) {
+        let notebook = Notebook.shared
+        guard let o = notebook.object(id) else { return }
+        notebook.points.update(id: o.id, fields: [Fields.shared.SECTOR: PointSector.shared.write(sector: sector)])
     }
 
     /// *Keep as a line*: the measure, from its start to the crosshair, becomes a line; the measure ends.
@@ -81,6 +121,8 @@ final class Tools: ObservableObject {
 final class ToolLayers {
     private var sources: [String: MLNShapeSource] = [:]
     private var theme = MapTheme.day
+    /// Where the crosshair is, as the map last moved.
+    private var crosshair: LatLon?
 
     static let rings = 4
 
@@ -123,7 +165,64 @@ final class ToolLayers {
             dots.predicate = NSPredicate(format: "$geometryType == %@", "Point")
             style.addLayer(dots)
         }
+        addSectors(style)
         addPointRings(style)
+    }
+
+    /// The sectors kept on points and the one being set (F4), as Android's `addSectors`: a closed wedge, hatched inside,
+    /// each hatch line and the outline on a white casing, so that red night keeps them.
+    private func addSectors(_ style: MLNStyle) {
+        let core = MapColours.shared
+        let sectors = add(style, "ostie-sectors")
+        style.setImage(Self.hatch(Grid.colour(core.SECTOR, theme), casing: Grid.colour(core.WHITE, theme)), forName: "ostie-hatch")
+        let fill = MLNFillStyleLayer(identifier: "ostie-sectors-fill", source: sectors)
+        fill.fillPattern = NSExpression(forConstantValue: "ostie-hatch")
+        fill.predicate = NSPredicate(format: "$geometryType == %@", "Polygon")
+        style.addLayer(fill)
+        style.addLayer(line("ostie-sectors-casing", sectors, core.WHITE, core.SECTOR_CASING))
+        style.addLayer(line("ostie-sectors-layer", sectors, core.SECTOR, core.SECTOR_WIDTH))
+    }
+
+    /// One tile of the hatching: a diagonal line that meets the next tile's, so that the lines run on unbroken.
+    private static func hatch(_ colour: UIColor, casing: UIColor) -> UIImage {
+        let s = CGFloat(MapColours.shared.SECTOR_HATCH)
+        return UIGraphicsImageRenderer(size: CGSize(width: s, height: s)).image { c in
+            for (ink, width) in [(casing, MapColours.shared.SECTOR_HATCH_CASING), (colour, MapColours.shared.SECTOR_HATCH_WIDTH)] {
+                c.cgContext.setStrokeColor(ink.cgColor)
+                c.cgContext.setLineWidth(CGFloat(width))
+                // The corners too, so that the lines join across tiles.
+                for (x0, y0, x1, y1) in [(0, s, s, 0), (-s / 2, s / 2, s / 2, -s / 2), (s / 2, s * 1.5, s * 1.5, s / 2)] {
+                    c.cgContext.strokeLineSegments(between: [CGPoint(x: x0, y: y0), CGPoint(x: x1, y: y1)])
+                }
+            }
+        }
+    }
+
+    private func drawSectors() {
+        let notebook = Notebook.shared
+        let draft = Tools.shared.draft
+        func wedge(_ stand: LatLon, _ sector: Sector) -> MLNShape & MLNFeature {
+            var c = PointSector.shared.outline(stand: stand, sector: sector, step: 2)
+                .map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
+            return MLNPolygonFeature(coordinates: &c, count: UInt(c.count))
+        }
+        var shapes: [MLNShape & MLNFeature] = notebook.session.state().objects.values.compactMap { o in
+            // The point's own sector gives way to the one being set.
+            guard o.kind == Kinds.shared.POI, !notebook.hidden.contains(o.id as! AnyHashable), "\(o.id)" != draft?.sectorOf,
+                  let at = LibraryKt.placesOf(o: o).first,
+                  let sector = PointSector.shared.read(value: o.fields[Fields.shared.SECTOR]) else { return nil }
+            return wedge(at, sector)
+        }
+        // Being set: a line to the crosshair until the first edge, then the sector from that edge to the crosshair.
+        if let draft, let stand = draft.stand, let aim = draft.points.count > 1 ? draft.points[1] : crosshair {
+            if let first = draft.points.first {
+                if let sector = PointSector.shared.of(stand: stand, first: first, second: aim) { shapes.append(wedge(stand, sector)) }
+            } else {
+                var c = [stand, aim].map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
+                shapes.append(MLNPolylineFeature(coordinates: &c, count: 2))
+            }
+        }
+        sources["ostie-sectors"]?.shape = MLNShapeCollectionFeature(shapes: shapes)
     }
 
     /// The rings kept on points (F3), as Android's `addPointRings`: a white casing, the short-dashed ring, its distance
@@ -223,7 +322,8 @@ final class ToolLayers {
         })
         var draft: [MLNShape & MLNFeature] = []
         if let d = tools.draft {
-            if let s = shape(d.points, area: d.area, colour: d.colour) { draft.append(s) }
+            // A sector's edges are dots only; the sector itself is drawn by `drawSectors`.
+            if !d.sector, let s = shape(d.points, area: d.area, colour: d.colour) { draft.append(s) }
             // A dot on each point, so that the first one shows too.
             for p in d.points {
                 let dot = MLNPointFeature()
@@ -245,11 +345,14 @@ final class ToolLayers {
             return dot
         }
         sources["ostie-target"]?.shape = MLNShapeCollectionFeature(shapes: target.map { [$0] } ?? [])
+        drawSectors()
         drawPointRings()
     }
 
     /// The line from the measure's start to the crosshair, and range rings around the start: as the map moves.
     func drawMeasure(_ view: MLNMapView) {
+        crosshair = Here.latLon(view.centerCoordinate)
+        if Tools.shared.draft?.sector == true { drawSectors() }
         sources["ostie-keep"]?.shape = Tools.shared.keepFrame.map { a in
             let sw = a.southWest, ne = a.northEast
             var c = [sw, LatLon(lat: sw.lat, lon: ne.lon), ne, LatLon(lat: ne.lat, lon: sw.lon), sw]
@@ -368,13 +471,15 @@ struct DrawPanel: View {
     @ObservedObject var tools = Tools.shared
     let place: LatLon?
     let theme: MapTheme
+    let here: Here
+    let angles: AngleUnit
 
     var body: some View {
         let p = Palette.of(theme)
         if let d = tools.draft {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    panelTitle(d.area ? tr("wheel_area") : tr("wheel_line"))
+                    panelTitle(d.sector ? tr("sector") : d.area ? tr("wheel_area") : tr("wheel_line"))
                     Spacer()
                     Button { tools.finish() } label: {
                         Text("✕").font(.system(size: Look.text, weight: .bold)).frame(width: Look.header, height: Look.header).contentShape(Rectangle())
@@ -382,27 +487,31 @@ struct DrawPanel: View {
                     .accessibilityLabel(tr("close"))
                 }
                 .padding(EdgeInsets(top: 6, leading: 14, bottom: 0, trailing: 8))
-                // How many points, then what it measures with each value named (audit 7).
-                Text([trN("n_points", d.points.count),
-                      measures(d.area && d.surface > 0 ? DrawnKt.formatSurface(squareMeters: d.surface) : nil,
-                               d.length > 0 ? Search.shared.distanceText(meters: d.length) : nil)]
-                    .compactMap { $0 }.joined(separator: "\n"))
-                    .font(.system(size: Look.text)).padding(.horizontal, Look.padding)
-                if !d.enough {
-                    Text(d.area ? tr("draw_area_needs") : tr("draw_line_needs")).font(.system(size: Look.small)).foregroundStyle(p.muted)
-                        .padding(.horizontal, Look.padding)
-                }
-                VStack(spacing: 8) {
-                    key(tr("draw_add"), p, height: Look.drawMainKey, main: true) {
-                        if let place { tools.draft?.points.append(place) }
+                if d.sector {
+                    sectorSteps(d, p)
+                } else {
+                    // How many points, then what it measures with each value named (audit 7).
+                    Text([trN("n_points", d.points.count),
+                          measures(d.area && d.surface > 0 ? DrawnKt.formatSurface(squareMeters: d.surface) : nil,
+                                   d.length > 0 ? Search.shared.distanceText(meters: d.length) : nil)]
+                        .compactMap { $0 }.joined(separator: "\n"))
+                        .font(.system(size: Look.text)).padding(.horizontal, Look.padding)
+                    if !d.enough {
+                        Text(d.area ? tr("draw_area_needs") : tr("draw_line_needs")).font(.system(size: Look.small)).foregroundStyle(p.muted)
+                            .padding(.horizontal, Look.padding)
                     }
-                    HStack(spacing: 8) {
-                        key(tr("draw_undo"), p, dim: d.points.isEmpty) { if !d.points.isEmpty { tools.draft?.points.removeLast() } }
-                        key(tr("colour_\(d.colour)"), p, swatch: d.colour) { tools.draft?.colour = Tools.next(d.colour) }
-                        key(tr("draw_done"), p, dim: !d.enough) { if d.enough { tools.finish() } }
+                    VStack(spacing: 8) {
+                        key(tr("draw_add"), p, height: Look.drawMainKey, main: true) {
+                            if let place { tools.draft?.points.append(place) }
+                        }
+                        HStack(spacing: 8) {
+                            key(tr("draw_undo"), p, dim: d.points.isEmpty) { if !d.points.isEmpty { tools.draft?.points.removeLast() } }
+                            key(tr("colour_\(d.colour)"), p, swatch: d.colour) { tools.draft?.colour = Tools.next(d.colour) }
+                            key(tr("draw_done"), p, dim: !d.enough) { if d.enough { tools.finish() } }
+                        }
                     }
+                    .padding(10)
                 }
-                .padding(10)
             }
             .foregroundStyle(p.ink)
             .monospacedDigit()
@@ -410,13 +519,50 @@ struct DrawPanel: View {
         }
     }
 
+    /// F4: which edge comes next, where the crosshair is from the point, and, said plainly where the sector is set, that
+    /// it is a drawing and nothing more (ADR 0009, section 3), as Android's `SectorSteps`.
+    @ViewBuilder private func sectorSteps(_ d: Tools.Draft, _ p: Palette) -> some View {
+        Group {
+            Text(d.points.isEmpty ? tr("sector_first_edge") : tr("sector_second_edge"))
+            // On the point itself a bearing means nothing; without the compass there is no magnetic one.
+            if let stand = d.stand, let place, case let meters = UtmProjection.shared.distanceMeters(a: stand, b: place), meters >= 1 {
+                let far = Search.shared.distanceText(meters: meters)
+                Text(here.magnetic(stand, place).map { tr("sector_aim", far, angles.format(degrees: ($0 + 360).truncatingRemainder(dividingBy: 360))) }
+                    ?? tr("ios_sector_aim_no_bearing", far))
+            }
+            Text(tr("sector_not_safety")).bold()
+        }
+        .font(.system(size: Look.text)).fixedSize(horizontal: false, vertical: true)
+        .padding(EdgeInsets(top: 6, leading: Look.padding, bottom: 0, trailing: Look.padding))
+        VStack(spacing: 8) {
+            key(tr("sector_set_edge"), p, height: Look.drawMainKey, main: true) { if let place { tools.setEdge(place) } }
+            // Three to a line where the words fit; else the last alone, rather than shrunk or cut.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { undo(d, p); noSector(p); cancel(p) }
+                VStack(spacing: 8) {
+                    HStack(spacing: 8) { undo(d, p); noSector(p) }
+                    cancel(p)
+                }
+            }
+        }
+        .padding(10)
+    }
+
+    private func undo(_ d: Tools.Draft, _ p: Palette) -> some View {
+        key(tr("draw_undo"), p, dim: d.points.isEmpty) { if !d.points.isEmpty { tools.draft?.points.removeLast() } }
+    }
+
+    private func noSector(_ p: Palette) -> some View { key(tr("sector_none"), p) { tools.removeSector() } }
+
+    private func cancel(_ p: Palette) -> some View { key(tr("sector_cancel"), p) { tools.finish() } }
+
     private func key(_ label: String, _ p: Palette, height: CGFloat = Look.drawKey, dim: Bool = false, swatch: String? = nil, main: Bool = false,
                      _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 // The colour itself, through the map's night colours, so that red night stays red.
                 if let swatch { Circle().fill(Color(Grid.screenColour(DrawnKt.colourHex(colour: swatch), theme))).frame(width: 20, height: 20) }
-                Text(label).font(.system(size: Look.text, weight: .bold)).lineLimit(1).foregroundStyle(main ? p.accentInk : p.ink)
+                Text(label).font(.system(size: Look.text, weight: .bold)).lineLimit(1).fixedSize().padding(.horizontal, 6).foregroundStyle(main ? p.accentInk : p.ink)
             }
             .frame(maxWidth: .infinity, minHeight: height)
             .background(main ? p.accent : p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
