@@ -149,8 +149,9 @@ enum SymbolIcons {
             return "\(who) · \(what)"
         }
         if symbol == PointSymbols.shared.CUSTOM { return tr("sym_custom") }
-        let known = ["danger", "rally", "resource", "vehicle", "person", "water", "medical", "observation"]
-        return tr(known.contains(symbol) ? "sym_\(symbol)" : "sym_point")
+        // Android's key for an id: `high-seat` is `sym_high_seat`.
+        let known = PointSymbols.shared.find(id: symbol) != nil
+        return tr(known ? "sym_\(symbol.replacingOccurrences(of: "-", with: "_"))" : "sym_point")
     }
 }
 

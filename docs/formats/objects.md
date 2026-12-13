@@ -83,6 +83,17 @@ NATO ground units are named `nato.<affiliation>.<function>`. Each carries its MI
 | `nato.unknown.armour` | `SUGPUCA--------` | Unknown, armour |
 | `nato.unknown.medical` | `SUGPUSM--------` | Unknown, medical |
 
+Hunting symbols (F3, ADR 0009), added in December 2026. They mark places only. A version that does not know them shows a plain point, as for any unknown id; nothing else in the format changes. In the text to paste they are numbers 26 to 31, after the NATO symbols (ADR 0006: new symbols go at the end).
+
+| Symbol | What it marks |
+| --- | --- |
+| `high-seat` | A high seat: a stand one goes back to. |
+| `hide` | A hide on the ground. |
+| `game-seen` | Where game was seen. |
+| `shot` | Where a shot was fired. |
+| `blood` | Blood found on a search. |
+| `found` | Where the animal was found. |
+
 ## Colours
 
 A short list of names, not free RGB: each platform draws a name in the shade that reads well on its map, and an export to another tool turns a name into that tool's own colour.

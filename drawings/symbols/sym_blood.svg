@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Blood (F3): drops, filled, so that it is not taken for water. -->
+  <path d="M10 4s-5 5.5 -5 9.5a5 5 0 0 0 10 0C15 9.5 10 4 10 4Z" fill="#000" stroke="none"/>
+  <path d="M18 3s-2 2.3 -2 3.8a2 2 0 0 0 4 0C20 5.3 18 3 18 3Z" fill="#000" stroke="none"/>
+  <path d="M18.5 13s-1.5 1.7 -1.5 2.8a1.5 1.5 0 0 0 3 0c0 -1.1 -1.5 -2.8 -1.5 -2.8Z" fill="#000" stroke="none"/>
+</svg>

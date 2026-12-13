@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -28,13 +29,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ostie.core.ObjectId
 import ostie.core.PointSymbols
+import ostie.core.SymbolGroup
 import ostie.core.design.Size as Dimension
 
 /** What the symbol panel offers, in order (the core's). */
 val SYMBOL_CHOICES: List<String> = PointSymbols.choices
 
-/** Symbols per line: up and down move by this much. */
-const val SYMBOL_COLUMNS = 6
+/**
+ * Symbols per line for a screen [widthDp] wide: 6 in portrait, up to 9 in landscape so that the panel scrolls less
+ * (U5). Each group starts its own line (`PointSymbols.move`).
+ */
+fun symbolColumns(widthDp: Int): Int = ((widthDp - 72) / (Dimension.BUTTON + 4)).coerceIn(6, 9)
 
 /**
  * The symbol panel (F-03): the symbol selected, the text of a custom symbol, and the point under
@@ -65,38 +70,55 @@ fun SymbolPanel(
     val text = TextStyle(color = Look.TEXT, fontSize = Look.LINE)
     val density = LocalDensity.current.density
     val custom = SYMBOL_CHOICES[state.selected] == PointSymbols.CUSTOM
+    // The title and the buttons stay in sight; only the symbols scroll (U5: in landscape the buttons were cut off).
     Column(
         modifier
             .fillMaxWidth()
             .background(Look.SHEET, Look.CORNERS)
-            .padding(12.dp)
-            .verticalScroll(rememberScrollState()),
+            .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         val title = state.targetName ?: stringResource(R.string.new_point)
         BasicText(
             title + " · " + symbolLabel(SYMBOL_CHOICES[state.selected]),
             style = text.copy(fontWeight = FontWeight.Bold),
+            maxLines = 1,
         )
-        SYMBOL_CHOICES.withIndex().chunked(SYMBOL_COLUMNS).forEach { line ->
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                for ((i, symbol) in line) {
-                    val glyph = if (symbol == PointSymbols.CUSTOM) state.glyph.ifBlank { "\u270E" } else null
-                    val image = remember(symbol, glyph) { SymbolIcons.bitmap(symbol, glyph, density).asImageBitmap() }
-                    Box(
-                        Modifier
-                            .size(Dimension.BUTTON.dp)
-                            .background(if (i == state.selected) Look.TEXT else Color.Transparent, Look.CORNERS)
-                            .clickable { onSelect(i) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Image(
-                            image,
-                            contentDescription = symbolLabel(symbol),
-                            modifier = Modifier.size(Dimension.SYMBOL.dp).likeTheMap(),
-                        )
+        val columns = symbolColumns(LocalConfiguration.current.screenWidthDp)
+        Column(
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            var first = 0
+            for (group in PointSymbols.groups) {
+                Section(stringResource(groupName(group.name)), Modifier.padding(top = 4.dp))
+                val start = first
+                group.ids.withIndex().chunked(columns).forEach { line ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for ((n, symbol) in line) {
+                            val i = start + n
+                            // Letters until the user types their own: an emoji is never part of the interface (Never 12).
+                            val glyph = if (symbol == PointSymbols.CUSTOM) state.glyph.ifBlank { "Aa" } else null
+                            val image =
+                                remember(symbol, glyph) { SymbolIcons.bitmap(symbol, glyph, density).asImageBitmap() }
+                            Box(
+                                Modifier
+                                    .size(Dimension.BUTTON.dp)
+                                    .background(if (i == state.selected) Look.TEXT else Color.Transparent, Look.CORNERS)
+                                    .clickable { onSelect(i) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Image(
+                                    image,
+                                    contentDescription = symbolLabel(symbol),
+                                    // Drawn in the theme's colours, as on the map (U5): no veil on top.
+                                    modifier = Modifier.size(Dimension.SYMBOL.dp),
+                                )
+                            }
+                        }
                     }
                 }
+                first += group.ids.size
             }
         }
         if (custom) {
@@ -149,11 +171,26 @@ private fun symbolLabel(symbol: String): String {
             "water" -> R.string.sym_water
             "medical" -> R.string.sym_medical
             "observation" -> R.string.sym_observation
+            "high-seat" -> R.string.sym_high_seat
+            "hide" -> R.string.sym_hide
+            "game-seen" -> R.string.sym_game_seen
+            "shot" -> R.string.sym_shot
+            "blood" -> R.string.sym_blood
+            "found" -> R.string.sym_found
             PointSymbols.CUSTOM -> R.string.sym_custom
             else -> R.string.sym_point
         },
     )
 }
+
+/** The words of a group of the panel, in sentence case. */
+private fun groupName(group: String): Int =
+    when (group) {
+        SymbolGroup.EVERYDAY -> R.string.group_everyday
+        SymbolGroup.HUNT -> R.string.group_hunt
+        SymbolGroup.NATO -> R.string.group_nato
+        else -> R.string.group_own
+    }
 
 private fun affiliationName(affiliation: String): Int =
     when (affiliation) {
