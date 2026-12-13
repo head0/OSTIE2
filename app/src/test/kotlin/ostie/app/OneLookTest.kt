@@ -1,6 +1,7 @@
 package ostie.app
 
 import androidx.compose.ui.graphics.Color
+import ostie.core.design.MapColours
 import java.io.File
 import kotlin.math.pow
 import kotlin.test.Test
@@ -51,7 +52,7 @@ class OneLookTest {
     @Test
     fun D59_theMenuAndThePanelsUseTwoFontSizes() {
         val sizes =
-            Regex("""val (\w+) = [\d.]+\.sp""")
+            Regex("""val (\w+) = TextSize\.\w+\.sp""")
                 .findAll(File(dir, "Look.kt").readText())
                 .map { it.groupValues[1] }
                 .toSet()
@@ -68,7 +69,7 @@ class OneLookTest {
 
     @Test
     fun D59_textCanBeReadOnAPanelOverAPaleMapOrWhite() {
-        val grounds = listOf(Color(0xFFEDEAE2), Color.White)
+        val grounds = listOf(hex(MapColours.NO_MAP), Color.White)
         val fills = listOf(Color.Transparent, Look.RAISED, Look.SELECTED)
         for (ground in grounds) {
             val sheet = over(Look.SHEET, ground)
@@ -93,11 +94,11 @@ class OneLookTest {
     fun D59_theSelectedLineIsNoColourOfTheMap() {
         val map =
             mapOf(
-                "grid" to Color(0xFFC2006B),
-                "track and position" to Color(0xFF1E6FD9),
-                "target" to Color(0xFFF5A623),
-                "measure" to Color(0xFFA3154F),
-            )
+                "grid" to MapColours.GRID,
+                "track and position" to MapColours.TRACK,
+                "target" to MapColours.TARGET,
+                "measure" to MapColours.MEASURE,
+            ).mapValues { hex(it.value) }
         // A grey has no hue: it cannot be taken for a line or a dot of the map, which all have one.
         assertTrue(Look.SELECTED.red == Look.SELECTED.green && Look.SELECTED.green == Look.SELECTED.blue)
         for ((what, colour) in map) {
@@ -113,6 +114,9 @@ class OneLookTest {
         assertEquals(4.54, contrast(Color(0xFF767676), Color.White), 0.01)
         assertEquals(Color(0xFF808080).red, over(Color(0x80000000), Color.White).red, 0.01f)
     }
+
+    /** A colour of the map, "#RRGGBB". */
+    private fun hex(rgb: String) = Color(("FF" + rgb.drop(1)).toLong(16))
 
     /** `top`, maybe see-through, laid over an opaque `bottom`. */
     private fun over(

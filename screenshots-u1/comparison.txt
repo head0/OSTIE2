@@ -1,0 +1,15 @@
+Block U1, Android: before (APK of main at c89454d) and after (this branch), emulator Pixel_6 with the
+Galaxy S7's screen (1440 x 2560, landscape), Android 12, two plain points dropped at the crosshair,
+status bar frozen at 12:00 (demo mode). For each theme: the map with the readout and the buttons,
+the menu panel with its first line selected, the wheel. Compared with Pillow, pixel by pixel
+(ImageChops.difference over the whole screen, status bar included):
+
+day-map.png: (2560, 1440) differing pixels=0 box=None
+day-panel.png: (2560, 1440) differing pixels=0 box=None
+day-wheel.png: (2560, 1440) differing pixels=0 box=None
+night-map.png: (2560, 1440) differing pixels=0 box=None
+night-panel.png: (2560, 1440) differing pixels=0 box=None
+night-wheel.png: (2560, 1440) differing pixels=0 box=None
+red-night-map.png: (2560, 1440) differing pixels=0 box=None
+red-night-panel.png: (2560, 1440) differing pixels=0 box=None
+red-night-wheel.png: (2560, 1440) differing pixels=0 box=None

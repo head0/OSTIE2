@@ -2,7 +2,6 @@ package ostie.app
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
@@ -10,6 +9,8 @@ import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.RectF
 import ostie.core.PointSymbols
+import ostie.core.design.MapColours
+import ostie.core.design.Size
 
 /**
  * Draws the symbol of a point (F-03, D-14): a plain dot, an everyday symbol, a NATO unit frame
@@ -17,7 +18,7 @@ import ostie.core.PointSymbols
  * image file, nothing to download.
  */
 object SymbolIcons {
-    private const val SIZE_DP = 36
+    private const val SIZE_DP = Size.SYMBOL
 
     private val emoji =
         mapOf(
@@ -29,15 +30,6 @@ object SymbolIcons {
             "water" to "\uD83D\uDCA7",
             "medical" to "\uD83C\uDFE5",
             "observation" to "\uD83D\uDC41\uFE0F",
-        )
-
-    // APP-6 fill colours of the four affiliations.
-    private val fills =
-        mapOf(
-            "friend" to Color.rgb(128, 224, 255),
-            "hostile" to Color.rgb(255, 128, 128),
-            "neutral" to Color.rgb(170, 255, 170),
-            "unknown" to Color.rgb(255, 255, 128),
         )
 
     fun bitmap(
@@ -62,7 +54,12 @@ object SymbolIcons {
     private fun tinted(bitmap: Bitmap): Bitmap =
         when (Look.theme) {
             Theme.DAY -> bitmap
-            Theme.NIGHT -> bitmap.also { Canvas(it).drawColor(Color.argb(60, 0, 0, 0), PorterDuff.Mode.SRC_ATOP) }
+            Theme.NIGHT ->
+                bitmap.also {
+                    Canvas(
+                        it,
+                    ).drawColor(MapColours.SYMBOL_NIGHT_SHADE.toInt(), PorterDuff.Mode.SRC_ATOP)
+                }
             Theme.RED_NIGHT ->
                 Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888).also {
                     val red =
@@ -115,8 +112,16 @@ object SymbolIcons {
         size: Float,
         density: Float,
     ) {
-        canvas.drawCircle(size / 2, size / 2, 7 * density, fill(Color.rgb(229, 72, 77)))
-        canvas.drawCircle(size / 2, size / 2, 7 * density, stroke(Color.WHITE, 2 * density))
+        canvas.drawCircle(size / 2, size / 2, MapColours.DOT_RADIUS * density, fill(MapColours.PLAIN_POINT.toInt()))
+        canvas.drawCircle(
+            size / 2,
+            size / 2,
+            MapColours.DOT_RADIUS * density,
+            stroke(
+                MapColours.SYMBOL_GROUND.toInt(),
+                2 * density,
+            ),
+        )
     }
 
     /** An emoji or a few letters on a white disc. */
@@ -127,9 +132,9 @@ object SymbolIcons {
         density: Float,
     ) {
         val radius = size / 2 - 2 * density
-        canvas.drawCircle(size / 2, size / 2, radius, fill(Color.WHITE))
-        canvas.drawCircle(size / 2, size / 2, radius, stroke(Color.rgb(34, 34, 34), 1.5f * density))
-        val paint = fill(Color.rgb(34, 34, 34))
+        canvas.drawCircle(size / 2, size / 2, radius, fill(MapColours.SYMBOL_GROUND.toInt()))
+        canvas.drawCircle(size / 2, size / 2, radius, stroke(MapColours.LETTERS.toInt(), 1.5f * density))
+        val paint = fill(MapColours.LETTERS.toInt())
         paint.textAlign = Paint.Align.CENTER
         paint.isFakeBoldText = true
         paint.textSize = size * 0.55f
@@ -177,10 +182,10 @@ object SymbolIcons {
                 }
             }
         }
-        val line = stroke(Color.BLACK, 2 * density)
+        val line = stroke(MapColours.NATO_LINE.toInt(), 2 * density)
         val box = RectF()
         frame.computeBounds(box, true)
-        canvas.drawPath(frame, fill(fills[affiliation] ?: Color.WHITE))
+        canvas.drawPath(frame, fill((MapColours.NATO_FILLS[affiliation] ?: MapColours.SYMBOL_GROUND).toInt()))
         canvas.save()
         canvas.clipPath(frame)
         when (function) {

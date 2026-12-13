@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ostie.core.ObjectId
 import ostie.core.PointSymbols
+import ostie.core.design.Size as Dimension
 
 /** What the symbol panel offers, in order (the core's). */
 val SYMBOL_CHOICES: List<String> = PointSymbols.choices
@@ -92,7 +93,7 @@ fun SymbolPanel(
                         Image(
                             image,
                             contentDescription = symbolLabel(symbol),
-                            modifier = Modifier.size(36.dp).likeTheMap(),
+                            modifier = Modifier.size(Dimension.SYMBOL.dp).likeTheMap(),
                         )
                     }
                 }

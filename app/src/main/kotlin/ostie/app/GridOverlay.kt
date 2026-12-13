@@ -13,6 +13,7 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
+import ostie.core.design.MapColours
 import ostie.core.grid.Grid
 import ostie.core.grid.GridLabel
 import ostie.core.grid.GridLine
@@ -44,7 +45,6 @@ private const val JUNCTION_SOURCE = "ostie-junction"
 private const val LABEL_SOURCE = "ostie-grid-labels"
 private const val SUB_GRID_SOURCE = "ostie-subgrid"
 private const val LABEL = "label"
-private const val COLOR = "#C2006B"
 
 private const val EDGE_INSET = 0.03
 private const val TOP_INSET = 0.08
@@ -52,14 +52,14 @@ private const val TOP_INSET = 0.08
 /** The empty grid layers: added before the points, so it is drawn under them. */
 fun Style.addGrid() {
     for ((id, width, opacity) in listOf(
-        Triple(SUB_GRID_SOURCE, 0.8f, 0.5f),
-        Triple(JUNCTION_SOURCE, 4f, 0.85f),
-        Triple(GRID_SOURCE, 1.2f, 0.65f),
+        Triple(SUB_GRID_SOURCE, MapColours.SUB_GRID_WIDTH, MapColours.SUB_GRID_OPACITY),
+        Triple(JUNCTION_SOURCE, MapColours.GRID_JUNCTION_WIDTH, MapColours.GRID_JUNCTION_OPACITY),
+        Triple(GRID_SOURCE, MapColours.GRID_WIDTH, MapColours.GRID_OPACITY),
     )) {
         addSource(GeoJsonSource(id))
         addLayer(
             LineLayer("$id-layer", id).withProperties(
-                PropertyFactory.lineColor(MapNight.overlay(COLOR, Look.theme.map)),
+                PropertyFactory.lineColor(MapNight.overlay(MapColours.GRID, Look.theme.map)),
                 PropertyFactory.lineWidth(width),
                 PropertyFactory.lineOpacity(opacity),
             ),
@@ -71,10 +71,10 @@ fun Style.addGrid() {
             PropertyFactory.textField(Expression.get(LABEL)),
             // The only fonts shipped with the app.
             PropertyFactory.textFont(arrayOf("NotoSans-Regular")),
-            PropertyFactory.textSize(14f),
-            PropertyFactory.textColor(MapNight.overlay(COLOR, Look.theme.map)),
-            PropertyFactory.textHaloColor(MapNight.overlay("#FFFFFF", Look.theme.map)),
-            PropertyFactory.textHaloWidth(2f),
+            PropertyFactory.textSize(MapColours.GRID_NUMBER_SIZE),
+            PropertyFactory.textColor(MapNight.overlay(MapColours.GRID, Look.theme.map)),
+            PropertyFactory.textHaloColor(MapNight.overlay(MapColours.WHITE, Look.theme.map)),
+            PropertyFactory.textHaloWidth(MapColours.GRID_NUMBER_HALO),
             PropertyFactory.symbolPlacement(Property.SYMBOL_PLACEMENT_LINE),
             // One number per stretch, in the middle of it, upright whatever the line's slope.
             PropertyFactory.symbolSpacing(1000f),

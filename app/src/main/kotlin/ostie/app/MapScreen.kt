@@ -56,9 +56,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import org.maplibre.android.maps.MapView
 import ostie.core.app.ReadoutItem
+import ostie.core.design.MapColours
 import ostie.core.grid.AngleUnit
 import ostie.core.grid.LatLon
 import ostie.core.map.Slope
+import ostie.core.design.Size as Dimension
 
 // The space left between the panels and the grid numbers that start after them (D-58).
 private val PANELS_GAP = 6.dp
@@ -180,15 +182,15 @@ fun MapScreen(
                     sky,
                     skyPlace,
                     Alignment.End,
-                    Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 56.dp),
+                    Modifier.align(Alignment.TopEnd).padding(top = Dimension.GAP.dp, end = Dimension.MAP_BUTTON.dp),
                 )
             }
             Column(
                 Modifier
                     .align(Alignment.TopStart)
-                    .padding(8.dp)
+                    .padding(Dimension.GAP.dp)
                     // Beside a side panel the readout keeps to the map that is left: its long line wraps.
-                    .padding(end = if (side) LIBRARY_WIDTH - 8.dp else 0.dp)
+                    .padding(end = if (side) LIBRARY_WIDTH - Dimension.GAP.dp else 0.dp)
                     .onGloballyPositioned {
                         // The grid numbers keep clear of this stack; nothing shown means nothing to keep clear of.
                         val b = it.boundsInRoot()
@@ -223,7 +225,7 @@ fun MapScreen(
                     onSelectHit,
                     onGoToHit,
                     onCloseSearch,
-                    Modifier.align(Alignment.TopCenter).widthIn(max = CHOOSER_MAX_WIDTH).padding(8.dp),
+                    Modifier.align(Alignment.TopCenter).widthIn(max = CHOOSER_MAX_WIDTH).padding(Dimension.GAP.dp),
                 )
             } else if (symbols != null) {
                 SymbolPanel(
@@ -244,12 +246,12 @@ fun MapScreen(
                 DrawPanel(
                     draw,
                     if (landscape) {
-                        Modifier.align(Alignment.CenterEnd).width(LIBRARY_WIDTH).padding(8.dp)
+                        Modifier.align(Alignment.CenterEnd).width(LIBRARY_WIDTH).padding(Dimension.GAP.dp)
                     } else {
                         Modifier
                             .align(Alignment.BottomCenter)
                             .onSizeChanged { drawHeight = with(density) { it.height.toDp() } }
-                            .padding(8.dp)
+                            .padding(Dimension.GAP.dp)
                     },
                 )
             } else if (library.screen != null) {
@@ -261,12 +263,12 @@ fun MapScreen(
                     formatPlace,
                     fromMeTo,
                     if (landscape) {
-                        Modifier.align(Alignment.CenterEnd).width(LIBRARY_WIDTH).padding(8.dp)
+                        Modifier.align(Alignment.CenterEnd).width(LIBRARY_WIDTH).padding(Dimension.GAP.dp)
                     } else {
                         Modifier
                             .align(Alignment.BottomCenter)
                             .heightIn(max = tall)
-                            .padding(start = 8.dp, end = 8.dp, bottom = ABOVE_CREDIT)
+                            .padding(start = Dimension.GAP.dp, end = Dimension.GAP.dp, bottom = ABOVE_CREDIT)
                     },
                 )
             } else if (menuLines != null) {
@@ -302,7 +304,7 @@ fun MapScreen(
 private val CHOOSER_MAX_WIDTH = 520.dp
 
 // Wide enough for a name, its distance and bearing, and the eye; the map keeps the rest.
-private val LIBRARY_WIDTH = 360.dp
+private val LIBRARY_WIDTH = Dimension.SIDE_PANEL.dp
 
 // The chooser's space at the bottom, where MapLibre's logo and credit were until D-90.
 private val ABOVE_CREDIT = 40.dp
@@ -330,18 +332,18 @@ private fun BoxScope.MapButtons(
     // (the mock-up puts the measure in a side panel, which comes with its own block).
     if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
         Row(
-            Modifier.align(Alignment.BottomStart).padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.align(Alignment.BottomStart).padding(Dimension.GAP.dp),
+            horizontalArrangement = Arrangement.spacedBy(Dimension.GAP.dp),
         ) { left() }
     } else {
         Column(
-            Modifier.align(Alignment.BottomStart).padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.align(Alignment.BottomStart).padding(Dimension.GAP.dp),
+            verticalArrangement = Arrangement.spacedBy(Dimension.GAP.dp),
         ) { left() }
     }
     Column(
-        Modifier.align(Alignment.BottomEnd).padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.align(Alignment.BottomEnd).padding(Dimension.GAP.dp),
+        verticalArrangement = Arrangement.spacedBy(Dimension.GAP.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         MapButton(R.drawable.ic_menu, R.string.menu_button, "START", onClick = onOpenMenu)
@@ -360,7 +362,7 @@ private fun MapButton(
     onClick: () -> Unit,
 ) {
     val p = Look.palette
-    val size = if (actions) 68.dp else 56.dp
+    val size = if (actions) Dimension.ACTIONS_BUTTON.dp else Dimension.MAP_BUTTON.dp
     val text = stringResource(label)
     Box {
         Box(
@@ -375,7 +377,7 @@ private fun MapButton(
             Image(
                 painterResource(icon),
                 contentDescription = null,
-                modifier = Modifier.size(if (actions) 34.dp else 26.dp),
+                modifier = Modifier.size(if (actions) Dimension.ACTIONS_ICON.dp else Dimension.ICON.dp),
                 colorFilter = ColorFilter.tint(if (actions) p.accentInk else p.ink),
             )
         }
@@ -398,7 +400,7 @@ private fun MapButton(
 private fun Crosshair(modifier: Modifier) {
     val night = Look.palette.mapFilter.alpha > 0f
     val ink = Look.palette.ink
-    Canvas(modifier.size(32.dp)) {
+    Canvas(modifier.size(Dimension.CROSSHAIR.dp)) {
         val gap = 5.dp.toPx()
         val arm = size.minDimension / 2
         val arms =
@@ -409,8 +411,12 @@ private fun Crosshair(modifier: Modifier) {
                 Offset(1f, 0f),
             )
         // At night the light outline takes the theme's ink: no white light in red night.
-        val light = if (night) ink else Color.White
-        for ((color, width) in listOf(light to 4.dp.toPx(), Color.Black to 1.5.dp.toPx())) {
+        val light = if (night) ink else Color(MapColours.CROSSHAIR_LIGHT)
+        val dark = Color(MapColours.CROSSHAIR_DARK)
+        for ((color, width) in listOf(
+            light to Dimension.CROSSHAIR_LIGHT_WIDTH.dp.toPx(),
+            dark to Dimension.CROSSHAIR_DARK_WIDTH.dp.toPx(),
+        )) {
             for (d in arms) {
                 drawLine(color, center + d * gap, center + d * arm, width, StrokeCap.Round)
             }
@@ -461,7 +467,7 @@ private fun PositionReadout(
             .clip(Look.READOUT_SHAPE)
             .background(p.panel)
             .drawBehind { drawRect(p.accent, size = Size(4.dp.toPx(), size.height)) }
-            .padding(start = 14.dp, end = 12.dp, top = 5.dp, bottom = 6.dp),
+            .padding(start = Dimension.PANEL_PADDING.dp, end = 12.dp, top = 5.dp, bottom = 6.dp),
     ) {
         BasicText(position.full, style = style.copy(fontSize = Look.BIG, fontWeight = FontWeight.Bold))
         if (here.isNotEmpty()) BasicText(here.joinToString(" · "), style = style.copy(fontSize = Look.SMALL))

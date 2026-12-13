@@ -49,7 +49,7 @@ Each has its reason. A screen that breaks one is not finished.
 
 ## Colours of the panels
 
-`app/src/main/kotlin/ostie/app/Theme.kt`. Day is the default. Night is darker, with dimmer inks, so that the screen does not glare. In red night every light on the screen is red (D-74, D-90). ***Open*** *(audit 9): on the map the reds have no green and no blue at all (`MapNight`); the reds of this table have a little of both.*
+`core/…/design/Design.kt` (`Design.day`, `night`, `redNight`), mapped to Compose by `Theme.kt`. Day is the default. Night is darker, with dimmer inks, so that the screen does not glare. In red night every light on the screen is red (D-74, D-90). ***Open*** *(audit 9): on the map the reds have no green and no blue at all (`MapNight`); the reds of this table have a little of both.*
 
 | Role | For | Day | Night | Red night |
 | --- | --- | --- | --- | --- |
@@ -67,13 +67,13 @@ Each has its reason. A screen that breaks one is not finished.
 
 Fixed, outside the themes: the veil under the wheel (black at 73 %), the ring around an action of the wheel (ink at 33 %), the ground of the terrain profile (ink at 40 %), and its line of sight (`#7CFC9A` clear, `#FFD166` blocked; ink and muted in red night).
 
-Text on its panel measures 15.8 to 1 by day, 11.3 at night and 4.6 in red night, where pure red on black cannot go above 5.3. Floors for a new colour: text on its ground at 4.5 to 1 or more by day and at night; in red night 4.5 for text, and for secondary text as near as a red allows. It comes with its three values and its measure (`tools/design/colours.py`).
+Text on its panel measures 15.8 to 1 by day, 11.3 at night and 4.6 in red night, where pure red on black cannot go above 5.3. Floors for a new colour: text on its ground at 4.5 to 1 or more by day and at night; in red night 4.5 for text, and for secondary text as near as a red allows. It comes with its three values and its measure (`tools/design/colours.py`). `DesignTest` in the core holds these floors; what is under its floor today is listed there as known: secondary text in red night (audit 9), text on the selected line at night and in red night (audit 2), and two the audit did not measure: red text on `raised` in red night (about 4 to 1), and `accentInk` on the night accent (under 4.5, over 3). Block U2 takes them off the list.
 
 ## Type
 
 The system font of each phone (D-71: the plain font reads better): nothing is shipped for the interface. The map's own labels and the grid numbers are in Noto Sans (D-25). Sizes are in sp on Android, so they follow the phone's text size, and in points on iPhone.
 
-| Role (`Look.kt`) | Size | Weight | Where |
+| Role (`TextSize`, read through `Look.kt`) | Size | Weight | Where |
 | --- | --- | --- | --- |
 | `BIG` | 20 | Bold | The position, first line of the readout |
 | `FIGURE` | 22 | Bold | The main figure of a banner: a bearing, a distance |
@@ -114,7 +114,7 @@ Three kinds of lines are told apart at a glance (D-64): an action has nothing at
 
 What the map already uses, by day (`assets/map/style.json`, `contours-layers.json`): black for paths, railways and buildings; blue for water; green for woods; brown for contours; yellow, orange and salmon for roads; a greyed purple for boundaries. At night the same in darker values (`night.json`, D-77).
 
-What OSTIE draws over it today (`MainActivity.kt`, `GridOverlay.kt`, `MapLayers.kt`, `SymbolIcons.kt`; the same values typed again in `ios/OSTIE/Tools.swift`, `Position.swift`, `Grid.swift`, `Symbols.swift`). Widths are in the map library's pixels, which follow the screen's density:
+What OSTIE draws over it today: the values are in `MapColours` (`core/…/design/Design.kt`), drawn on Android by `MainActivity.kt`, `GridOverlay.kt`, `MapLayers.kt`, `SymbolIcons.kt`; the iPhone still types them again in `ios/OSTIE/Tools.swift`, `Position.swift`, `Grid.swift`, `Symbols.swift` until the second half of block U1. Widths are in the map library's pixels, which follow the screen's density:
 
 | Thing | Colour | Drawn as |
 | --- | --- | --- |
@@ -125,7 +125,7 @@ What OSTIE draws over it today (`MainActivity.kt`, `GridOverlay.kt`, `MapLayers.
 | Measure and its rings | `#A3154F` | Line 2.5 px, no casing (***open***, audit 4) |
 | Target of *Go there* | `#F5A623` | Disc of radius 7, white ring (***open***, audit 4) |
 | Frame of *Keep the map* | `#FF7A1A` | Line 3 px |
-| A line or an area | One of eight (`core/…/app/Drawn.kt`): red `#E53935`, orange `#FB8C00`, yellow `#FDD835`, green `#43A047`, blue `#1E88E5`, purple `#8E24AA`, black `#212121`, white `#FAFAFA` | Line 3 px over a casing of 6 px at 50 %, white under black, blue and purple, black under the others; an area filled at 18 % |
+| A line or an area | One of eight (`MapColours.DRAWING`): red `#E53935`, orange `#FB8C00`, yellow `#FDD835`, green `#43A047`, blue `#1E88E5`, purple `#8E24AA`, black `#212121`, white `#FAFAFA` | Line 3 px over a casing of 6 px at 50 %, white under black, blue and purple, black under the others; an area filled at 18 % |
 | A plain point | `#E5484D` | Disc of radius 7, white ring |
 | An everyday symbol, one's own letters | The system's emoji, or letters in `#222222` | On a white disc of 36 dp with a dark ring (***open***, audit 8) |
 | A NATO unit | The standard's fills: friend `#80E0FF`, hostile `#FF8080`, neutral `#AAFFAA`, unknown `#FFFF80` | The standard's frames, black line of 2 dp (D-14) |
@@ -186,12 +186,12 @@ Each of these is what a model, or a designer in a hurry, does by default. Here i
 
 | What | Android | iPhone | Shared |
 | --- | --- | --- | --- |
-| Colours of the panels | `Theme.kt`, read through `Look.kt` | `Position.swift` (`Palette`: three roles, the rest by opacity) | — |
-| Sizes of text, corners | `Look.kt` | Typed in each view | — |
-| Colours on the map | `MainActivity.kt`, `GridOverlay.kt`, `SymbolIcons.kt` | `Tools.swift`, `Position.swift`, `Grid.swift`, `Symbols.swift` | The eight drawing colours: `core/…/app/Drawn.kt` |
+| Colours of the panels | Read from the core by `Theme.kt`, then `Look.kt` | `Position.swift` (`Palette`: three roles, the rest by opacity), until U1 on iPhone | `core/…/design/Design.kt`: `Design.day`, `night`, `redNight`, and the fixed values (`VEIL`, `SIGHT_CLEAR`…) |
+| Sizes of text, corners, heights, margins | Read from the core by `Look.kt` and the screens | Typed in each view, until U1 on iPhone | `Design.kt`: `TextSize`, `Size` |
+| Colours and widths on the map | Read from the core by `MainActivity.kt`, `GridOverlay.kt`, `MapLayers.kt`, `SymbolIcons.kt` | `Tools.swift`, `Position.swift`, `Grid.swift`, `Symbols.swift`; the eight drawing colours through `colourHex` | `Design.kt`: `MapColours`; `colourHex` (`core/…/app/Drawn.kt`) reads `MapColours.DRAWING` |
 | Night and red night | — | — | `core/…/map/MapNight.kt`, `assets/map/night.json` |
 | The map's own style | — | — | `assets/map/style.json`, `contours-layers.json`, `core/…/map/MapStyle.kt` |
 | Icons | `res/drawable/ic_*.xml` | Names of system symbols in each view; `WheelIcon` | — |
 | Words | `res/values/strings.xml`, `values-fr/` | Typed in English in each view | — |
 
-The audit proposes one file of the core for every colour and size, read by both phones (fix 1). When that is done, this table has one column.
+Since block U1 (fix 1 of the audit, D-93) every colour of Android, and every size this page names, is in `Design.kt` (spacings it does not name, such as 4, 10 or 12 dp between parts, stay in the screens), and `ColoursOnlyInTheCoreTest` (core, `jvmTest`) fails on a colour typed in `app/src/main`: a hex colour, `Color(0x…)`, `Color.rgb(…)` or a named colour. Its allow-list holds one line: the drawn icons are white, tinted in code. The same scan covers `ios/OSTIE` once the iPhone half of U1 switches it on; then the iPhone column goes.

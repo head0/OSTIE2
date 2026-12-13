@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import ostie.core.search.Hit
 import ostie.core.search.Search
 import ostie.core.search.SearchPad
+import ostie.core.design.Size as Dimension
 
 /** What the search shows (F-21): the text typed so far, what it found, and the result selected. */
 data class SearchState(
@@ -125,7 +126,11 @@ fun SearchPanel(
     }
     val results: @Composable ColumnScope.() -> Unit = {
         if (state.hits.isEmpty() && state.query.isNotBlank()) {
-            BasicText(stringResource(R.string.search_nothing), style = muted, modifier = Modifier.padding(14.dp))
+            BasicText(
+                stringResource(R.string.search_nothing),
+                style = muted,
+                modifier = Modifier.padding(Dimension.PANEL_PADDING.dp),
+            )
         }
         LazyColumn(state = list, modifier = Modifier.weight(1f, fill = false)) {
             itemsIndexed(state.hits) { i, hit ->
@@ -159,7 +164,7 @@ fun SearchPanel(
     }
 }
 
-private val PAD_KEY = 56.dp
+private val PAD_KEY = Dimension.DIGIT_KEY.dp
 private val PAD_WIDTH = 280.dp
 
 @Composable

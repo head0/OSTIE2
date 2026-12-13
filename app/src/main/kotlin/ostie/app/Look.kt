@@ -12,6 +12,9 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ostie.core.design.Design
+import ostie.core.design.Size
+import ostie.core.design.TextSize
 
 /**
  * The one look of the app's panels (D-59, point 5): dark grey, white text, the same corners. The panels on
@@ -48,35 +51,41 @@ internal object Look {
     /** The edge of the readouts and of the headings of the Maps screen. */
     val ACCENT get() = palette.accent
 
-    val CORNERS = RoundedCornerShape(6.dp)
+    val CORNERS = RoundedCornerShape(Size.CORNER.dp)
 
     /** The readout panel of the map: square on the side of its accent edge. */
-    val READOUT_SHAPE = RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 12.dp, bottomEnd = 12.dp)
+    val READOUT_SHAPE =
+        RoundedCornerShape(
+            topStart = Size.READOUT_EDGE_CORNER.dp,
+            bottomStart = Size.READOUT_EDGE_CORNER.dp,
+            topEnd = Size.READOUT_CORNER.dp,
+            bottomEnd = Size.READOUT_CORNER.dp,
+        )
 
     /** Over the map while the wheel is open, dark enough for the wheel to stand out (D-76); touching it closes the wheel. */
-    val VEIL = Color(0xBB000000)
+    val VEIL = Color(Design.VEIL)
 
     /** The big line of the readout panel: the position (block I1). */
-    val BIG = 20.sp
+    val BIG = TextSize.BIG.sp
 
     /** The digits of every panel keep one width, so that a changing figure does not shift (D-76). */
     const val DIGITS = "tnum"
 
     /** The two sizes of the menu and the panels: lines, buttons and fields; titles and secondary text. */
-    val LINE = 16.sp
-    val SMALL = 13.sp
+    val LINE = TextSize.LINE.sp
+    val SMALL = TextSize.SMALL.sp
 
     /** The panels on the map keep their sizes (D-58): their text, their big figures, the map buttons. */
-    val READOUT = 15.sp
-    val FIGURE = 22.sp
+    val READOUT = TextSize.READOUT.sp
+    val FIGURE = TextSize.FIGURE.sp
 
     /** The terrain profile of the measure panel: the ground, the line of sight clear or blocked. */
-    val GROUND get() = palette.ink.copy(alpha = 0.4f)
+    val GROUND get() = palette.ink.copy(alpha = Design.GROUND_ALPHA)
 
     // In red night every light is red (D-74): the profile's two colours become the theme's two reds.
     private val red get() = palette == palette(Theme.RED_NIGHT)
-    val SIGHT_CLEAR get() = if (red) palette.ink else Color(0xFF7CFC9A)
-    val SIGHT_BLOCKED get() = if (red) palette.muted else Color(0xFFFFD166)
+    val SIGHT_CLEAR get() = if (red) palette.ink else Color(Design.SIGHT_CLEAR)
+    val SIGHT_BLOCKED get() = if (red) palette.muted else Color(Design.SIGHT_BLOCKED)
 }
 
 /**

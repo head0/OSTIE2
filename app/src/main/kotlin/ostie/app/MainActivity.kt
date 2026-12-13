@@ -61,6 +61,7 @@ import ostie.core.TrackRecorder
 import ostie.core.app.ReadoutItem
 import ostie.core.app.SkyPill
 import ostie.core.app.length
+import ostie.core.design.MapColours
 import ostie.core.grid.AngleUnit
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
@@ -383,15 +384,20 @@ class MainActivity : ComponentActivity() {
             it.addGrid()
             updateGrid()
             // Tracks, then the lines and areas drawn by hand, then the points on top (block L1).
-            it.addLine(TRACKS_SOURCE, "#1E6FD9", 3f, lineFeatures(track.lines(library.hidden)))
+            it.addLine(
+                TRACKS_SOURCE,
+                MapColours.TRACK,
+                MapColours.TRACK_WIDTH,
+                lineFeatures(track.lines(library.hidden)),
+            )
             it.addShapes(SHAPES_SOURCE, shapeFeatures(shapes()))
             it.addShapes(DRAFT_SOURCE, draftFeatures(draw.state))
             it.addPoints(POINTS_SOURCE, pois(), resources.displayMetrics.density)
-            it.addLine(FRAME_SOURCE, "#FF7A1A", 3f, keepFrame())
-            it.addLine(MEASURE_SOURCE, "#A3154F", 2.5f)
+            it.addLine(FRAME_SOURCE, MapColours.FRAME, MapColours.FRAME_WIDTH, keepFrame())
+            it.addLine(MEASURE_SOURCE, MapColours.MEASURE, MapColours.MEASURE_WIDTH)
             updateMeasure()
-            it.addDot(TARGET_SOURCE, "#F5A623", navTarget)
-            it.addDot(ME_SOURCE, "#1E6FD9", myLocation)
+            it.addDot(TARGET_SOURCE, MapColours.TARGET, navTarget)
+            it.addDot(ME_SOURCE, MapColours.POSITION, myLocation)
             // The new style is on screen: the files of the maps it no longer reads can go.
             lifecycleScope.launch(Dispatchers.IO) { maps.removeRetired() }
             drawnLater =
@@ -1703,7 +1709,7 @@ class MainActivity : ComponentActivity() {
                 .zoom(3.0)
                 .build()
         const val EMPTY_STYLE =
-            """{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"#EDEAE2"}}]}"""
+            """{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"${MapColours.NO_MAP}"}}]}"""
     }
 }
 

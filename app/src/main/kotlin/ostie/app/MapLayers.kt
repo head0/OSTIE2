@@ -13,13 +13,13 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
-import ostie.core.Colours
 import ostie.core.Fields
 import ostie.core.Kinds
 import ostie.core.LinePath
 import ostie.core.MapObject
 import ostie.core.PointSymbols
 import ostie.core.app.colourHex
+import ostie.core.design.MapColours
 import ostie.core.grid.LatLon
 import ostie.core.map.MapNight
 
@@ -64,10 +64,10 @@ fun Style.addDot(
     addSource(GeoJsonSource(id, dotFeature(at)))
     addLayer(
         CircleLayer("$id-layer", id).withProperties(
-            PropertyFactory.circleRadius(7f),
+            PropertyFactory.circleRadius(MapColours.DOT_RADIUS),
             PropertyFactory.circleColor(ink(color)),
-            PropertyFactory.circleStrokeWidth(2f),
-            PropertyFactory.circleStrokeColor(ink("#FFFFFF")),
+            PropertyFactory.circleStrokeWidth(MapColours.DOT_RING),
+            PropertyFactory.circleStrokeColor(ink(MapColours.WHITE)),
         ),
     )
 }
@@ -131,15 +131,7 @@ private fun shapeFeature(
         // A pale edge under a dark line, a dark one under a pale line: readable over the map and over a photo.
         addStringProperty(
             HALO,
-            ink(
-                if (colour in
-                    setOf(Colours.BLACK, Colours.BLUE, Colours.PURPLE)
-                ) {
-                    "#FFFFFF"
-                } else {
-                    "#000000"
-                },
-            ),
+            ink(if (colour in MapColours.WHITE_CASING) MapColours.WHITE else MapColours.BLACK),
         )
     }
 }
@@ -159,7 +151,7 @@ fun draftFeatures(d: Drawing?): FeatureCollection {
         d.points.map { p ->
             Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply {
                 addStringProperty(COLOUR, ink(colourHex(d.colour)))
-                addStringProperty(HALO, ink("#FFFFFF"))
+                addStringProperty(HALO, ink(MapColours.WHITE))
             }
         }
     return FeatureCollection.fromFeatures(listOfNotNull(shapeFeature(d.points, d.area, d.colour)) + dots)
@@ -174,28 +166,30 @@ fun Style.addShapes(
     val polygon = Expression.eq(Expression.geometryType(), Expression.literal("Polygon"))
     addLayer(
         FillLayer("$id-fill", id)
-            .withProperties(PropertyFactory.fillColor(Expression.get(COLOUR)), PropertyFactory.fillOpacity(0.18f))
-            .withFilter(polygon),
+            .withProperties(
+                PropertyFactory.fillColor(Expression.get(COLOUR)),
+                PropertyFactory.fillOpacity(MapColours.AREA_FILL),
+            ).withFilter(polygon),
     )
     addLayer(
         LineLayer("$id-halo", id).withProperties(
             PropertyFactory.lineColor(Expression.get(HALO)),
-            PropertyFactory.lineWidth(6f),
-            PropertyFactory.lineOpacity(0.5f),
+            PropertyFactory.lineWidth(MapColours.CASING_WIDTH),
+            PropertyFactory.lineOpacity(MapColours.CASING_OPACITY),
         ),
     )
     addLayer(
         LineLayer("$id-layer", id).withProperties(
             PropertyFactory.lineColor(Expression.get(COLOUR)),
-            PropertyFactory.lineWidth(3f),
+            PropertyFactory.lineWidth(MapColours.SHAPE_WIDTH),
         ),
     )
     addLayer(
         CircleLayer("$id-dots", id)
             .withProperties(
-                PropertyFactory.circleRadius(5f),
+                PropertyFactory.circleRadius(MapColours.DRAFT_DOT_RADIUS),
                 PropertyFactory.circleColor(Expression.get(COLOUR)),
-                PropertyFactory.circleStrokeWidth(2f),
+                PropertyFactory.circleStrokeWidth(MapColours.DOT_RING),
                 PropertyFactory.circleStrokeColor(Expression.get(HALO)),
             ).withFilter(Expression.eq(Expression.geometryType(), Expression.literal("Point"))),
     )
