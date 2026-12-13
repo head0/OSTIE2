@@ -637,3 +637,8 @@ Statuses: **accepted**, **proposed** (to be validated), **replaced**.
 **Context:** C3 asked for contours and hillshade for Metz – Luxembourg, then Provence, and figures to decide Normandie. The map workshop found on 13/12/2026 that Normandie is built and published; that the old `provence` map (relief only) is covered by the published BD TOPO regions with their contours (PACA, Occitanie for its western edge); and that Metz – Luxembourg, the one map without contours, is in the test group since that day, while the published Luxembourg and Grand Est maps have contours on each side of the border. Building it would need a change in `elevation.py` to take two height sources.
 **Choice (Hugo):** "Non, c'est pas la peine du coup": nothing is built, C3 is closed.
 **What it changes:** the C3 row of `docs/PLAN-phase2.md`. Not checked by anyone: how the contours of the two maps look stacked at the border, and Provence's western edge (read from the regions' boxes, not seen on a map).
+
+### D-96 — Railways and motorways drawn too heavy: treated with U4 · accepted · 13/12/2026
+**Context:** two notes of `docs/BACKLOG.md` about the map's own style: motorways and their slip roads too thick, and railways merging into a black mass in a station or a yard at a middle zoom (Hugo on his iPhone, Luxembourg). U4 already changes what is drawn on the map and is judged by Hugo on the phone.
+**Choice (Hugo):** "oui pour les rails avec U4", to the orchestrator's proposal that named both.
+**What it changes:** U4 also covers the map style for railways and motorways, in the day and night styles, the same on both phones. The two backlog rows leave the backlog when U4 is merged.
