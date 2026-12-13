@@ -185,13 +185,13 @@ Checks on the new Grand Est: `pmtiles verify`, `check.py contours` (55,634 tiles
 | Bourgogne-Franche-Comté | built | 1 h 38 | 605 / 127 / 210 / 22 MB |
 | Occitanie | built | 3 h 41 | 1095 / 182 / 557 / 38 MB |
 | Centre-Val de Loire | built | 1 h 22 | 472 / 83 / 67 / 17 MB |
-| Pays de la Loire | **failed**: IGN's archive lacks layers, see below | 1 h 26 | not to be sent |
+| Pays de la Loire | built from the June 2026 edition, checks passed (see below) | 39 min | 516 / 81 / 72 / 20 MB |
 | Bretagne | built, checks passed | 1 h 15 | 452 / 49 / 54 / 20 MB |
 | Corse | built, checks passed | 33 min | 104 / 17 / 96 / 1 MB |
 
 **Sending a region to GitHub** (`OSTIE-Maps` #18, merged): `send.py`, run from Windows, dry run unless `--upload`; a new release per upload, the regions already published keep their addresses; it also writes the table of what the phone can download in the `OSTIE-Maps` README; the monthly schedule of *Publish maps* is removed. Grand Est, PACA, Hauts-de-France, Normandie and Île-de-France were published on 12/12/2026 (release `maps-20261212-1353`); publishing the next regions waits for Hugo's word.
 
-**Pays de la Loire failed (13/12/2026):** IGN's GeoPackage of `R52`, edition 15/09/2026 (751 MB, size as announced), holds 31 tables and no `region`, `departement`, `commune`, `zone_de_vegetation` nor `parc_ou_reserve`, so the map has no land, forests or boundaries. `pmtiles verify` failed on it; `check_schema.py` also did, but alone it would not have blocked (`build-region.sh` only reports it). Not fixed: the previous edition (15/06/2026, `BDTOPO_EDITION`) or a new delivery from IGN are the two ways.
+**Pays de la Loire failed (13/12/2026):** IGN's GeoPackage of `R52`, edition 15/09/2026 (751 MB, size as announced), holds 31 tables and no `region`, `departement`, `commune`, `zone_de_vegetation` nor `parc_ou_reserve`, so the map has no land, forests or boundaries. `pmtiles verify` failed on it; `check_schema.py` also did, but alone it would not have blocked (`build-region.sh` only reports it). Rebuilt the same day, that region only, from the edition of 15/06/2026 (all the layers, 11.8 GB unpacked): `BDTOPO_EDITION=2026-06-15 FILE=regions-trial.json maps/build-region.sh pays-de-la-loire`; every check passes. No recipe change, so a later build takes the latest edition again: read its checks before sending it.
 
 **IGN downloads kept, one region measured (Normandie):** 11.6 GB on `H:`, that is 1.6 GB of BD TOPO archive and 9.9 GB of RGE ALTI blocks, against 0.55 GB of files built.
 
