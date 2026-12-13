@@ -153,7 +153,7 @@ def in_daylight(a, b, lux, nits=855.0, reflectance=0.046):
     return max(la, lb) / min(la, lb)
 
 
-# app/src/main/kotlin/ostie/app/Theme.kt
+# core/src/commonMain/kotlin/ostie/core/design/Design.kt (Design.day, night, redNight)
 PALETTES = {
     'day': dict(panel='#14181B', raised='#232A2F', ink='#F4F1E8', muted='#DAD6CC', line='#374047', accent='#FF7A1A',
                 accentInk='#14181B', selected=('#FFFFFF', 0x40 / 255), error='#FFB4AB'),
@@ -163,7 +163,7 @@ PALETTES = {
                       accent='#E3251B', accentInk='#000000', selected=('#4D0D09', 1.0), error='#E3251B'),
 }
 
-# app/.../MainActivity.kt (the map layers), GridOverlay.kt, SymbolIcons.kt; core/.../app/Drawn.kt
+# core/src/commonMain/kotlin/ostie/core/design/Design.kt (MapColours)
 ON_THE_MAP = {
     'grid': '#C2006B', 'measure': '#A3154F', 'track, my position': '#1E6FD9', 'target': '#F5A623',
     'keep frame': '#FF7A1A', 'plain point': '#E5484D',

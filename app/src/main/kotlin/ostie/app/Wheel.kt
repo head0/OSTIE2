@@ -35,8 +35,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import ostie.core.design.Design
 import kotlin.math.cos
 import kotlin.math.sin
+import ostie.core.design.Size as Dimension
 
 /**
  * The eight actions of the wheel (D-71, D-74), clockwise from the top. Every one acts at the crosshair.
@@ -145,8 +147,8 @@ enum class VolumeUp { DROP_POINT, OPEN_WHEEL }
 /** D-64 point 7 and D-71: Volume + short drops a plain point, long opens the wheel. */
 fun volumeUp(longPress: Boolean): VolumeUp = if (longPress) VolumeUp.OPEN_WHEEL else VolumeUp.DROP_POINT
 
-private val ITEM_WIDTH = 80.dp
-private val ITEM_HEIGHT = 64.dp
+private val ITEM_WIDTH = Dimension.WHEEL_ITEM_WIDTH.dp
+private val ITEM_HEIGHT = Dimension.WHEEL_ITEM_HEIGHT.dp
 private val MAX_RADIUS = 122.dp
 private val EDGE = 6.dp
 
@@ -179,7 +181,7 @@ fun ActionWheel(
                     .shadow(6.dp, ITEM_SHAPE)
                     .clip(ITEM_SHAPE)
                     // A light ring sets each action off the darkened map (D-76).
-                    .border(2.dp, p.ink.copy(alpha = 0.33f), ITEM_SHAPE)
+                    .border(2.dp, p.ink.copy(alpha = Design.WHEEL_RING_ALPHA), ITEM_SHAPE)
                     .background(if (chosen) p.accent else p.button)
                     .drawBehind {
                         // The *Instrument* edge under each action.
@@ -194,7 +196,7 @@ fun ActionWheel(
                 Image(
                     painterResource(action.icon),
                     contentDescription = null,
-                    modifier = Modifier.size(26.dp),
+                    modifier = Modifier.size(Dimension.ICON.dp),
                     colorFilter = ColorFilter.tint(ink),
                 )
                 BasicText(
@@ -215,4 +217,4 @@ fun ActionWheel(
 
 // The mock-up spreads the wheel a little wider than high: landscape first.
 private const val WIDER = 1.12
-private val ITEM_SHAPE = RoundedCornerShape(16.dp)
+private val ITEM_SHAPE = RoundedCornerShape(Dimension.WHEEL_CORNER.dp)

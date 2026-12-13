@@ -59,14 +59,16 @@ import ostie.core.app.colourHex
 import ostie.core.app.formatSurface
 import ostie.core.app.length
 import ostie.core.app.placesOf
+import ostie.core.design.Design
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
 import ostie.core.paste.PasteResult
 import ostie.core.sky.offsetText
+import ostie.core.design.Size as Dimension
 
 /** A line of the mock-up: 54 dp, for gloves (D-64, point 9). The eye button beside a line is 60 dp wide. */
-private val ROW = 54.dp
-private val EYE = 60.dp
+private val ROW = Dimension.LINE.dp
+private val EYE = Dimension.EYE_WIDTH.dp
 
 /**
  * The short menu, the lists of my points and tracks and the sheet of each (block I2), drawn after the
@@ -134,7 +136,7 @@ fun LibraryPanel(
                     },
                     style = lineStyle(),
                     // The credits are longer than a landscape panel.
-                    modifier = Modifier.verticalScroll(rememberScrollState()).padding(14.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState()).padding(Dimension.PANEL_PADDING.dp),
                 )
             is LibraryScreen.Formats -> FormatsScreen(lib, s.place)
             is LibraryScreen.Exchange -> ExchangeScreen(lib)
@@ -150,7 +152,10 @@ fun LibraryPanel(
             }
             is LibraryScreen.Confirm -> {
                 val name = lib.objectOf(s.sheet.id)?.name.orEmpty()
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    Modifier.padding(Dimension.PANEL_PADDING.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     BasicText(name, style = lineStyle().copy(fontWeight = FontWeight.Bold))
                     BasicText(stringResource(R.string.delete_for_good), style = lineStyle())
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -192,7 +197,11 @@ private fun ColumnScope.ListScreen(
         ) { lib.setTab(LibraryTab.SHAPES) }
     }
     if (items.isEmpty()) {
-        BasicText(stringResource(R.string.nothing_yet), style = smallStyle(), modifier = Modifier.padding(14.dp))
+        BasicText(
+            stringResource(R.string.nothing_yet),
+            style = smallStyle(),
+            modifier = Modifier.padding(Dimension.PANEL_PADDING.dp),
+        )
         Lines(lib.selected) {
             item { Line(lib.selected == 0, { lib.choose(0) }, stringResource(R.string.send_paste), value = "›") }
         }
@@ -249,7 +258,7 @@ private fun ColumnScope.ListScreen(
                     ) {
                         Icon(
                             R.drawable.ic_eye,
-                            Modifier.alpha(if (it.shown) 1f else 0.35f),
+                            Modifier.alpha(if (it.shown) 1f else Design.HIDDEN_ALPHA),
                             stringResource(R.string.on_the_map),
                         )
                     }
@@ -297,7 +306,7 @@ private fun ColumnScope.SheetScreen(
         BasicText(
             it,
             style = lineStyle().copy(fontWeight = FontWeight.Bold),
-            modifier = Modifier.padding(horizontal = 14.dp),
+            modifier = Modifier.padding(horizontal = Dimension.PANEL_PADDING.dp),
         )
     }
     if (LibraryTab.of(o.kind) == LibraryTab.POINTS) {
@@ -305,7 +314,7 @@ private fun ColumnScope.SheetScreen(
             BasicText(
                 stringResource(R.string.from_me, formatDistance(d), lib.settings().angles.format(b)),
                 style = smallStyle(),
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp),
+                modifier = Modifier.padding(horizontal = Dimension.PANEL_PADDING.dp, vertical = 2.dp),
             )
         }
     }
@@ -341,7 +350,7 @@ private fun ColumnScope.LayersScreen(lib: LibraryController) {
     BasicText(
         stringResource(R.string.what_i_see).uppercase(),
         style = smallStyle().copy(fontWeight = FontWeight.Bold),
-        modifier = Modifier.padding(start = 14.dp, top = 8.dp, bottom = 2.dp),
+        modifier = Modifier.padding(start = Dimension.PANEL_PADDING.dp, top = 8.dp, bottom = 2.dp),
     )
     Lines(lib.selected) {
         layerLines(l).forEachIndexed { i, line ->
@@ -533,7 +542,7 @@ private fun ColumnScope.FormatsScreen(
             }
         }
     }
-    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.padding(Dimension.PANEL_PADDING.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SheetButton(keyLabel("A", stringResource(R.string.copy)), true) { lib.copyFormat() }
         SheetButton(keyLabel("X", stringResource(R.string.show)), false) { lib.showFormat() }
     }
@@ -730,7 +739,7 @@ private fun Note(
 ) = BasicText(
     text,
     style = lineStyle().copy(color = colour, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal),
-    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+    modifier = Modifier.padding(horizontal = Dimension.PANEL_PADDING.dp, vertical = 6.dp),
 )
 
 @Composable
@@ -739,7 +748,7 @@ private fun Section(
 ) = BasicText(
     stringResource(title).uppercase(),
     style = smallStyle().copy(fontWeight = FontWeight.Bold),
-    modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 2.dp),
+    modifier = Modifier.padding(start = Dimension.PANEL_PADDING.dp, top = 10.dp, bottom = 2.dp),
 )
 
 @Composable
@@ -753,7 +762,7 @@ private fun RenameScreen(
         keyboard?.hide()
         lib.confirm()
     }
-    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.padding(Dimension.PANEL_PADDING.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         BasicTextField(
             text,
             lib::setName,
@@ -786,8 +795,11 @@ internal fun Header(
     back: (() -> Unit)?,
     onClose: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).lineBelow(), verticalAlignment = Alignment.CenterVertically) {
-        if (back != null) Square("‹", back) else Box(Modifier.width(14.dp))
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Dimension.HEADER.dp).lineBelow(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (back != null) Square("‹", back) else Box(Modifier.width(Dimension.PANEL_PADDING.dp))
         BasicText(
             title.uppercase(),
             style = lineStyle().copy(fontWeight = FontWeight.Bold),
@@ -804,7 +816,7 @@ private fun Square(
     sign: String,
     onClick: () -> Unit,
 ) {
-    Box(Modifier.size(52.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(Dimension.HEADER.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         BasicText(sign, style = lineStyle().copy(fontWeight = FontWeight.Bold))
     }
 }
@@ -845,7 +857,7 @@ internal fun Line(
             .then(if (below) Modifier.lineBelow() else Modifier)
             .background(if (selected) Look.SELECTED else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = Dimension.PANEL_PADDING.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -867,7 +879,7 @@ internal fun RowScope.Tab(
     Box(
         Modifier
             .weight(1f)
-            .heightIn(min = 48.dp)
+            .heightIn(min = Dimension.BUTTON.dp)
             .background(if (on) Look.SELECTED else Look.RAISED, Look.CORNERS)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -885,7 +897,7 @@ private fun SheetButton(
 ) {
     Box(
         Modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = Dimension.BUTTON.dp)
             .background(if (selected) Look.SELECTED else Look.RAISED, Look.CORNERS)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),

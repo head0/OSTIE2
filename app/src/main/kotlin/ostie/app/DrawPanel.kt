@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ostie.core.app.colourHex
 import ostie.core.app.formatSurface
+import ostie.core.design.Size as Dimension
 
 /**
  * The drawing panel (block L1): short, so that in portrait the crosshair stays in sight above it. One
@@ -47,16 +48,25 @@ fun DrawPanel(
                 d.surface.takeIf { d.area && it > 0 }?.let(::formatSurface),
                 d.length.takeIf { it > 0 }?.let(::formatLength),
             ).joinToString(" · ")
-        BasicText(measured, style = text, modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp))
+        BasicText(
+            measured,
+            style = text,
+            modifier =
+                Modifier.padding(
+                    start = Dimension.PANEL_PADDING.dp,
+                    end = Dimension.PANEL_PADDING.dp,
+                    top = 8.dp,
+                ),
+        )
         if (!d.enough) {
             BasicText(
                 stringResource(if (d.area) R.string.draw_area_needs else R.string.draw_line_needs),
                 style = muted,
-                modifier = Modifier.padding(horizontal = 14.dp),
+                modifier = Modifier.padding(horizontal = Dimension.PANEL_PADDING.dp),
             )
         }
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row { DrawKey(DrawButton.ADD, d, draw, Modifier.height(64.dp)) }
+            Row { DrawKey(DrawButton.ADD, d, draw, Modifier.height(Dimension.DRAW_MAIN_KEY.dp)) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DrawKey(DrawButton.UNDO, d, draw)
                 DrawKey(DrawButton.COLOUR, d, draw)
@@ -71,7 +81,7 @@ private fun RowScope.DrawKey(
     button: DrawButton,
     d: Drawing,
     draw: DrawController,
-    modifier: Modifier = Modifier.height(54.dp),
+    modifier: Modifier = Modifier.height(Dimension.DRAW_KEY.dp),
 ) {
     val dim = button == DrawButton.DONE && !d.enough || button == DrawButton.UNDO && d.points.isEmpty()
     Box(
