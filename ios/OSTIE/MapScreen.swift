@@ -25,6 +25,8 @@ struct MapScreen: View {
     @ObservedObject private var tools = Tools.shared
     @State private var mapsNotice: String?
     @State private var safe = EdgeInsets()
+    /// The screen's height without the safe areas, for the share of it a panel may take in portrait.
+    @State private var height0: CGFloat = 0
     @State private var drawHeight: CGFloat = 0
     @Environment(\.verticalSizeClass) private var height
 
@@ -43,7 +45,7 @@ struct MapScreen: View {
                 MapView(here: here)
                 Crosshair(theme: theme).frame(maxWidth: .infinity, maxHeight: .infinity) // on the map's centre
             }
-            .padding(.trailing, side ? 416 + safe.trailing : 0)
+            .padding(.trailing, side ? Look.sidePanel + 2 * Look.gap + safe.trailing : 0)
             .padding(.bottom, !landscape && tools.draft != nil ? drawHeight + safe.bottom : 0)
             .background(palette.panel)
             .ignoresSafeArea()
@@ -71,23 +73,23 @@ struct MapScreen: View {
                     }
                 }
                 if let note = here.note {
-                    Text(note).font(.system(size: 15)).foregroundStyle(palette.ink)
+                    Text(note).font(.system(size: Look.readout)).foregroundStyle(palette.ink)
                         .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
-                        .background(palette.panel, in: RoundedRectangle(cornerRadius: 12))
+                        .background(palette.panel, in: RoundedRectangle(cornerRadius: Look.corner))
                 }
             }
-            .padding(8)
+            .padding(Look.gap)
             // Beside a side panel the readout keeps to the map that is left: its long line wraps.
-            .padding(.trailing, side ? 416 : 0)
+            .padding(.trailing, side ? Look.sidePanel + 2 * Look.gap : 0)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             // My position at the bottom left, the larger Actions button at the bottom right, as on Android (D-71).
             round("location.fill", "My position", palette) { here.recenter() }
-                .padding(8)
+                .padding(Look.gap)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             // While drawing, the drawing panel is the only way on: its ✕ or *Done* ends it, as Back on Android.
             if tools.draft == nil {
                 ActionsButton(theme: theme) { openWheel() }
-                    .padding(8)
+                    .padding(Look.gap)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
             // At the top right, as on Android: Menu, Search, Maps; a row in landscape, a column in portrait (I1).
@@ -105,28 +107,28 @@ struct MapScreen: View {
                     if landscape && quiet { pills(theme, .trailing) }
                 }
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { here.buttons = $0 }
-                .padding(8)
+                .padding(Look.gap)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
             if searching {
                 SearchPanel(finder: finder, near: here.place, theme: theme, onGo: go) { closeSearch() }
                     .frame(maxWidth: 640)
-                    .padding(8)
+                    .padding(Look.gap)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
             if panel != nil {
                 // Beside the map in landscape, from the bottom in portrait, as on Android (I2).
                 PanelView(panel: $panel, place: here.place, theme: theme, here: here,
                           notice: mapsNotice, see: see)
-                    .frame(maxWidth: landscape ? 400 : .infinity, maxHeight: landscape ? .infinity : 460)
-                    .padding(8)
+                    .frame(maxWidth: landscape ? Look.sidePanel : .infinity, maxHeight: landscape ? .infinity : height0 * Look.portraitPanelMax)
+                    .padding(Look.gap)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: landscape ? .trailing : .bottom)
             }
             if tools.draft != nil {
                 // Beside the map in landscape; low in portrait, under the crosshair, as on Android.
                 DrawPanel(place: here.place, theme: theme)
-                    .frame(maxWidth: landscape ? 400 : .infinity)
-                    .padding(8)
+                    .frame(maxWidth: landscape ? Look.sidePanel : .infinity)
+                    .padding(Look.gap)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { drawHeight = $0 }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: landscape ? .trailing : .bottom)
             }
@@ -135,6 +137,7 @@ struct MapScreen: View {
             }
         }
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safe = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height0 = $0 }
         .onChange(of: grid) { here.redraw?() }
         .onChange(of: panel) {
             if panel != nil { skyOpen = false }
@@ -184,8 +187,8 @@ struct MapScreen: View {
 extension MapScreen {
     private func round(_ symbol: String, _ label: String, _ p: Palette, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 22)).foregroundStyle(p.ink)
-                .frame(width: 56, height: 56) // 56 or more, for gloves (D-64)
+            Icon(name: symbol).foregroundStyle(p.ink)
+                .frame(width: Look.mapButton, height: Look.mapButton) // 56 or more, for gloves (D-64)
                 .background(p.panel, in: Circle())
         }
         .accessibilityLabel(label)

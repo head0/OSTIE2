@@ -5,7 +5,7 @@ import OstieCore
 /// The MGRS grid over the map (F-15): the core chooses the lines and places their numbers (`GridView.kt`), this
 /// draws them as the Android app does (`GridOverlay.kt`), and builds the map's style again when it changes.
 final class Grid: NSObject, MLNMapViewDelegate {
-    private static let colour = "#C2006B"
+    private static let colour = MapColours.shared.GRID
     private var sources: [String: MLNShapeSource] = [:]
     private var theme = MapTheme.day
     private var drawn: String?
@@ -50,7 +50,10 @@ final class Grid: NSObject, MLNMapViewDelegate {
 
     func mapView(_ view: MLNMapView, didFinishLoading style: MLNStyle) {
         let ink = colour(Grid.colour)
-        for (id, width, opacity) in [("ostie-subgrid", 0.8, 0.5), ("ostie-junction", 4, 0.85), ("ostie-grid", 1.2, 0.65)] {
+        let core = MapColours.shared
+        for (id, width, opacity) in [("ostie-subgrid", core.SUB_GRID_WIDTH, core.SUB_GRID_OPACITY),
+                                     ("ostie-junction", core.GRID_JUNCTION_WIDTH, core.GRID_JUNCTION_OPACITY),
+                                     ("ostie-grid", core.GRID_WIDTH, core.GRID_OPACITY)] {
             let source = MLNShapeSource(identifier: id, shape: nil)
             style.addSource(source)
             sources[id] = source
@@ -66,10 +69,10 @@ final class Grid: NSObject, MLNMapViewDelegate {
         let text = MLNSymbolStyleLayer(identifier: "ostie-grid-labels-layer", source: labels)
         text.text = NSExpression(forKeyPath: "label")
         text.textFontNames = NSExpression(forConstantValue: ["NotoSans-Regular"]) // the only font shipped
-        text.textFontSize = NSExpression(forConstantValue: 14)
+        text.textFontSize = NSExpression(forConstantValue: core.GRID_NUMBER_SIZE)
         text.textColor = NSExpression(forConstantValue: ink)
-        text.textHaloColor = NSExpression(forConstantValue: colour("#FFFFFF"))
-        text.textHaloWidth = NSExpression(forConstantValue: 2)
+        text.textHaloColor = NSExpression(forConstantValue: colour(core.WHITE))
+        text.textHaloWidth = NSExpression(forConstantValue: core.GRID_NUMBER_HALO)
         // One number per stretch, in the middle of it, upright whatever the line's slope.
         text.symbolPlacement = NSExpression(forConstantValue: "line")
         text.symbolSpacing = NSExpression(forConstantValue: 1000)
@@ -170,6 +173,6 @@ final class Grid: NSObject, MLNMapViewDelegate {
 
     static func colour(_ hex: String, _ theme: MapTheme) -> UIColor {
         let v = Int(MapNight.shared.overlay(hex: hex, theme: theme).dropFirst(), radix: 16) ?? 0
-        return UIColor(red: CGFloat(v >> 16 & 255) / 255, green: CGFloat(v >> 8 & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
+        return UIColor(argb: 0xFF00_0000 | Int64(v))
     }
 }

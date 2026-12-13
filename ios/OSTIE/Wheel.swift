@@ -6,9 +6,6 @@ import SwiftUI
 enum WheelAction: CaseIterable {
     case point, goThere, measure, line, keepMap, area, track, copyPosition
 
-    /// Not on the iPhone yet: shown dimmed, it says so when touched. Nothing left since the track (iP7).
-    var coming: Bool { false }
-
     /// The label, as Android's `wheelLabel`: on a point, *Point* opens it; a running tool is stopped by its action;
     /// while measuring, *Line* keeps the measure as a line (block L1).
     func label(_ s: WheelState) -> String {
@@ -56,24 +53,24 @@ struct ActionWheel: View {
             // Spread wider than high (landscape first), and never past the edge of a narrow screen (portrait).
             let radius = min(122, (box.size.width - 80) / (2 * 1.12) - 6, (box.size.height - 64) / 2)
             ZStack {
-                Color.black.opacity(0.73).onTapGesture(perform: onClose)
+                Color(argb: Design.shared.VEIL).onTapGesture(perform: onClose)
                 ForEach(Array(WheelAction.allCases.enumerated()), id: \.offset) { i, action in
                     let angle = Double(i * 45 - 90) * .pi / 180
                     Button { onChoose(action) } label: {
-                        VStack(spacing: 1) {
-                            Image(systemName: action.symbol).font(.system(size: 19)).frame(height: 22) // two lines of label still fit
-                            Text(action.label(state)).font(.system(size: 13, weight: .bold))
+                        VStack(spacing: 0) {
+                            Icon(name: action.symbol)
+                            Text(action.label(state)).font(.system(size: Look.small, weight: .bold))
                                 .multilineTextAlignment(.center).lineLimit(2)
                         }
                         .foregroundStyle(p.ink)
-                        .padding(3)
-                        .frame(width: 80, height: 64)
+                        .padding(.horizontal, 3) // no more: icon and two lines of label fill the height
+                        .frame(width: Look.wheelItemWidth, height: Look.wheelItemHeight)
                         .background(p.panel)
                         .overlay(alignment: .bottom) { p.accent.frame(height: 3) } // the *Instrument* edge (D-76)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                        .clipShape(RoundedRectangle(cornerRadius: Look.wheelCorner))
                         // A light ring sets each action off the darkened map (D-76).
-                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(p.ink.opacity(0.33), lineWidth: 2))
-                        .opacity(action.coming ? 0.45 : 1)
+                        .overlay(RoundedRectangle(cornerRadius: Look.wheelCorner)
+                            .stroke(p.ink.opacity(Double(Design.shared.WHEEL_RING_ALPHA)), lineWidth: 2))
                     }
                     .accessibilityLabel(action.label(state))
                     .offset(x: radius * cos(angle) * 1.12, y: radius * sin(angle))
@@ -85,7 +82,7 @@ struct ActionWheel: View {
     }
 }
 
-/// The orange *Actions* button that opens the wheel: larger than the others (D-71), 68 points.
+/// The orange *Actions* button that opens the wheel: larger than the others (D-71).
 struct ActionsButton: View {
     let theme: MapTheme
     let action: () -> Void
@@ -93,8 +90,8 @@ struct ActionsButton: View {
     var body: some View {
         let p = Palette.of(theme)
         Button(action: action) {
-            WheelIcon().fill(p.panel).frame(width: 34, height: 34)
-                .frame(width: 68, height: 68)
+            WheelIcon().fill(p.accentInk).frame(width: Look.actionsIcon, height: Look.actionsIcon)
+                .frame(width: Look.actionsButton, height: Look.actionsButton)
                 .background(p.accent, in: Circle())
         }
         .accessibilityLabel("Actions")

@@ -18,23 +18,24 @@ extension PanelView {
         HStack(spacing: 6) {
             ForEach(Array(zip(["Points", "Tracks", "Lines"], [LibraryTab.points, .tracks, .shapes])), id: \.0) { label, t in
                 Button { panel = .things(t) } label: {
-                    Text("\(label) \(lists[Int(t.ordinal)].count)").font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(t == tab ? p.panel : p.ink)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(t == tab ? p.accent : p.ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                    Text("\(label) \(lists[Int(t.ordinal)].count)").font(.system(size: Look.text, weight: .bold))
+                        .foregroundStyle(t == tab ? p.accentInk : p.ink)
+                        .frame(maxWidth: .infinity, minHeight: Look.button)
+                        .background(t == tab ? p.accent : p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
                 }
             }
         }
         .padding(EdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10))
         if items.isEmpty {
-            Text("Nothing here yet").font(.system(size: 14)).opacity(0.7).padding(14)
+            Text("Nothing here yet").font(.system(size: Look.small)).foregroundStyle(p.muted).padding(Look.padding)
         } else {
             ForEach(items, id: \.self) { item in
                 HStack(spacing: 0) {
                     line(item.name, sub: subLine(item)) { panel = .sheet("\(item.id)") }
                     Button { notebook.eye(item.id) } label: {
-                        Image(systemName: "eye").font(.system(size: 20)).opacity(item.shown ? 1 : 0.35)
-                            .frame(width: 60, height: 54).contentShape(Rectangle())
+                        Image(systemName: "eye").font(.system(size: Look.big))
+                            .opacity(item.shown ? 1 : Double(Design.shared.HIDDEN_ALPHA))
+                            .frame(width: Look.eyeWidth, height: Look.line).contentShape(Rectangle())
                     }
                     .accessibilityLabel("On the map")
                 }
@@ -68,12 +69,13 @@ extension PanelView {
                 : ([area ? DrawnKt.formatSurface(squareMeters: Shapes.shared.surface(points: places)) : nil]
                     + [Search.shared.distanceText(meters: Shapes.shared.length(points: places, closed: area))]).compactMap { $0 }
                     .joined(separator: " · ")
-            if let big { Text(big).font(.system(size: 18, weight: .bold)).padding(.horizontal, 14) }
+            if let big { Text(big).font(.system(size: Look.text, weight: .bold)).padding(.horizontal, Look.padding) }
             if point, let at = places.first, let me = here.map?.userLocation?.location, me.horizontalAccuracy >= 0 {
                 let mine = LatLon(lat: me.coordinate.latitude, lon: me.coordinate.longitude)
                 let d = Search.shared.distanceText(meters: UtmProjection.shared.distanceMeters(a: mine, b: at))
                 Text(here.magnetic(mine, at).map { "From me: \(d) · \(angles.format(degrees: $0)) mag" } ?? "From me: \(d)")
-                    .font(.system(size: 14)).opacity(0.7).padding(EdgeInsets(top: 2, leading: 14, bottom: 2, trailing: 14))
+                    .font(.system(size: Look.small)).foregroundStyle(p.muted)
+                    .padding(EdgeInsets(top: 2, leading: Look.padding, bottom: 2, trailing: Look.padding))
             }
             let track = o.kind == Kinds.shared.TRACK
             if point, let at = places.first {
@@ -110,8 +112,8 @@ extension PanelView {
             // Only its creator deletes an object (D-42): for the others there is no Delete line.
             if notebook.session.mayDecide(id: o.id) {
                 Button { panel = .delete(id) } label: {
-                    Text("Delete").font(.system(size: 18)).foregroundStyle(Color(Grid.colour("#E5484D", theme)))
-                        .padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+                    Text("Delete").font(.system(size: Look.text)).foregroundStyle(p.error)
+                        .padding(.horizontal, Look.padding).frame(maxWidth: .infinity, minHeight: Look.line, alignment: .leading)
                         .contentShape(Rectangle())
                 }
             }
@@ -122,8 +124,8 @@ extension PanelView {
 
     func rename(_ id: String, _ p: Palette) -> some View {
         VStack(spacing: 10) {
-            TextField("", text: $name).font(.system(size: 18)).padding(12)
-                .background(p.ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+            TextField("", text: $name).font(.system(size: Look.text)).padding(12)
+                .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
                 .submitLabel(.done).onSubmit { renamed(id) }
                 .focused($typing).onAppear { typing = true } // the keyboard comes up at once, as on Android (D-27)
             HStack(spacing: 8) {
@@ -143,7 +145,7 @@ extension PanelView {
     func delete(_ id: String, _ p: Palette) -> some View {
         let o = notebook.object(id)
         return VStack(alignment: .leading, spacing: 10) {
-            Text(o?.name ?? "").font(.system(size: 18))
+            Text(o?.name ?? "").font(.system(size: Look.text))
             HStack(spacing: 8) {
                 wide("Delete", p, filled: true) {
                     // A track deleted while it records stops first, as on Android.

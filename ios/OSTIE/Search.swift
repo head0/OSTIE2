@@ -106,13 +106,13 @@ struct SearchPanel: View {
         let landscape = height == .compact
         let text = Binding(get: { finder.query }, set: { finder.type($0, near: near) })
         let field = HStack(spacing: 8) {
-            TextField("", text: text, prompt: Text("MGRS, 47 12-7, lat lon, a place, an address").foregroundStyle(p.ink.opacity(0.6)))
-                .font(.system(size: 20)).monospacedDigit().foregroundStyle(p.ink).tint(p.ink)
+            TextField("", text: text, prompt: Text("MGRS, 47 12-7, lat lon, a place, an address").foregroundStyle(p.muted))
+                .font(.system(size: Look.text)).monospacedDigit().foregroundStyle(p.ink).tint(p.ink)
                 .autocorrectionDisabled().textInputAutocapitalization(.never).submitLabel(.search)
                 .focused($typing)
                 .onSubmit { if let first = finder.hits.first { onGo(first) } }
-                .padding(.horizontal, 10).frame(height: 48)
-                .background(p.ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                .padding(.horizontal, 10).frame(height: Look.button)
+                .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
             button(digits ? "ABC" : "123", p) { digits.toggle(); typing = !digits }
             // In landscape the phone's keyboard leaves little height: no header, the close is on this line.
             if landscape { button("✕", p, onClose) }
@@ -120,7 +120,7 @@ struct SearchPanel: View {
         .padding(.horizontal, 10).padding(.vertical, 6)
         let results = VStack(alignment: .leading, spacing: 0) {
             if finder.hits.isEmpty && !finder.query.trimmingCharacters(in: .whitespaces).isEmpty {
-                Text("Nothing found").font(.system(size: 15)).foregroundStyle(p.ink.opacity(0.6)).padding(14)
+                Text("Nothing found").font(.system(size: Look.small)).foregroundStyle(p.muted).padding(Look.padding)
             }
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -130,10 +130,10 @@ struct SearchPanel: View {
                             HStack {
                                 Text(hit.title).lineLimit(1)
                                 Spacer()
-                                Text(Search.shared.distanceText(meters: hit.distanceMeters)).opacity(0.7)
+                                Text(Search.shared.distanceText(meters: hit.distanceMeters)).foregroundStyle(p.muted)
                             }
-                            .font(.system(size: 18)).monospacedDigit().foregroundStyle(p.ink)
-                            .padding(.horizontal, 14).frame(minHeight: 48).contentShape(Rectangle())
+                            .font(.system(size: Look.text)).monospacedDigit().foregroundStyle(p.ink)
+                            .padding(.horizontal, Look.padding).frame(minHeight: Look.button).contentShape(Rectangle())
                         }
                     }
                 }
@@ -142,7 +142,7 @@ struct SearchPanel: View {
         VStack(spacing: 0) {
             if !landscape {
                 HStack {
-                    Text("Search").font(.system(size: 20, weight: .bold)).foregroundStyle(p.ink)
+                    Text("Search").font(.system(size: Look.text, weight: .bold)).foregroundStyle(p.ink)
                     Spacer()
                     button("✕", p, onClose)
                 }
@@ -160,7 +160,7 @@ struct SearchPanel: View {
                 results
             }
         }
-        .background(p.panel, in: RoundedRectangle(cornerRadius: 12))
+        .background(p.panel, in: RoundedRectangle(cornerRadius: Look.corner))
         .onAppear { typing = !digits }
     }
 
@@ -170,9 +170,9 @@ struct SearchPanel: View {
                 HStack(spacing: 6) {
                     ForEach(row, id: \.self) { key in
                         Button { finder.type(SearchPad.shared.typed(text: finder.query, key: key), near: near) } label: {
-                            Text(key).font(.system(size: 26, weight: .bold)).foregroundStyle(p.ink)
-                                .frame(maxWidth: .infinity).frame(height: 56) // for gloves (D-64)
-                                .background(p.ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                            Text(key).font(.system(size: Look.big * 1.3, weight: .bold)).foregroundStyle(p.ink)
+                                .frame(maxWidth: .infinity).frame(height: Look.digitKey) // for gloves (D-64)
+                                .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
                         }
                     }
                 }
@@ -183,9 +183,9 @@ struct SearchPanel: View {
 
     private func button(_ label: String, _ p: Palette, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(label).font(.system(size: 18, weight: .bold)).foregroundStyle(p.ink)
-                .frame(minWidth: 56, minHeight: 48)
-                .background(p.ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+            Text(label).font(.system(size: Look.text, weight: .bold)).foregroundStyle(p.ink)
+                .frame(minWidth: 56, minHeight: Look.button)
+                .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
         }
     }
 }
