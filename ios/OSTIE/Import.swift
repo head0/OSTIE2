@@ -164,7 +164,7 @@ enum Import {
 }
 
 /// The map sources added from a file (C7a), kept with the app's settings in Android's form (`map-sources`).
-/// Cutting an area out of one comes with a later block: on iPhone they are listed only, and nothing is fetched from them.
+/// Cutting an area out of one comes with *Keep the map* (iP6e): on iPhone they are listed only, and nothing is fetched from them.
 enum Sources {
     private static let key = "map-sources"
 
@@ -172,6 +172,22 @@ enum Sources {
         guard let text = UserDefaults.standard.string(forKey: key), let data = text.data(using: .utf8),
               let list = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
         return list
+    }
+
+    /// The source of a line of the maps screen; `nil` for one written wrong.
+    static func source(_ kept: [String: Any]) -> TileSource? {
+        guard let name = kept["name"] as? String, let url = kept["url"] as? String else { return nil }
+        return TileSource(name: name, template: url, minZoom: Int32(kept["minZoom"] as? Int ?? 0),
+                          maxZoom: Int32(kept["maxZoom"] as? Int ?? Int(TileSource.companion.MAX_ZOOM)))
+    }
+
+    /// *Forget* on the maps screen, as on Android.
+    static func forget(_ name: String) {
+        let list = all().filter { $0["name"] as? String != name }
+        if let data = try? JSONSerialization.data(withJSONObject: list) {
+            UserDefaults.standard.set(String(data: data, encoding: .utf8), forKey: key)
+        }
+        NotificationCenter.default.post(name: .mapsChanged, object: nil)
     }
 
     /// A source of the same name is replaced: sending a corrected file again is how a source is fixed (C7a).

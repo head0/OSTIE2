@@ -7,14 +7,13 @@ struct MapScreen: View {
     @StateObject private var here = Here()
     @AppStorage("theme") private var themeName = "DAY" // read by `Maps.theme`; here to draw again when it changes
     @AppStorage("coordinate-format") private var format = "MGRS"
-    // The launch argument `-maps YES` opens the maps screen, `-maps download` on *Download* (screenshots on the simulator).
-    @State private var showMaps = UserDefaults.standard.string(forKey: "maps") != nil
     @StateObject private var finder = Finder()
     @State private var searching = false
-    // The launch argument `-panel settings` (or `menu`, `about`, `formats`, `things`, `lines`) opens that panel (screenshots on the simulator).
+    // The launch argument `-panel settings` (or `menu`, `about`, `formats`, `things`, `lines`) opens that panel; `-maps YES`
+    // opens the maps screen, `-maps download` on *Download* (screenshots on the simulator).
     @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "about": .about, "things": .things(.points), "exchange": .exchange,
                                                     "lines": .things(.shapes)][
-        UserDefaults.standard.string(forKey: "panel") ?? ""] ?? nil
+        UserDefaults.standard.string(forKey: "panel") ?? ""] ?? UserDefaults.standard.string(forKey: "maps").map { $0 == "download" ? .maps(MapTab.download, []) : .maps(nil, []) }
     @AppStorage("grid") private var grid = true
     @State private var wheel = false
     @State private var wheelState = WheelState()
@@ -28,7 +27,6 @@ struct MapScreen: View {
         let theme = Maps.theme
         let palette = Palette.of(theme)
         let landscape = height == .compact
-        let notice = mapsNotice // read here, so that the maps sheet gets it at once
         // In landscape a side panel takes the right of the screen and the map narrows beside it; in portrait the
         // drawing panel takes the bottom and the map ends above it: the crosshair stays in sight (Android, block I3).
         let side = landscape && (panel != nil || tools.draft != nil)
@@ -79,7 +77,7 @@ struct MapScreen: View {
                 (height == .compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))) {
                     round("line.3.horizontal", "Menu", palette) { panel = .menu }
                     round("magnifyingglass", "Search", palette) { openSearch() }
-                    round("map", "Maps", palette) { showMaps = true }
+                    round("map", "Maps", palette) { openMaps() }
                 }
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { here.buttons = $0 }
                 .padding(8)
@@ -94,7 +92,7 @@ struct MapScreen: View {
             if panel != nil {
                 // Beside the map in landscape, from the bottom in portrait, as on Android (I2).
                 PanelView(panel: $panel, place: here.place, theme: theme, here: here,
-                          openMaps: { showMaps = true }, see: see)
+                          notice: mapsNotice, see: see)
                     .frame(maxWidth: landscape ? 400 : .infinity, maxHeight: landscape ? .infinity : 460)
                     .padding(8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: landscape ? .trailing : .bottom)
@@ -113,13 +111,11 @@ struct MapScreen: View {
         }
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safe = $0 }
         .onChange(of: grid) { here.redraw?() }
-        .sheet(isPresented: $showMaps, onDismiss: { mapsNotice = nil }) {
-            MapsSheet(download: notice != nil, notice: notice).redNight(theme)
-        }
+        .onChange(of: panel) { if case .maps = panel {} else { mapsNotice = nil } }
         // A file opened with OSTIE (Files, AirDrop): installed, and the maps screen says how it went.
         .onOpenURL { url in
             Import.open(url)
-            showMaps = true
+            openMaps()
         }
         .onAppear {
             Notebook.shared.say = { here.show($0) }
@@ -221,9 +217,14 @@ extension MapScreen {
         // Android opens My maps on its map sources, to cut the view; the iPhone has the catalogue's regions only.
         case .keepMap:
             mapsNotice = "Keep the map: download the region you need below. Cutting a view out of a map source comes with a next version on iPhone."
-            showMaps = true
+            panel = .maps(MapTab.download, [])
         case .track: here.show("Tracks come with a next version on iPhone")
         }
+    }
+
+    private func openMaps() {
+        searching = false
+        panel = .maps(nil, [])
     }
 
     private func draw(_ kind: String) {

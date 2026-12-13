@@ -12,6 +12,8 @@ enum Panel: Equatable {
     case symbols(String?)
     /// *Send or paste* (F-30): its three lines, the elements to tick, the text made, a paste read, what was added.
     case exchange, choose(Set<String>), sent([String]), pasted, added([String])
+    /// The maps screen (U1): a tab (`nil`: the core chooses), the groups opened in *Download*; the question before deleting a map.
+    case maps(MapTab?, [String]), deleteMap(String)
 }
 
 /// The panel of the mock-up, as Android's `LibraryPanel.kt`: a side panel in landscape, from the bottom in portrait;
@@ -21,10 +23,16 @@ struct PanelView: View {
     let place: LatLon?
     let theme: MapTheme
     let here: Here
-    let openMaps: () -> Void
+    /// What opened the maps screen wants said on it (*Keep the map*).
+    let notice: String?
     /// Frames an object's places on the map (*See on the map*).
     let see: ([LatLon]) -> Void
     @ObservedObject var notebook = Notebook.shared
+    @ObservedObject var downloads = Downloads.shared
+    @State var mapIndex = MapFolder.index()
+    @State var row = 0
+    @State var mapsMessage: String?
+    @State var picking = false
     @AppStorage("theme") private var themeName = "DAY"
     @AppStorage("coordinate-format") var format = "MGRS"
     @AppStorage("grid") private var grid = true
@@ -46,10 +54,21 @@ struct PanelView: View {
             }
             .padding(EdgeInsets(top: 6, leading: 14, bottom: 4, trailing: 8))
             ScrollView { VStack(alignment: .leading, spacing: 0) { content(p) } }
+            // Out of the scrolled list, so that they are seen however long the list is, as on Android.
+            if case let .maps(tab, path) = panel { mapButtons(browsing(tab, path), p) }
         }
         .foregroundStyle(p.ink)
         .monospacedDigit() // a changing figure does not shift (D-76)
         .background(p.panel, in: RoundedRectangle(cornerRadius: 12))
+        .onChange(of: panel) {
+            if case .maps = panel { row = 0 }
+            mapsMessage = nil
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .mapsChanged)) { _ in mapIndex = MapFolder.index() }
+        .onAppear { if downloads.catalogue == nil { downloads.readCatalogue() } }
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.item]) { result in
+            if case let .success(url) = result { Import.open(url) }
+        }
     }
 
     private var title: String {
@@ -64,6 +83,9 @@ struct PanelView: View {
         case let .symbols(id): id.flatMap { notebook.object($0)?.name } ?? "New point"
         case .exchange, .choose, .sent: "Send or paste"
         case .pasted, .added: "Paste a text"
+        case let .maps(_, path) where !path.isEmpty: (["Download"] + path.map(Self.groupName)).joined(separator: " › ")
+        case .maps: "Maps"
+        case .deleteMap: "Delete the map?"
         default: "OSTIE"
         }
     }
@@ -76,6 +98,8 @@ struct PanelView: View {
         case .choose, .sent, .pasted: .exchange
         case let .sheet(id): .things(notebook.object(id).map { LibraryTab.companion.of(kind: $0.kind) } ?? .points)
         case let .rename(id), let .delete(id), let .symbols(id?): .sheet(id)
+        case let .maps(_, path) where !path.isEmpty: .maps(MapTab.download, Array(path.dropLast()))
+        case .deleteMap: .maps(MapTab.mine, [])
         default: nil
         }
     }
@@ -95,10 +119,12 @@ struct PanelView: View {
         case let .sent(pieces): sent(pieces, p)
         case .pasted: pasted(p)
         case let .added(ids): added(ids, p)
+        case let .maps(tab, path): maps(tab, path, p)
+        case let .deleteMap(stem): deleteMap(stem, p)
         default:
             line("My points and tracks", value: "›") { panel = .things(.points) }
             line("Send or paste", value: "›") { panel = .exchange }
-            line("My maps", value: "›") { panel = nil; openMaps() }
+            line("My maps", value: "›") { panel = .maps(MapTab.mine, []) }
             line("Settings", value: "›") { panel = .settings }
         }
     }
@@ -195,7 +221,8 @@ struct PanelView: View {
 
     func wide(_ label: String, _ p: Palette, filled: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(label).font(.system(size: 18, weight: .bold)).foregroundStyle(filled ? p.panel : p.ink)
+            Text(label).font(.system(size: 18, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(filled ? p.panel : p.ink)
+                .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, minHeight: 54)
                 .background(filled ? p.accent : p.ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
         }
