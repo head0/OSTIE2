@@ -391,21 +391,23 @@ class MainActivity : ComponentActivity() {
             it.addGrid()
             updateGrid()
             // Tracks, then the lines and areas drawn by hand, then the points on top (block L1).
-            it.addLine(
-                TRACKS_SOURCE,
-                MapColours.TRACK,
-                MapColours.TRACK_WIDTH,
-                lineFeatures(track.lines(library.hidden)),
-            )
+            it.addTracks(TRACKS_SOURCE, trackFeatures())
             it.addShapes(SHAPES_SOURCE, shapeFeatures(shapes()))
             it.addShapes(DRAFT_SOURCE, draftFeatures(draw.state))
             it.addPointRings(RINGS_SOURCE, ringFeatures(pois()))
             it.addPoints(POINTS_SOURCE, pois(), resources.displayMetrics.density)
-            it.addLine(FRAME_SOURCE, MapColours.FRAME, MapColours.FRAME_WIDTH, keepFrame())
-            it.addLine(MEASURE_SOURCE, MapColours.MEASURE, MapColours.MEASURE_WIDTH)
+            it.addLine(
+                FRAME_SOURCE,
+                MapColours.FRAME,
+                MapColours.FRAME_WIDTH,
+                keepFrame(),
+                arrayOf(MapColours.FRAME_DASH, MapColours.FRAME_GAP),
+            )
+            it.addMeasure(MEASURE_SOURCE)
             updateMeasure()
-            it.addDot(TARGET_SOURCE, MapColours.TARGET, navTarget)
-            it.addDot(ME_SOURCE, MapColours.POSITION, myLocation)
+            it.addTarget(TARGET_SOURCE, navTarget)
+            it.addMe(ME_SOURCE, resources.displayMetrics.density)
+            moveMe()
             // The new style is on screen: the files of the maps it no longer reads can go.
             lifecycleScope.launch(Dispatchers.IO) { maps.removeRetired() }
             drawnLater =
@@ -700,13 +702,38 @@ class MainActivity : ComponentActivity() {
         }
     private val onLocation =
         LocationListener { fix ->
+            val first = myLocation == null
             myLocation = runCatching { LatLon(fix.latitude, fix.longitude) }.getOrNull()
-            moveDot(ME_SOURCE, myLocation)
+            moveMe()
+            // The compass starts with the first fix, for the wedge of my position (U4).
+            if (first) updateCompass()
             updateFromMe()
             myLocation?.let(track::record)
         }
 
-    private val compass by lazy { Compass(this) { if (it != heading) heading = it } }
+    private val compass by lazy {
+        Compass(this) {
+            if (it != heading) {
+                heading = it
+                moveMe()
+            }
+        }
+    }
+
+    /**
+     * My position, with its wedge turned to true north: the compass gives the magnetic heading, the World Magnetic
+     * Model the declination (U4).
+     */
+    private fun moveMe() {
+        val me = myLocation
+        val trueHeading =
+            if (me == null) {
+                null
+            } else {
+                heading?.let { (it + declination(me) + 360.0) % 360.0 }
+            }
+        map?.style?.getSourceAs<GeoJsonSource>(ME_SOURCE)?.setGeoJson(meFeature(me, trueHeading))
+    }
 
     private fun hasLocationPermission() =
         checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -719,8 +746,8 @@ class MainActivity : ComponentActivity() {
         runCatching { locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, onLocation) }
     }
 
-    /** The compass only runs while navigating. */
-    private fun updateCompass() = compass.run(navTarget != null)
+    /** The compass runs while the app is on screen with a fix, for my position's wedge, or while guiding (U4). */
+    private fun updateCompass() = compass.run(navTarget != null || myLocation != null)
 
     private fun recenter() {
         if (!hasLocationPermission()) {
@@ -789,11 +816,11 @@ class MainActivity : ComponentActivity() {
     private fun magneticBearing(
         from: LatLon,
         to: LatLon,
-    ): Double {
-        val declination =
-            GeomagneticField(from.lat.toFloat(), from.lon.toFloat(), 0f, System.currentTimeMillis()).declination
-        return (UtmProjection.bearingDegrees(from, to) - declination + 360) % 360
-    }
+    ): Double = (UtmProjection.bearingDegrees(from, to) - declination(from) + 360) % 360
+
+    /** East of true north is positive, from the World Magnetic Model, computed offline. */
+    private fun declination(at: LatLon): Float =
+        GeomagneticField(at.lat.toFloat(), at.lon.toFloat(), 0f, System.currentTimeMillis()).declination
 
     // --- Measure (F-19) ---
 
@@ -850,7 +877,9 @@ class MainActivity : ComponentActivity() {
                     )
                 (1..RINGS).map { RangeRings.ring(from, it * step) } + listOf(listOf(from, to))
             }
-        map?.style?.getSourceAs<GeoJsonSource>(MEASURE_SOURCE)?.setGeoJson(lineFeatures(lines))
+        map?.style?.getSourceAs<GeoJsonSource>(MEASURE_SOURCE)?.setGeoJson(
+            measureFeatures(lines.lastOrNull(), lines.dropLast(1)),
+        )
     }
 
     // --- My track (F-02) ---
@@ -878,7 +907,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun refreshTracks() {
-        map?.style?.getSourceAs<GeoJsonSource>(TRACKS_SOURCE)?.setGeoJson(lineFeatures(track.lines(library.hidden)))
+        map?.style?.getSourceAs<GeoJsonSource>(TRACKS_SOURCE)?.setGeoJson(trackFeatures())
+    }
+
+    /** The saved tracks and the one being recorded, unless its eye is off. */
+    private fun trackFeatures(): FeatureCollection {
+        val hidden = library.hidden
+        val recording = track.current?.takeIf { it !in hidden }?.let { track.recordingLine() }
+        return trackFeatures(track.lines(hidden + setOfNotNull(track.current)), recording)
     }
 
     // --- Menu: every action of the app (F-05, D-44) ---

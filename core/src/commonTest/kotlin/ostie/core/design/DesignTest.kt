@@ -77,7 +77,7 @@ class DesignTest {
     fun D93_whatIsDrawnOnTheMapHasTheValuesOfTheDesignPage() {
         with(MapColours) {
             assertEquals(
-                listOf("#C2006B", "#1E6FD9", "#1E6FD9", "#A3154F", "#F5A623", "#FF7A1A"),
+                listOf("#C2006B", "#1E6FD9", "#1E6FD9", "#141414", "#FF7A1A", "#FF7A1A"),
                 listOf(GRID, POSITION, TRACK, MEASURE, TARGET, FRAME),
             )
             assertEquals(

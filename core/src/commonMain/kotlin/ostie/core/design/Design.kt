@@ -200,16 +200,50 @@ object MapColours {
     const val GRID_NUMBER_SIZE = 14f
     const val GRID_NUMBER_HALO = 2f
 
+    /**
+     * My position (U4): a disc with a white ring in a pale halo, and, while the compass runs, a wedge where the phone
+     * points. The wedge as the iPhone draws it: its tip [HEADING_TIP] above the centre, its base [HEADING_BASE] above,
+     * [HEADING_HALF_WIDTH] to each side, in dp (points on the iPhone). Told from a plain point by the halo and the wedge.
+     */
     const val POSITION = "#1E6FD9"
+    const val POSITION_HALO_RADIUS = 14f
+    const val POSITION_HALO_OPACITY = 0.25f
+    const val HEADING_TIP = 28f
+    const val HEADING_BASE = 11f
+    const val HEADING_HALF_WIDTH = 10f
+
+    /** Tracks (U4, as the mock-up): on a white casing; the one being recorded solid, a saved one dotted. */
     const val TRACK = "#1E6FD9"
     const val TRACK_WIDTH = 3f
-    const val MEASURE = "#A3154F"
+    const val TRACK_CASING_WIDTH = 6f
+    const val TRACK_DOT = 0.1f
+    const val TRACK_DOT_GAP = 2f
+
+    /**
+     * The measure (U4, as the mock-up): black on a white casing, which leaves magenta to the grid; its rings dashed on
+     * a casing too. Its dashes are long: about twice the map's paths, three times a point's rings ([POINT_RING]), which carry numbers.
+     */
+    const val MEASURE = "#141414"
     const val MEASURE_WIDTH = 2.5f
-    const val TARGET = "#F5A623"
+    const val MEASURE_CASING_WIDTH = 5.5f
+    const val MEASURE_RING_WIDTH = 1.5f
+    const val MEASURE_RING_CASING = 4f
+    const val MEASURE_RING_DASH = 10f
+    const val MEASURE_RING_GAP = 4f
+
+    /** The target of *Go there* (U4): a ring in the accent on a white casing, no longer a second orange disc. */
+    const val TARGET = "#FF7A1A"
+    const val TARGET_RADIUS = 10f
+    const val TARGET_RING = 3f
+    const val TARGET_CASING = 6f
+
+    /** The frame of *Keep the map* (U4, as the mock-up): dashed. */
     const val FRAME = "#FF7A1A"
     const val FRAME_WIDTH = 3f
+    const val FRAME_DASH = 3f
+    const val FRAME_GAP = 2f
 
-    /** A round mark: my position, the target; white ring. */
+    /** A round mark: my position, a plain point; white ring. */
     const val DOT_RADIUS = 7f
     const val DOT_RING = 2f
 
