@@ -316,7 +316,7 @@ struct DrawPanel: View {
                         .padding(.horizontal, Look.padding)
                 }
                 VStack(spacing: 8) {
-                    key("Add a point here", p, height: Look.drawMainKey) {
+                    key("Add a point here", p, height: Look.drawMainKey, main: true) {
                         if let place { tools.draft?.points.append(place) }
                     }
                     HStack(spacing: 8) {
@@ -333,17 +333,19 @@ struct DrawPanel: View {
         }
     }
 
-    private func key(_ label: String, _ p: Palette, height: CGFloat = Look.drawKey, dim: Bool = false, swatch: String? = nil,
+    private func key(_ label: String, _ p: Palette, height: CGFloat = Look.drawKey, dim: Bool = false, swatch: String? = nil, main: Bool = false,
                      _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 // The colour itself, through the map's night colours, so that red night stays red.
-                if let swatch { Circle().fill(Color(Grid.colour(DrawnKt.colourHex(colour: swatch), theme))).frame(width: 20, height: 20) }
-                Text(label).font(.system(size: Look.text, weight: .bold)).lineLimit(1).foregroundStyle(dim ? p.muted : p.ink)
+                if let swatch { Circle().fill(Color(Grid.screenColour(DrawnKt.colourHex(colour: swatch), theme))).frame(width: 20, height: 20) }
+                Text(label).font(.system(size: Look.text, weight: .bold)).lineLimit(1).foregroundStyle(main ? p.accentInk : p.ink)
             }
             .frame(maxWidth: .infinity, minHeight: height)
-            .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
+            .background(main ? p.accent : p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
             .contentShape(Rectangle())
+            // What cannot act now is drawn whole at 35 % (audit 2).
+            .opacity(dim ? Double(Design.shared.DISABLED_ALPHA) : 1)
         }
     }
 }

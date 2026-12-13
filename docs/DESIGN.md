@@ -22,7 +22,7 @@ Each has its reason. A screen that breaks one is not finished.
 - Every action acts at the crosshair (D-71). A panel narrows the map instead of covering its middle, so the crosshair stays at the centre of what is seen (block I3).
 - Panels are opaque (D-64, the mock-up): a page of text stays readable over a photo in the sun.
 - The interface takes no colour the map already uses for something else, and what is drawn on the map is set off from it (*On the map*).
-- Nothing is half hidden behind something else. A control that a panel or the wheel would cover is taken away while it is open. Since block U2 the readout is taken away while the search or the wheel is open (audit 5).
+- Nothing is half hidden behind something else. A control that a panel or the wheel would cover is taken away while it is open. Since block U2 the readout is taken away while the search or the wheel is open (audit 5); on iPhone the banners, the pills and the map buttons with it.
 
 **2. Blunt, not subtle.**
 - A difference that matters is shown by size, weight, a word, a mark (✓, ›) or by swapping ink and ground. Never by a tint, a hairline or a fainter grey alone. In the audit's model of the Galaxy S7 at its brightest under an overcast sky, a 25 % tint keeps about 1.4 to 1 against its ground, where text keeps 5.8.
@@ -38,7 +38,7 @@ Each has its reason. A screen that breaks one is not finished.
 - No slider, no drag, no small target, no fine gesture (D-64 point 9). A pinch is never required: the map has zoom buttons (the mock-up).
 - A label fits on one line, in English and in French, in landscape and in portrait (D-59). Landscape first.
 
-**5. One design, two phones** (D-70, D-88). Same layout, same words, same icons, same colours and sizes. A phone keeps only its safe areas, its back gesture and its font. A value is written once and named on this page. ***Open*** *(audit 1): the iPhone has no zoom buttons, other places for the map buttons and system symbols for icons. Its colours, sizes and corners are the core's since block U1.*
+**5. One design, two phones** (D-70, D-88). Same layout, same words, same icons, same colours and sizes. A phone keeps only its safe areas, its back gesture and its font. A value is written once and named on this page. ***Open*** *(audit 1): the iPhone uses system symbols for icons. Its colours, sizes and corners are the core's since block U1; its zoom buttons, the places of its map buttons and its states are Android's since U2.*
 
 **6. Plain words** (manifesto, 1).
 - A name says what the thing does: *Keep the map*, *Go there*. The same thing has the same name on every screen and on both phones.
@@ -49,7 +49,7 @@ Each has its reason. A screen that breaks one is not finished.
 
 ## Colours of the panels
 
-`core/…/design/Design.kt` (`Design.day`, `night`, `redNight`), mapped to Compose by `Theme.kt`. Day is the default. Night is darker, with dimmer inks, so that the screen does not glare. In red night every light on the screen is red (D-74, D-90): since block U2 the reds of this table have no green and no blue at all, like those of the map (audit 9). Secondary text there is smaller, not fainter (rule 2).
+`core/…/design/Design.kt` (`Design.day`, `night`, `redNight`), mapped to Compose by `Theme.kt`. Day is the default. Night is darker, with dimmer inks, so that the screen does not glare. In red night every light on the screen is red (D-74, D-90): since block U2 the reds of this table have no green and no blue at all, like those of the map (audit 9). Secondary text there is smaller, not fainter (rule 2). On iPhone a colour with no green and no blue is given to the screen in Display P3 (`Look.swift`, and the map's layer in `Grid.swift`): written as sRGB, a P3 screen would light some green and blue for it.
 
 | Role | For | Day | Night | Red night |
 | --- | --- | --- | --- | --- |
@@ -95,15 +95,15 @@ Heights: line 54; header 52, with back and close 52 square; whatever is touched 
 
 ## States
 
-What the mock-up shows (D-64's proposals, kept by D-74, settled by D-93), and what each phone does today. Android does the mock-up since block U2 (audit 2); the iPhone follows in its own U2.
+What the mock-up shows (D-64's proposals, kept by D-74, settled by D-93), and what each phone does today. Both phones do the mock-up since block U2 (audit 2).
 
 | State | The mock-up | Android today | iPhone today |
 | --- | --- | --- | --- |
-| The line the keys are on (in a list with buttons under it, the line last touched) | Inverted over its whole width: `ink` ground, `panel` text | As the mock-up; on *Delete*, `error` ground | `ink` at 12 % |
-| The value chosen in a set (a tab, a view, a theme) | An accent outline of 3 px | ✓ at the right of a line; for a tab, an accent outline of 3 dp, label in bold | ✓ at the right of a line; for a tab, `accent` ground |
+| The line the keys are on (in a list with buttons under it, the line last touched) | Inverted over its whole width: `ink` ground, `panel` text | As the mock-up; on *Delete*, `error` ground | As Android (it has no keys: the line last touched) |
+| The value chosen in a set (a tab, a view, a theme) | An accent outline of 3 px | ✓ at the right of a line; for a tab, an accent outline of 3 dp, label in bold | As Android |
 | On or off | A pill with the word, filled with the accent for *yes* | The word at the right, in bold | The word at the right, in bold |
-| The main button of a panel | `accent` ground, `accentInk` text | As the mock-up | `accent` ground |
-| Cannot act now | The whole button at 35 % | As the mock-up | Label in `muted` |
+| The main button of a panel | `accent` ground, `accentInk` text | As the mock-up | As the mock-up |
+| Cannot act now | The whole button at 35 % | As the mock-up | As the mock-up |
 | Destroys something | Label in red (`#FF5A4A`), and a question first (*Delete for good?*) | Label in `error` (`#FF5A4A` by day), and the question | Label in `error`, and the question |
 | Hidden on the map (the eye of a list) | The eye at 35 % | The eye at 35 % | The eye at 35 % |
 
@@ -141,7 +141,7 @@ Use these. A new kind of line, button or heading is a change to this page first.
 - **Layers**, from the bottom: the map; what is drawn on it; the crosshair; the readout, the banners and the map buttons; one panel at most; the wheel on its veil.
 - **Readout.** Top left, 8 from the edges, 48 high or more. The position in the chosen format, then the short reference and the altitude, then the distance and bearing from me. Touching it opens the position formats. Taken away while the search or the wheel is open, never left half hidden (audit 5). Its 4 dp accent edge is the one mark of that kind in the app.
 - **Banner.** One per running activity (guiding, measure), under the readout, side by side; `FIGURE` then `READOUT`. Taken away while a panel is open (D-76).
-- **Map buttons.** Bottom left: zoom in, zoom out, My position (a row in landscape, a column in portrait). Bottom right, in a column: Menu, Search, Map, then Actions. While a gamepad is connected, each carries the letter of its button (D-59).
+- **Map buttons.** Bottom left: zoom in, zoom out, My position (a row in landscape, a column in portrait). Bottom right, in a column: Menu, Search, Map, then Actions. While a gamepad is connected, each carries the letter of its button (D-59). On iPhone they are taken away while a panel, the search or the wheel is open, or a line is drawn.
 - **Wheel.** Eight actions, clockwise from the top: Point, Go there, Measure, Line, Keep the map, Area, Track, Copy position (D-71, D-74). Opened by Actions, a long press on the map, a long press on Volume + or the centre of the pad. An arrow selects the action on its side. Spread a little wider than high. An action already running says how to stop it.
 - **Panel.** Header (back ‹, title, close ✕), then lines; buttons that act on the selected line sit under the list, outside the scroll.
 - **Line.** Label; under it at most one line of secondary text; at its right a value in bold, a word, ✓ or ›. A rule under it.

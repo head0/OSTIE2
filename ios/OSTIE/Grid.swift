@@ -84,6 +84,7 @@ final class Grid: NSObject, MLNMapViewDelegate {
         points?.shape = Notebook.shared.features(style, theme)
         tools.addMarks(style)
         self.view = view
+        Grid.redAlone(view, theme)
         tools.drawShapes()
         tools.drawMeasure(view)
         view.userLocation.flatMap { view.view(for: $0) as? Me }?.update() // my position takes the new theme
@@ -171,8 +172,24 @@ final class Grid: NSObject, MLNMapViewDelegate {
     /// A colour drawn over the map, for the theme (the core's `MapNight.overlay`).
     private func colour(_ hex: String) -> UIColor { Grid.colour(hex, theme) }
 
-    static func colour(_ hex: String, _ theme: MapTheme) -> UIColor {
-        let v = Int(MapNight.shared.overlay(hex: hex, theme: theme).dropFirst(), radix: 16) ?? 0
-        return UIColor(argb: 0xFF00_0000 | Int64(v))
+    static func colour(_ hex: String, _ theme: MapTheme) -> UIColor { UIColor(map: argb(hex, theme)) }
+
+    /// The same colour for what OSTIE draws on the screen itself, not through MapLibre (`UIColor(argb:)`).
+    static func screenColour(_ hex: String, _ theme: MapTheme) -> UIColor { UIColor(argb: argb(hex, theme)) }
+
+    private static func argb(_ hex: String, _ theme: MapTheme) -> Int64 {
+        0xFF00_0000 | (Int64(MapNight.shared.overlay(hex: hex, theme: theme).dropFirst(), radix: 16) ?? 0)
+    }
+
+    /// In red night the map's reds, without green or blue, are taken by the screen as its own red (audit 9).
+    private static func redAlone(_ view: UIView, _ theme: MapTheme) {
+        (view.layer as? CAMetalLayer)?.colorspace = theme == .redNight ? CGColorSpace(name: CGColorSpace.displayP3) : nil
+        for child in view.subviews { redAlone(child, theme) }
+    }
+
+    /// A long press on the map, as on Android: the wheel opens at that place.
+    @objc func longPressed(_ press: UILongPressGestureRecognizer) {
+        guard press.state == .began, let view = press.view as? MLNMapView else { return }
+        here.longPress?(view.convert(press.location(in: view), toCoordinateFrom: view))
     }
 }

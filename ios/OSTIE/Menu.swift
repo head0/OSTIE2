@@ -256,12 +256,14 @@ struct PanelView: View {
 
     func line(_ text: String, sub: String? = nil, value: String? = nil, picked: Bool = false,
                       _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let p = Palette.of(theme)
+        // The line last touched, in a list with buttons under it, is inverted over its whole width (audit 2).
+        return Button(action: action) {
             HStack {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(text).font(.system(size: Look.text))
                     if let sub {
-                        Text(sub).font(.system(size: Look.small)).foregroundStyle(Palette.of(theme).muted)
+                        Text(sub).font(.system(size: Look.small)).foregroundStyle(picked ? p.panel : p.muted)
                             .multilineTextAlignment(.leading)
                     }
                 }
@@ -269,7 +271,8 @@ struct PanelView: View {
                 if let value { Text(value).font(.system(size: Look.text, weight: .bold)) }
             }
             .padding(.horizontal, Look.padding).frame(minHeight: Look.line).contentShape(Rectangle())
-            .background(picked ? Palette.of(theme).ink.opacity(0.12) : .clear)
+            .foregroundStyle(picked ? p.panel : p.ink)
+            .background(picked ? p.ink : .clear)
         }
     }
 
@@ -280,13 +283,26 @@ struct PanelView: View {
         }
     }
 
-    func wide(_ label: String, _ p: Palette, filled: Bool, _ action: @escaping () -> Void) -> some View {
+    /// One value of a set, as a tab: the chosen one has the accent outline and a bold label (audit 2).
+    func setTab(_ label: String, chosen: Bool, _ p: Palette, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label).font(.system(size: Look.text, weight: chosen ? .bold : .regular)).foregroundStyle(p.ink)
+                .frame(maxWidth: .infinity, minHeight: Look.button)
+                .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
+                .overlay(RoundedRectangle(cornerRadius: Look.corner)
+                    .strokeBorder(chosen ? p.accent : .clear, lineWidth: Look.outline))
+        }
+    }
+
+    /// A button of a panel; `filled` for its main one, on the accent; one that destroys has the red label instead.
+    func wide(_ label: String, _ p: Palette, filled: Bool, destroys: Bool = false,
+              _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label).font(.system(size: Look.text, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
-                .foregroundStyle(filled ? p.accentInk : p.ink)
+                .foregroundStyle(destroys ? p.error : filled ? p.accentInk : p.ink)
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, minHeight: Look.line)
-                .background(filled ? p.accent : p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
+                .background(filled && !destroys ? p.accent : p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
         }
     }
 }

@@ -17,12 +17,7 @@ extension PanelView {
         let items = lists[Int(tab.ordinal)]
         HStack(spacing: 6) {
             ForEach(Array(zip(["Points", "Tracks", "Lines"], [LibraryTab.points, .tracks, .shapes])), id: \.0) { label, t in
-                Button { panel = .things(t) } label: {
-                    Text("\(label) \(lists[Int(t.ordinal)].count)").font(.system(size: Look.text, weight: .bold))
-                        .foregroundStyle(t == tab ? p.accentInk : p.ink)
-                        .frame(maxWidth: .infinity, minHeight: Look.button)
-                        .background(t == tab ? p.accent : p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
-                }
+                setTab("\(label) \(lists[Int(t.ordinal)].count)", chosen: t == tab, p) { panel = .things(t) }
             }
         }
         .padding(EdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10))
@@ -124,7 +119,7 @@ extension PanelView {
 
     func rename(_ id: String, _ p: Palette) -> some View {
         VStack(spacing: 10) {
-            TextField("", text: $name).font(.system(size: Look.text)).padding(12)
+            TextField("", text: $name).font(.system(size: Look.text)).padding(12).frame(minHeight: Look.button)
                 .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
                 .submitLabel(.done).onSubmit { renamed(id) }
                 .focused($typing).onAppear { typing = true } // the keyboard comes up at once, as on Android (D-27)
@@ -147,7 +142,7 @@ extension PanelView {
         return VStack(alignment: .leading, spacing: 10) {
             Text(o?.name ?? "").font(.system(size: Look.text))
             HStack(spacing: 8) {
-                wide("Delete", p, filled: true) {
+                wide("Delete", p, filled: false, destroys: true) {
                     // A track deleted while it records stops first, as on Android.
                     if let o, Track.shared.isRecording(o.id) { Track.shared.stop(saying: false) }
                     if let o { notebook.points.delete(id: o.id) }
