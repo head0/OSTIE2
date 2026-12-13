@@ -110,6 +110,11 @@
 "ios_kind_point" = "point";
 "ios_kind_track" = "trace";
 "ios_location_off" = "La localisation est coupée pour OSTIE : Réglages de l'iPhone → OSTIE → Position";
+"ios_move" = "Déplacer";
+"ios_move_here" = "Poser ici";
+"ios_move_hint" = "Déplace la carte au nouvel endroit, puis pose le point.";
+"ios_move_title" = "Déplacer le point";
+"ios_north" = "Nord en haut";
 "ios_opening" = "Ouverture de %1$@…";
 "ios_paste_sub" = "Un message copié";
 "ios_region_damaged" = "%1$@ : la carte est arrivée abîmée. Réessaie.";
@@ -120,6 +125,9 @@
 "ios_screen_off" = "S'éteint normalement";
 "ios_screen_stays_on" = "Reste allumé tant qu'OSTIE est devant";
 "ios_sector_aim_no_bearing" = "Depuis le point : %1$@";
+"ios_sector_first_edge" = "Déplace la carte sur le premier bord, puis pose-le.";
+"ios_sector_second_edge" = "Déplace la carte sur le second bord, à la portée, puis pose-le.";
+"ios_sector_undo" = "Revenir";
 "keep_map_notice" = "Garder la carte : choisis une source de carte ci-dessous, puis Découper cette vue. Pas encore de source ? Ajouter une source de carte… en bas de la liste.";
 "kept_as_line" = "Gardée : %1$@, dans Mes points et traces, onglet Lignes";
 "magnetic_bearing" = "%1$@ mag";
@@ -223,10 +231,8 @@
 "sector" = "Secteur";
 "sector_aim" = "Depuis le point : %1$@ · %2$@ mag";
 "sector_cancel" = "Annuler";
-"sector_first_edge" = "Déplacez la carte sur le premier bord, puis posez-le.";
 "sector_none" = "Pas de secteur";
 "sector_not_safety" = "Un dessin, pas un dispositif de sécurité.";
-"sector_second_edge" = "Déplacez la carte sur le second bord, à la portée, puis posez-le.";
 "sector_set_edge" = "Poser ce bord";
 "sector_value" = "%1$@ – %2$@ mag · %3$@";
 "see_on_map" = "Voir sur la carte";

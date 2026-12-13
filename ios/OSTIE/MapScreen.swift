@@ -118,6 +118,13 @@ struct MapScreen: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 }
             }
+            // The compass, only while the map is turned: a touch brings north back up.
+            if here.direction != 0, !covered, !sheet {
+                CompassButton(direction: here.direction, palette: palette) { here.map?.setDirection(0, animated: true) }
+                    .padding(Look.gap)
+                    .padding(.trailing, side ? Look.sidePanel + 2 * Look.gap : 0)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            }
             if searching {
                 SearchPanel(finder: finder, near: here.place, theme: theme, onGo: go) { closeSearch() }
                     .frame(maxWidth: 640)
@@ -354,6 +361,15 @@ extension MapScreen {
                 Notebook.shared.drop(at: LatLon(lat: at.latitude, lon: at.longitude),
                                      fields: PointSymbols.shared.fields(symbol: symbol, glyph: "CP", change: false), readout: nil)
             }
+        // `move`: a point being moved, the map already away from it.
+        case "move":
+            if let place = here.place {
+                Notebook.shared.drop(at: place, fields: [Fields.shared.SYMBOL: "hide"], readout: nil)
+                if let o = Notebook.shared.session.state().objects.values.first(where: { LibraryKt.placesOf(o: $0).first == place }) {
+                    tools.startMove("\(o.id)", place, here)
+                    move(120, -60)
+                }
+            }
         // `sector`: a point with a sector under the crosshair (`-toolSheet YES` opens its sheet). `sectorAim`: its sector
         // being set, the first edge taken. `sectorBeside`: a sector beside a point's rings and a measure (F4).
         case "sector", "sectorAim", "sectorBeside":
@@ -419,6 +435,13 @@ struct MapView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> MLNMapView {
         let grid = context.coordinator
+        // Where the map was left (`Grid` writes it at each move), read before the map's first moves write over it; the
+        // launch arguments `-lat 49.61 -lon 6.13 -zoom 15 -direction 30` come first (screenshots). Luxembourg city else.
+        let settings = UserDefaults.standard
+        func value(_ key: String, _ otherwise: Double) -> Double {
+            settings.object(forKey: key) == nil ? otherwise : settings.double(forKey: key)
+        }
+        let left = (lat: value("lat", 49.6116), lon: value("lon", 6.1319), zoom: value("zoom", 13), direction: value("direction", 0))
         // Given at once: without it MapLibre would start on its demo style, from the network.
         let view = MLNMapView(frame: .zero, styleURL: grid.changedStyle())
         // No MapLibre logo nor credit button on the map (D-90), as on Android: the credits are in the README.
@@ -427,23 +450,16 @@ struct MapView: UIViewRepresentable {
         view.delegate = grid
         view.addGestureRecognizer(UILongPressGestureRecognizer(target: grid, action: #selector(Grid.longPressed(_:))))
         view.allowsTilting = false // a tilted view reaches the horizon, where the grid has no box
-        // shortcut: north stays up, as the grid's numbers are placed in a north-up box; the heading is shown on my position instead.
-        view.allowsRotating = false
+        // Two fingers turn the map; OSTIE's own compass button brings north back up, in the theme's colours (red night).
+        view.allowsRotating = true
+        view.compassView.compassVisibility = .hidden
         // My position and its heading cone; started at once only if allowed before, else by *My position*, as on Android.
         // (MapLibre's heading indicator turns location on by itself: set only when location may start.)
         if [.authorizedWhenInUse, .authorizedAlways].contains(CLLocationManager().authorizationStatus) { Here.show(view) }
         here.map = view
         here.redraw = { [weak view] in if let view { grid.draw(view) } }
-        // Launch arguments `-lat 49.61 -lon 6.13 -zoom 15` open a place (screenshots); Luxembourg city otherwise.
-        let settings = UserDefaults.standard
-        func value(_ key: String, _ otherwise: Double) -> Double {
-            settings.object(forKey: key) == nil ? otherwise : settings.double(forKey: key)
-        }
-        view.setCenter(
-            CLLocationCoordinate2D(latitude: value("lat", 49.6116), longitude: value("lon", 6.1319)),
-            zoomLevel: value("zoom", 13),
-            animated: false
-        )
+        view.setCenter(CLLocationCoordinate2D(latitude: left.lat, longitude: left.lon), zoomLevel: left.zoom,
+                       direction: left.direction, animated: false)
         // Back from the Files app (maps): drawn again if anything changed.
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             MapFolder.takeLooseMaps()
@@ -522,5 +538,25 @@ enum Maps {
             NSLog("OSTIE could not write the style: %@", "\(error)")
         }
         return out
+    }
+}
+
+/// North's needle on a map button, turned with the map (Android's compass of the map library, here in the theme).
+struct CompassButton: View {
+    let direction: Double
+    let palette: Palette
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 0) {
+                Arrow().fill(palette.ink).frame(width: 14, height: 18)
+                Text("N").font(.system(size: Look.text, weight: .bold)).foregroundStyle(palette.ink)
+            }
+            .rotationEffect(.degrees(-direction))
+            .frame(width: Look.mapButton, height: Look.mapButton)
+            .background(palette.panel, in: Circle())
+        }
+        .accessibilityLabel(tr("ios_north"))
     }
 }

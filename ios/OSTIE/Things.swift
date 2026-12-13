@@ -93,6 +93,12 @@ extension PanelView {
                     see(places)
                 }
             }
+            if point, let at = places.first {
+                line(tr("ios_move")) {
+                    panel = nil
+                    Tools.shared.startMove(id, at, here)
+                }
+            }
             if point { line(tr("change_symbol"), value: "›") { panel = .symbols(id) } }
             // Each touch, the next rings of the core's list, none after the last (F3).
             if point {
