@@ -66,7 +66,6 @@ struct ActionWheel: View {
                         .padding(.horizontal, 3) // no more: icon and two lines of label fill the height
                         .frame(width: Look.wheelItemWidth, height: Look.wheelItemHeight)
                         .background(p.panel)
-                        .overlay(alignment: .bottom) { p.accent.frame(height: 3) } // the *Instrument* edge (D-76)
                         .clipShape(RoundedRectangle(cornerRadius: Look.wheelCorner))
                         // A light ring sets each action off the darkened map (D-76).
                         .overlay(RoundedRectangle(cornerRadius: Look.wheelCorner)
@@ -93,6 +92,8 @@ struct ActionsButton: View {
             WheelIcon().fill(p.accentInk).frame(width: Look.actionsIcon, height: Look.actionsIcon)
                 .frame(width: Look.actionsButton, height: Look.actionsButton)
                 .background(p.accent, in: Circle())
+                // A rim in the panel's colour: orange alone fades into an orange road (audit 3).
+                .overlay(Circle().strokeBorder(p.panel, lineWidth: Look.actionsRim))
         }
         .accessibilityLabel("Actions")
     }

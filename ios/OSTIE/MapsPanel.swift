@@ -42,12 +42,7 @@ extension PanelView {
         }
         ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
             if let heading = MapChooserKt.headingAbove(row: r, before: i > 0 ? rows[i - 1] : nil) {
-                HStack(spacing: 8) {
-                    Rectangle().fill(p.accent).frame(width: 4)
-                    Text(Self.headingText(heading).uppercased()).font(.system(size: Look.small, weight: .bold))
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(EdgeInsets(top: 12, leading: 14, bottom: 4, trailing: 14))
+                section(Self.headingText(heading))
             }
             let (name, details) = rowText(r)
             line(name, sub: details.isEmpty ? nil : details.joined(separator: " · "), picked: i == row) {

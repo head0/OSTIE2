@@ -1,3 +1,4 @@
+import OstieCore
 import SwiftUI
 
 @main
@@ -8,6 +9,9 @@ struct OstieApp: App {
 
     init() {
         NoNetwork.install()
+        // Numbers take the decimal mark of the language of the words (U3): English only until the iPhone is translated.
+        let words = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+        Numbers.shared.decimalMark = words.decimalSeparator?.utf16.first ?? 46
         // Before any style reads the folder: files of maps replaced or deleted go, maps put in with Finder come in.
         MapFolder.removeRetired()
         MapFolder.takeLooseMaps()

@@ -3,9 +3,9 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
-## Interface (D-93): U3 on Android, words and numbers, the accent's edges (13/12/2026)
+## Interface (D-93): U3, words and numbers, the accent's edges (13/12/2026)
 
-**Done in code on Android.** Fix 3 of [`DESIGN-AUDIT-2026-12.md`](DESIGN-AUDIT-2026-12.md) (picks 2 and 3 of D-93; findings 3 and 7). Before and after, in English and French, day and red night, with a table of what changed and why: [`screenshots-u3/`](../screenshots-u3/README.md).
+**Done in code on both phones.** Fix 3 of [`DESIGN-AUDIT-2026-12.md`](DESIGN-AUDIT-2026-12.md) (picks 2 and 3 of D-93; findings 3 and 7). Before and after, in English and French, day and red night, with a table of what changed and why: [`screenshots-u3/`](../screenshots-u3/README.md).
 
 - **Sentence case everywhere** (pick 3): the panels' titles, the section labels, the headings of the Maps screen and the group titles of the older menu are no longer turned into capitals (the words in `strings.xml` were already in sentence case, in both languages). `OneLookTest` fails on a new `uppercase()` in a screen.
 - **One kind of heading:** the Maps screen's headings and the older menu's group titles are now `Section` (small, bold, `muted`), as *What I see*.
@@ -16,11 +16,22 @@
 
 **Checked:** `ktlintCheck`, `:core:build :transport:build` (only the two known `MapStyleSameAsAndroidTest` tests fail, on this PC's file paths), `:app:testDebugUnitTest`, `:app:assembleDebug`. On the emulator (S7 screen, Android 12), the APK of `main` and of this branch, in English and in French: the Map panel (title and section), the Maps screen (both tabs), the older menu, the wheel, the lists of lines and areas, an area's sheet, the drawing panel, the *Go there* banner at 058°, in day and red night, landscape, and the list in portrait by day.
 
-**For the iPhone session** (its own U3): from the core, with nothing to do, the bearing's three digits and the new rim size; with one line to add, French decimals (set the core's `Numbers.decimalMark` to `,` when the words are French, as Android does at start). What the iPhone must do itself: its titles and labels are typed in English in each view, put them in sentence case and give the lists the same order (measure named under the name, distance and bearing at the right; one measure in a list line, both in the sheet); take off the accent edges of its wheel and of its Maps headings; give Actions its rim.
-
 **For Hugo, on the Galaxy S7** (APK of the pull request): **Menu** → **My points and tracks** → **Lines**: each line says what it measures (*Length …*, *Surface …*) under its name and how far it is at its right, with no explanation needed; no title in capitals anywhere; **Actions** opens a wheel with no orange line under each action; with the phone in French, a distance reads *1,9 km*.
 
 **Not verified:** the Galaxy S7; a gamepad; TalkBack; the tracks list (no track on the emulator); the Settings screens and the cut of a map source (sentence case by the same code, not shot); the drawing panel with its measures on their second line (only *1 point* was shot). **Seen and left:** in French the older menu cuts *Sur écran verrouillé* to *Sur écran verrouil* (as before U3); the names the app gives a new line or area are English in French too (*Line 1*, *Area 1*).
+
+**iPhone, 13/12/2026, done in code** (`ios/OSTIE`). Section labels and Maps headings in sentence case, one kind of heading; no accent edge on the wheel or beside the headings; Actions has its rim; the lists name the measure under the name, with distance over bearing at the right; the sheet says *Surface … · perimeter …*; the drawing panel says *1 point* / *4 points* and the named measures on the next line, its length now written by the core's `formatLength`. `IphoneOneLookTest` (core, `jvmTest`) fails on capitals or a new use of the accent in `ios/OSTIE`. Screenshots and table: [`screenshots-u3-iphone/`](../screenshots-u3-iphone/README.md).
+
+- **French decimals: the point stays on iPhone, to be confirmed.** The app's words are English only. Following the phone's language would have given a French comma among English words (*Length 3,7 km*), which reads as a mistake and contradicts the rule of `DESIGN.md` (the mark of the language of the words). The iPhone therefore sets `Numbers.decimalMark` from the language its words are shown in: a point today, a comma by itself when a French translation is added. If Hugo wants the comma now on a French phone, it is one line in `OstieApp.swift`.
+
+**Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test`, simulator build, 12 screenshots on the iPhone 16e simulator, landscape, day and red night; 0 red-night pixels with green or blue. **Not checked:** a real iPhone; any touch; VoiceOver; portrait; a French phone (judged from the code, not shot); *1 point* and the older Settings screens on screen.
+
+**For Hugo, on your iPhone** (after the merge, `git pull` in your copy, then ▶ in Xcode, landscape):
+
+1. **Menu** → **My points and tracks** → **Lines**: each line says what it measures (*Length …*, *Surface …*) under its name, and how far it is and in which direction at its right.
+2. **Actions**: no orange line under the choices; the orange button has a dark rim.
+3. **Maps**: the headings are small grey words, with no orange bar and no capitals.
+4. Say whether numbers should stay *1.9 km* while the app is in English, even with your iPhone in French.
 
 ## Interface (D-93): U2, states, red night, targets, nothing half hidden (13/12/2026)
 
