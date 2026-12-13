@@ -26,12 +26,7 @@ extension PanelView {
         if path.isEmpty {
             HStack(spacing: 6) {
                 ForEach([MapTab.mine, .download], id: \.self) { t in
-                    Button { panel = .maps(t, []) } label: {
-                        Text(t == .mine ? "My maps" : "Download").font(.system(size: Look.text, weight: .bold))
-                            .foregroundStyle(t == state.shown ? p.accentInk : p.ink)
-                            .frame(maxWidth: .infinity, minHeight: Look.button)
-                            .background(t == state.shown ? p.accent : p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
-                    }
+                    setTab(t == .mine ? "My maps" : "Download", chosen: t == state.shown, p) { panel = .maps(t, []) }
                 }
             }
             .padding(EdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10))
@@ -110,7 +105,9 @@ extension PanelView {
             }
             ForEach(Array(stride(from: 0, to: list.count, by: 3)), id: \.self) { i in
                 HStack(spacing: 8) {
-                    ForEach(i ..< min(i + 3, list.count), id: \.self) { j in wide(list[j].0, p, filled: list[j].1, list[j].2) }
+                    ForEach(i ..< min(i + 3, list.count), id: \.self) { j in
+                        wide(list[j].0, p, filled: list[j].1, destroys: list[j].0 == "Delete", list[j].2)
+                    }
                 }
             }
         }
@@ -233,9 +230,10 @@ extension PanelView {
     @ViewBuilder func addSource(_ p: Palette) -> some View {
         note("A map server, by its address, with {z}, {x} and {y} where the numbers of a tile go.", p)
         VStack(spacing: 10) {
-            TextField("", text: $sourceName, prompt: Text("Name").foregroundStyle(p.muted))
+            TextField("", text: $sourceName, prompt: Text("Name").foregroundStyle(p.muted)).frame(minHeight: Look.button)
             TextField("", text: $sourceAddress, prompt: Text("https://…/{z}/{x}/{y}.png").foregroundStyle(p.muted))
                 .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                .frame(minHeight: Look.button)
         }
         .font(.system(size: Look.text)).textFieldStyle(.plain)
         .padding(EdgeInsets(top: 6, leading: 14, bottom: 0, trailing: 14))
@@ -265,7 +263,7 @@ extension PanelView {
         Text("Delete the map \(name)?").font(.system(size: Look.text)).padding(EdgeInsets(top: 8, leading: 14, bottom: 4, trailing: 14))
         note("Its names, relief and contour lines go with it. A ready-made region can be downloaded again.", p)
         HStack(spacing: 8) {
-            wide("Delete", p, filled: true) {
+            wide("Delete", p, filled: false, destroys: true) {
                 MapFolder.delete(stem)
                 panel = .maps(MapTab.mine, [])
             }

@@ -39,7 +39,12 @@ struct MapScreen: View {
         // drawing panel takes the bottom and the map ends above it: the crosshair stays in sight (Android, block I3).
         let side = landscape && (panel != nil || tools.draft != nil)
         // The pills, like the activity lines, are out of the way while a panel is open (D-76).
-        let quiet = panel == nil && !searching && tools.draft == nil
+        // Nothing half hidden (audit 5): what the search or the wheel would cover is taken away while it is open.
+        let covered = searching || wheel
+        let quiet = panel == nil && !covered && tools.draft == nil
+        // In landscape the sheet of the pills takes the place of the buttons at the right: a screen that low has
+        // no height for both.
+        let sheet = landscape && quiet && skyOpen && !sky.none
         ZStack {
             ZStack {
                 MapView(here: here)
@@ -52,7 +57,7 @@ struct MapScreen: View {
             VStack(alignment: .leading, spacing: 6) {
                 // The grid numbers keep clear of this stack (D-58).
                 VStack(alignment: .leading, spacing: 6) {
-                    if let place = here.place,
+                    if !covered, let place = here.place,
                        let readout = Readout.companion.at(here: place, seen: here.seen, format: ReadoutPanel.format(format)) {
                         ReadoutPanel(readout: readout, place: place, theme: theme, altitude: ReliefFiles.elevation(place),
                                      me: here.me, bearing: here.me.flatMap { here.magnetic($0, place) },
@@ -63,7 +68,7 @@ struct MapScreen: View {
                 }
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { here.panel = $0 }
                 // Guiding and measuring side by side, out of the way while a panel is open (D-76).
-                if panel == nil, tools.draft == nil, !searching, let place = here.place {
+                if panel == nil, tools.draft == nil, !covered, let place = here.place {
                     HStack(alignment: .top, spacing: 6) {
                         if let target = tools.target { NavPanel(target: target, here: here, theme: theme, angles: angles) }
                         if let from = tools.measureFrom, let map = here.map {
@@ -72,7 +77,7 @@ struct MapScreen: View {
                         }
                     }
                 }
-                if let note = here.note {
+                if !covered, let note = here.note {
                     Text(note).font(.system(size: Look.readout)).foregroundStyle(palette.ink)
                         .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
                         .background(palette.panel, in: RoundedRectangle(cornerRadius: Look.corner))
@@ -82,33 +87,36 @@ struct MapScreen: View {
             // Beside a side panel the readout keeps to the map that is left: its long line wraps.
             .padding(.trailing, side ? Look.sidePanel + 2 * Look.gap : 0)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            // My position at the bottom left, the larger Actions button at the bottom right, as on Android (D-71).
-            round("location.fill", "My position", palette) { here.recenter() }
+            // In landscape the pills of the sun and moon are at the top right, and their sheet in their place.
+            VStack(alignment: .trailing) {
+                if landscape && quiet { pills(theme, .trailing) }
+            }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { here.buttons = $0 }
+            .padding(Look.gap)
+            // Left of the column of buttons, which comes up under them.
+            .padding(.trailing, sheet ? 0 : Look.actionsButton + Look.gap)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            // The map buttons at Android's places (D-71), away while a panel, the search or the wheel is open:
+            // zoom and My position bottom left, a row in landscape and a column in portrait; Menu, Search, Maps and
+            // the larger Actions button in a column bottom right.
+            if panel == nil && !covered && tools.draft == nil {
+                (landscape ? AnyLayout(HStackLayout(spacing: Look.gap)) : AnyLayout(VStackLayout(spacing: Look.gap))) {
+                    round("plus", "Zoom in", palette) { zoom(1) }
+                    round("minus", "Zoom out", palette) { zoom(-1) }
+                    round("location.fill", "My position", palette) { here.recenter() }
+                }
                 .padding(Look.gap)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-            // While drawing, the drawing panel is the only way on: its ✕ or *Done* ends it, as Back on Android.
-            if tools.draft == nil {
-                ActionsButton(theme: theme) { openWheel() }
+                if !sheet {
+                    VStack(spacing: Look.gap) {
+                        round("line.3.horizontal", "Menu", palette) { panel = .menu }
+                        round("magnifyingglass", "Search", palette) { openSearch() }
+                        round("map", "Maps", palette) { openMaps() }
+                        ActionsButton(theme: theme) { openWheel() }
+                    }
                     .padding(Look.gap)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-            }
-            // At the top right, as on Android: Menu, Search, Maps; a row in landscape, a column in portrait (I1).
-            if tools.draft == nil {
-                // In landscape the pills go under the buttons; their sheet takes the place of both, as a screen
-                // that low has no height for all.
-                VStack(alignment: .trailing, spacing: 6) {
-                    if !(landscape && quiet && skyOpen && !sky.none) {
-                        (height == .compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))) {
-                            round("line.3.horizontal", "Menu", palette) { panel = .menu }
-                            round("magnifyingglass", "Search", palette) { openSearch() }
-                            round("map", "Maps", palette) { openMaps() }
-                        }
-                    }
-                    if landscape && quiet { pills(theme, .trailing) }
                 }
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { here.buttons = $0 }
-                .padding(Look.gap)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
             if searching {
                 SearchPanel(finder: finder, near: here.place, theme: theme, onGo: go) { closeSearch() }
@@ -149,6 +157,12 @@ struct MapScreen: View {
             openMaps()
         }
         .onAppear {
+            here.longPress = { at in
+                guard panel == nil, !searching, tools.draft == nil, !wheel, let map = here.map else { return }
+                map.setCenter(at, animated: false) // the wheel acts at the crosshair (D-71)
+                here.update(map)
+                openWheel()
+            }
             Notebook.shared.say = { here.show($0) }
             Track.shared.say = { here.show($0) }
             if Notebook.shared.unreadable > 0 {
@@ -205,6 +219,11 @@ extension MapScreen {
 
     private func slope(_ place: LatLon) -> Slope? {
         Slope.companion.at(place: place) { ReliefFiles.elevation($0).map { KotlinDouble(value: $0) } }
+    }
+
+    private func zoom(_ by: Double) {
+        guard let map = here.map else { return }
+        map.setZoomLevel(map.zoomLevel + by, animated: true)
     }
 
     private func openSearch() {
@@ -306,6 +325,8 @@ extension MapScreen {
         case "measure", "goThere":
             choose(tool == "measure" ? .measure : .goThere)
             move(-220, 90)
+        // `lineEmpty`: the drawing panel before any point, its *Undo* and *Done* unable to act.
+        case "lineEmpty": choose(.line)
         case "line", "area":
             choose(tool == "line" ? .line : .area)
             for (dx, dy) in [(0, 0), (160, -40), (60, 120), (-120, 60)] as [(CGFloat, CGFloat)] {
@@ -351,6 +372,7 @@ struct MapView: UIViewRepresentable {
         view.logoView.isHidden = true
         view.attributionButton.isHidden = true
         view.delegate = grid
+        view.addGestureRecognizer(UILongPressGestureRecognizer(target: grid, action: #selector(Grid.longPressed(_:))))
         view.allowsTilting = false // a tilted view reaches the horizon, where the grid has no box
         // shortcut: north stays up, as the grid's numbers are placed in a north-up box; the heading is shown on my position instead.
         view.allowsRotating = false

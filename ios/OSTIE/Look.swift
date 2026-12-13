@@ -30,6 +30,7 @@ enum Look {
     static let eyeWidth = CGFloat(Size.shared.EYE_WIDTH)
     static let gap = CGFloat(Size.shared.GAP)
     static let padding = CGFloat(Size.shared.PANEL_PADDING)
+    static let outline = CGFloat(Size.shared.OUTLINE)
     static let sidePanel = CGFloat(Size.shared.SIDE_PANEL)
     static let portraitPanelMax = CGFloat(Size.shared.PORTRAIT_PANEL_MAX)
 }
@@ -45,8 +46,21 @@ struct Icon: View {
 }
 
 extension UIColor {
-    /// A colour of the core, 0xAARRGGBB.
+    /// A colour of the core, 0xAARRGGBB, drawn by OSTIE on the screen. A colour with no green and no blue is meant
+    /// as red light alone (red night, audit 9): it is given in the screen's own space, Display P3. Written as sRGB,
+    /// a P3 screen lights some green and blue to make the slightly less saturated sRGB red.
     convenience init(argb: Int64) {
+        func part(_ shift: Int) -> CGFloat { CGFloat(argb >> shift & 255) / 255 }
+        if part(8) == 0, part(0) == 0 {
+            self.init(displayP3Red: part(16), green: 0, blue: 0, alpha: part(24))
+        } else {
+            self.init(red: part(16), green: part(8), blue: part(0), alpha: part(24))
+        }
+    }
+
+    /// The same, as sRGB, for MapLibre, which draws in sRGB; in red night its layer is told to read it as the
+    /// screen's own red (`Grid`).
+    convenience init(map argb: Int64) {
         func part(_ shift: Int) -> CGFloat { CGFloat(argb >> shift & 255) / 255 }
         self.init(red: part(16), green: part(8), blue: part(0), alpha: part(24))
     }

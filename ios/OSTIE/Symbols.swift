@@ -35,7 +35,8 @@ enum SymbolIcons {
         guard theme != .day, let cg = picture.cgImage else { return picture }
         let w = cg.width, h = cg.height
         guard let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
-                                space: CGColorSpaceCreateDeviceRGB(),
+                                // In red night, drawn in the screen's own space, so that its red is red light alone (audit 9).
+                                space: theme == .redNight ? CGColorSpace(name: CGColorSpace.displayP3)! : CGColorSpaceCreateDeviceRGB(),
                                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return picture }
         let all = CGRect(x: 0, y: 0, width: w, height: h)
         c.draw(cg, in: all)
@@ -170,7 +171,7 @@ extension PanelView {
                 Button { pick = i } label: {
                     Image(uiImage: SymbolIcons.image(symbol, glyph: glyph, theme: theme))
                         .frame(width: 52, height: 52)
-                        .background(i == pick ? p.ink.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: Look.corner))
+                        .background(i == pick ? p.ink : .clear, in: RoundedRectangle(cornerRadius: Look.corner))
                 }
                 .accessibilityLabel(SymbolIcons.label(symbol))
             }
@@ -178,7 +179,7 @@ extension PanelView {
         .padding(.horizontal, 10)
         if custom {
             TextField("", text: $glyph, prompt: Text("Emoji or 1 to 3 letters").foregroundStyle(p.muted))
-                .font(.system(size: Look.text)).padding(12)
+                .font(.system(size: Look.text)).padding(12).frame(minHeight: Look.button)
                 .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
                 .onChange(of: glyph) { if glyph.count > 8 { glyph = String(glyph.prefix(8)) } } // Android's MAX_GLYPH
                 .padding(EdgeInsets(top: 8, leading: 14, bottom: 0, trailing: 14))
@@ -186,7 +187,7 @@ extension PanelView {
         HStack(spacing: 8) {
             wide(target == nil ? "Drop" : "Change", p, filled: true) { choose(target) }
             if let target, let o = notebook.object(target), notebook.session.mayDecide(id: o.id) {
-                wide("Delete", p, filled: false) {
+                wide("Delete", p, filled: false, destroys: true) {
                     notebook.points.delete(id: o.id)
                     notebook.say("Point deleted")
                     panel = nil

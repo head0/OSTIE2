@@ -97,7 +97,7 @@ struct SkyPills: View {
         }
         return Button { open = true } label: {
             Text(text).font(.system(size: Look.small, weight: .bold))
-                .padding(.horizontal, 9).frame(minHeight: 36)
+                .padding(.horizontal, 9).frame(minHeight: Look.button)
                 .background(Palette.of(theme).panel, in: RoundedRectangle(cornerRadius: Look.corner))
         }
         // An arrow says little to a screen reader.

@@ -23,6 +23,8 @@ final class Here: ObservableObject {
     @Published var me: LatLon?
     @Published var heading: Double?
     weak var map: MLNMapView?
+    /// A long press on the map, at that place.
+    var longPress: ((CLLocationCoordinate2D) -> Void)?
 
     /// A `LatLon` the core accepts: MapLibre may give a longitude past ±180 when zoomed out.
     static func latLon(_ c: CLLocationCoordinate2D) -> LatLon {
@@ -90,7 +92,7 @@ extension View {
     @ViewBuilder func redNight(_ theme: MapTheme) -> some View {
         if theme == .redNight {
             // The tint first: blue buttons would turn black under the red filter.
-            tint(Palette.of(theme).ink).preferredColorScheme(.dark).colorMultiply(Color(red: 1, green: 0, blue: 0)).presentationBackground(.black)
+            tint(Palette.of(theme).ink).preferredColorScheme(.dark).colorMultiply(Color(argb: Design.shared.redNight.ink)).presentationBackground(.black)
         } else {
             self
         }
@@ -102,23 +104,29 @@ struct Crosshair: View {
     let theme: MapTheme
 
     var body: some View {
-        Canvas { context, size in
-            let c = CGPoint(x: size.width / 2, y: size.height / 2)
-            let gap = 5.0, arm = size.width / 2
+        // At night the light outline takes the theme's ink: no white light in red night.
+        let light = theme == .day ? Color(argb: MapColours.shared.CROSSHAIR_LIGHT) : Palette.of(theme).ink
+        ZStack {
+            // Two shapes and not a `Canvas`, which rounded a little green and blue into red night's red (audit 9).
+            Arms().stroke(light, style: StrokeStyle(lineWidth: CGFloat(Size.shared.CROSSHAIR_LIGHT_WIDTH), lineCap: .round))
+            Arms().stroke(Color(argb: MapColours.shared.CROSSHAIR_DARK),
+                          style: StrokeStyle(lineWidth: CGFloat(Size.shared.CROSSHAIR_DARK_WIDTH), lineCap: .round))
+        }
+        .frame(width: CGFloat(Size.shared.CROSSHAIR), height: CGFloat(Size.shared.CROSSHAIR))
+        .allowsHitTesting(false)
+    }
+
+    private struct Arms: Shape {
+        func path(in r: CGRect) -> Path {
+            let c = CGPoint(x: r.midX, y: r.midY)
+            let gap = 5.0, arm = r.width / 2
             var arms = Path()
             for (dx, dy) in [(0.0, -1.0), (0, 1), (-1, 0), (1, 0)] {
                 arms.move(to: CGPoint(x: c.x + dx * gap, y: c.y + dy * gap))
                 arms.addLine(to: CGPoint(x: c.x + dx * arm, y: c.y + dy * arm))
             }
-            // At night the light outline takes the theme's ink: no white light in red night.
-            let light = theme == .day ? Color(argb: MapColours.shared.CROSSHAIR_LIGHT) : Palette.of(theme).ink
-            context.stroke(arms, with: .color(light),
-                           style: StrokeStyle(lineWidth: CGFloat(Size.shared.CROSSHAIR_LIGHT_WIDTH), lineCap: .round))
-            context.stroke(arms, with: .color(Color(argb: MapColours.shared.CROSSHAIR_DARK)),
-                           style: StrokeStyle(lineWidth: CGFloat(Size.shared.CROSSHAIR_DARK_WIDTH), lineCap: .round))
+            return arms
         }
-        .frame(width: CGFloat(Size.shared.CROSSHAIR), height: CGFloat(Size.shared.CROSSHAIR))
-        .allowsHitTesting(false)
     }
 }
 
@@ -242,7 +250,7 @@ final class Me: MLNUserLocationAnnotationView {
 
     override func update() {
         let theme = Maps.theme
-        let fill = Grid.colour(MapColours.shared.POSITION, theme)
+        let fill = Grid.screenColour(MapColours.shared.POSITION, theme)
         dot.fillColor = fill.cgColor
         dot.strokeColor = UIColor(argb: theme == .day ? MapColours.shared.CROSSHAIR_LIGHT : Design.shared.panels(theme: theme).ink).cgColor
         wedge.fillColor = fill.cgColor
