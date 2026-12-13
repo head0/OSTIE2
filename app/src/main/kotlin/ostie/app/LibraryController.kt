@@ -7,6 +7,10 @@ import ostie.core.Colours
 import ostie.core.MapObject
 import ostie.core.ObjectId
 import ostie.core.Session
+import ostie.core.app.LibraryItem
+import ostie.core.app.LibraryTab
+import ostie.core.app.libraryItems
+import ostie.core.app.placesOf
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
 import ostie.core.paste.PasteFormat

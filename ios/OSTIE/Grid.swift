@@ -1,3 +1,4 @@
+import Combine
 import MapLibre
 import OstieCore
 
@@ -9,8 +10,18 @@ final class Grid: NSObject, MLNMapViewDelegate {
     private var theme = MapTheme.day
     private var drawn: String?
     private let here: Here
+    private var points: MLNShapeSource?
+    private var watch: AnyCancellable?
 
-    init(here: Here) { self.here = here }
+    init(here: Here) {
+        self.here = here
+        super.init()
+        // My points are drawn again at each change, and when an eye opens or closes.
+        let notebook = Notebook.shared
+        watch = notebook.$changes.combineLatest(notebook.$hidden).receive(on: DispatchQueue.main).sink { [weak self] _ in
+            self?.points?.shape = notebook.features()
+        }
+    }
 
     /// The style to draw, or `nil` if the theme and the maps are the same as the last time.
     func changedStyle() -> URL? {
@@ -51,6 +62,8 @@ final class Grid: NSObject, MLNMapViewDelegate {
         text.textRotationAlignment = NSExpression(forConstantValue: "viewport")
         text.textAllowsOverlap = NSExpression(forConstantValue: true)
         style.addLayer(text)
+        points = Notebook.addLayer(style, theme) // over the grid
+        points?.shape = Notebook.shared.features()
         view.userLocation.flatMap { view.view(for: $0) as? Me }?.update() // my position takes the new theme
         draw(view)
     }
@@ -62,6 +75,12 @@ final class Grid: NSObject, MLNMapViewDelegate {
     func mapView(_ view: MLNMapView, regionDidChangeAnimated animated: Bool) {
         here.update(view)
         draw(view)
+    }
+
+    func mapView(_ view: MLNMapView, didUpdate userLocation: MLNUserLocation?) {
+        if let h = userLocation?.heading, h.headingAccuracy >= 0, h.trueHeading >= 0 {
+            here.declination = h.trueHeading - h.magneticHeading
+        }
     }
 
     // The position under the crosshair follows the map while it moves.

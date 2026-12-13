@@ -1,0 +1,142 @@
+import OstieCore
+import SwiftUI
+
+/// *My points and tracks* in the panel, as Android's `LibraryPanel.kt`: three tabs, the nearest to the crosshair
+/// first, an eye on each line; then an object's sheet. The lists come from the core (`libraryItems`).
+extension PanelView {
+    @ViewBuilder func things(_ tab: LibraryTab, _ p: Palette) -> some View {
+        let from = place ?? LatLon(lat: 0, lon: 0)
+        let all = Array(notebook.session.state().objects.values)
+        let lists = [LibraryTab.points, .tracks, .shapes].map { t in
+            LibraryKt.libraryItems(
+                objects: all, tab: t, from: from,
+                bearing: { a, b in KotlinDouble(value: Double(here.magnetic(a, b) ?? 0)) },
+                hidden: notebook.hidden
+            )
+        }
+        let items = lists[Int(tab.ordinal)]
+        HStack(spacing: 6) {
+            ForEach(Array(zip(["Points", "Tracks", "Lines"], [LibraryTab.points, .tracks, .shapes])), id: \.0) { label, t in
+                Button { panel = .things(t) } label: {
+                    Text("\(label) \(lists[Int(t.ordinal)].count)").font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(t == tab ? p.panel : p.ink)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(t == tab ? p.accent : p.ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                }
+            }
+        }
+        .padding(EdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10))
+        if items.isEmpty {
+            Text("Nothing here yet").font(.system(size: 14)).opacity(0.7).padding(14)
+        } else {
+            ForEach(items, id: \.self) { item in
+                HStack(spacing: 0) {
+                    line(item.name, sub: subLine(item)) { panel = .sheet("\(item.id)") }
+                    Button { notebook.eye(item.id) } label: {
+                        Image(systemName: "eye").font(.system(size: 20)).opacity(item.shown ? 1 : 0.35)
+                            .frame(width: 60, height: 54).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("On the map")
+                }
+            }
+            line(items.contains { $0.shown } ? "Hide all" : "Show all") {
+                let ids = items.map { $0.id as! AnyHashable }
+                if items.contains(where: \.shown) { notebook.hidden.formUnion(ids) } else { notebook.hidden.subtract(ids) }
+            }
+        }
+    }
+
+    /// "350 m · 045° mag", the length first for a track; the bearing only once the compass gave the declination.
+    // shortcut: no surface for an area, as the iPhone draws none yet; move Android's `formatSurface` to the core with iP6c.
+    private func subLine(_ item: OstieCore.LibraryItem) -> String {
+        let bearing = here.declination == nil ? nil : item.bearing?.intValue
+        let distance = item.distance.map { Search.shared.distanceText(meters: $0.doubleValue) }
+        return [
+            item.length.map { Search.shared.distanceText(meters: $0.doubleValue) },
+            distance.map { d in bearing.map { String(format: "%@ · %03d° mag", d, $0) } ?? d },
+        ].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// An object's sheet: where it is in large, then the lines of Android's mock-up the iPhone has so far.
+    @ViewBuilder func sheet(_ id: String, _ p: Palette) -> some View {
+        if let o = notebook.object(id) {
+            let places = LibraryKt.placesOf(o: o)
+            let point = o.kind == Kinds.shared.POI
+            let big = point ? places.first.map { ReadoutPanel.format(format).format(p: $0) }
+                : Search.shared.distanceText(meters: Shapes.shared.length(points: places, closed: o.kind == Kinds.shared.AREA))
+            if let big { Text(big).font(.system(size: 18, weight: .bold)).padding(.horizontal, 14) }
+            if point, let at = places.first, let me = here.map?.userLocation?.location, me.horizontalAccuracy >= 0 {
+                let mine = LatLon(lat: me.coordinate.latitude, lon: me.coordinate.longitude)
+                let d = Search.shared.distanceText(meters: UtmProjection.shared.distanceMeters(a: mine, b: at))
+                Text(here.magnetic(mine, at).map { String(format: "From me: %@ · %03d° mag", d, $0) } ?? "From me: \(d)")
+                    .font(.system(size: 14)).opacity(0.7).padding(EdgeInsets(top: 2, leading: 14, bottom: 2, trailing: 14))
+            }
+            let track = o.kind == Kinds.shared.TRACK
+            if track { line("On the map", value: shown(o) ? "yes" : "no") { notebook.eye(o.id) } }
+            // shortcut: a track or a line is seen from its first point, not framed whole as on Android; frame it with iP6c.
+            if let first = places.first {
+                line("See on the map") {
+                    panel = nil
+                    see(first)
+                }
+            }
+            line("Rename", value: "›") {
+                name = o.name ?? ""
+                panel = .rename(id)
+            }
+            if point, let at = places.first {
+                line("Copy the position") {
+                    let text = ReadoutPanel.format(format).format(p: at)
+                    UIPasteboard.general.string = text
+                    notebook.say("Position copied · \(text)")
+                }
+            }
+            if !track { line("On the map", value: shown(o) ? "yes" : "no") { notebook.eye(o.id) } }
+            // Only its creator deletes an object (D-42): for the others there is no Delete line.
+            if notebook.session.mayDecide(id: o.id) {
+                Button { panel = .delete(id) } label: {
+                    Text("Delete").font(.system(size: 18)).foregroundStyle(Color(Grid.colour("#E5484D", theme)))
+                        .padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+            }
+        }
+    }
+
+    private func shown(_ o: MapObject) -> Bool { !notebook.hidden.contains(o.id as! AnyHashable) }
+
+    func rename(_ id: String, _ p: Palette) -> some View {
+        VStack(spacing: 10) {
+            TextField("", text: $name).font(.system(size: 18)).padding(12)
+                .background(p.ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                .submitLabel(.done).onSubmit { renamed(id) }
+                .focused($typing).onAppear { typing = true } // the keyboard comes up at once, as on Android (D-27)
+            HStack(spacing: 8) {
+                wide("OK", p, filled: true) { renamed(id) }
+                wide("Cancel", p, filled: false) { panel = .sheet(id) }
+            }
+        }
+        .padding(14)
+    }
+
+    private func renamed(_ id: String) {
+        let text = name.trimmingCharacters(in: .whitespaces)
+        if let o = notebook.object(id), !text.isEmpty { notebook.points.update(id: o.id, fields: [Fields.shared.NAME: text]) }
+        panel = .sheet(id)
+    }
+
+    func delete(_ id: String, _ p: Palette) -> some View {
+        let o = notebook.object(id)
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(o?.name ?? "").font(.system(size: 18))
+            HStack(spacing: 8) {
+                wide("Delete", p, filled: true) {
+                    if let o { notebook.points.delete(id: o.id) }
+                    panel = .things(o.map { LibraryTab.companion.of(kind: $0.kind) } ?? .points)
+                }
+                wide("Cancel", p, filled: false) { panel = .sheet(id) }
+            }
+        }
+        .padding(14)
+    }
+}

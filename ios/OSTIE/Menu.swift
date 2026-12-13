@@ -6,6 +6,8 @@ enum Panel: Equatable {
     case menu, settings, about
     /// The position under the crosshair in every format, to copy one or show it in the readout (F-23).
     case formats(LatLon)
+    /// *My points and tracks*, one tab; an object's sheet, its new name, the question before deleting it (block I2).
+    case things(LibraryTab), sheet(String), rename(String), delete(String)
 }
 
 /// The panel of the mock-up, as Android's `LibraryPanel.kt`: a side panel in landscape, from the bottom in portrait;
@@ -14,12 +16,18 @@ struct PanelView: View {
     @Binding var panel: Panel?
     let place: LatLon?
     let theme: MapTheme
+    let here: Here
     let openMaps: () -> Void
+    /// Centres the map on a place, closer if far out (*See on the map*).
+    let see: (LatLon) -> Void
+    @ObservedObject var notebook = Notebook.shared
     @AppStorage("theme") private var themeName = "DAY"
-    @AppStorage("coordinate-format") private var format = "MGRS"
+    @AppStorage("coordinate-format") var format = "MGRS"
     @AppStorage("grid") private var grid = true
     @AppStorage("screen") private var screen = ScreenMode.companion.DEFAULT.name
     @State private var picked = 0
+    @State var name = ""
+    @FocusState var typing: Bool
 
     var body: some View {
         let p = Palette.of(theme)
@@ -43,6 +51,10 @@ struct PanelView: View {
         case .settings: "Settings"
         case .about: "About, licences"
         case .formats: "Position formats"
+        case .things: "My points and tracks"
+        case let .sheet(id): notebook.object(id)?.name ?? ""
+        case .rename: "Rename"
+        case .delete: "Delete for good?"
         default: "OSTIE"
         }
     }
@@ -51,6 +63,9 @@ struct PanelView: View {
         switch panel {
         case .settings: .menu
         case .about: .settings
+        case .things: .menu
+        case let .sheet(id): .things(notebook.object(id).map { LibraryTab.companion.of(kind: $0.kind) } ?? .points)
+        case let .rename(id), let .delete(id): .sheet(id)
         default: nil
         }
     }
@@ -60,7 +75,12 @@ struct PanelView: View {
         case .settings: settings(p)
         case .about: about
         case let .formats(at): formats(at, p)
+        case let .things(tab): things(tab, p)
+        case let .sheet(id): sheet(id, p)
+        case let .rename(id): rename(id, p)
+        case let .delete(id): delete(id, p)
         default:
+            line("My points and tracks", value: "›") { panel = .things(.points) }
             line("My maps", value: "›") { panel = nil; openMaps() }
             line("Settings", value: "›") { panel = .settings }
         }
@@ -128,12 +148,12 @@ struct PanelView: View {
         UIApplication.shared.isIdleTimerDisabled = ScreenMode.companion.read(saved: saved) == .staysOn
     }
 
-    private func section(_ text: String) -> some View {
+    func section(_ text: String) -> some View {
         Text(text.uppercased()).font(.system(size: 13, weight: .bold)).opacity(0.6)
             .padding(EdgeInsets(top: 12, leading: 14, bottom: 2, trailing: 14))
     }
 
-    private func line(_ text: String, sub: String? = nil, value: String? = nil, picked: Bool = false,
+    func line(_ text: String, sub: String? = nil, value: String? = nil, picked: Bool = false,
                       _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack {
@@ -156,7 +176,7 @@ struct PanelView: View {
         }
     }
 
-    private func wide(_ label: String, _ p: Palette, filled: Bool, _ action: @escaping () -> Void) -> some View {
+    func wide(_ label: String, _ p: Palette, filled: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label).font(.system(size: 18, weight: .bold)).foregroundStyle(filled ? p.panel : p.ink)
                 .frame(maxWidth: .infinity, minHeight: 54)
