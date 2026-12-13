@@ -52,6 +52,9 @@ import ostie.core.Kinds
 import ostie.core.PointSymbols
 import ostie.core.app.Credit
 import ostie.core.app.Credits
+import ostie.core.app.LibraryTab
+import ostie.core.app.length
+import ostie.core.app.placesOf
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
 import ostie.core.paste.PasteResult
@@ -194,11 +197,15 @@ private fun ColumnScope.ListScreen(
         items.forEachIndexed { i, it ->
             item {
                 Row(Modifier.fillMaxWidth().lineBelow()) {
+                    // Read once: the item comes from the core, another module, so no smart cast.
+                    val distance = it.distance
+                    val bearing = it.bearing
+                    val colour = it.colour
                     val where =
-                        if (it.distance == null || it.bearing == null) {
+                        if (distance == null || bearing == null) {
                             null
                         } else {
-                            String.format(far, formatDistance(it.distance), it.bearing)
+                            String.format(far, formatDistance(distance), bearing)
                         }
                     Line(
                         i == lib.selected,
@@ -219,8 +226,8 @@ private fun ColumnScope.ListScreen(
                             val image =
                                 remember(symbol, glyph) { SymbolIcons.bitmap(symbol, glyph, density).asImageBitmap() }
                             Image(image, contentDescription = null, modifier = Modifier.size(30.dp).likeTheMap())
-                        } else if (it.colour != null) {
-                            ShapeIcon(it.surface != null, it.colour)
+                        } else if (colour != null) {
+                            ShapeIcon(it.surface != null, colour)
                         } else {
                             Icon(R.drawable.ic_track)
                         }

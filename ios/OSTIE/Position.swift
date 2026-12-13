@@ -15,11 +15,19 @@ final class Here: ObservableObject {
     /// The buttons' frame at the top right, likewise.
     var buttons: CGRect = .zero { didSet { if buttons != oldValue { redraw?() } } }
     var redraw: (() -> Void)?
+    /// True north minus magnetic north here, from the compass; `nil` until it knows (iOS has no offline model of the
+    /// Earth's field as Android's `GeomagneticField`, so the bearings wait for the compass).
+    var declination: Double?
     weak var map: MLNMapView?
 
     /// A `LatLon` the core accepts: MapLibre may give a longitude past ±180 when zoomed out.
     static func latLon(_ c: CLLocationCoordinate2D) -> LatLon {
         LatLon(lat: min(max(c.latitude, -90), 90), lon: min(max(c.longitude, -180), 180))
+    }
+
+    /// The magnetic bearing from `a` to `b` in whole degrees, as Android's lists; `nil` without the compass.
+    func magnetic(_ a: LatLon, _ b: LatLon) -> Int? {
+        declination.map { Int(((UtmProjection.shared.bearingDegrees(a: a, b: b) - $0 + 360).truncatingRemainder(dividingBy: 360)).rounded()) % 360 }
     }
 
     func update(_ view: MLNMapView) {
@@ -53,7 +61,7 @@ final class Here: ObservableObject {
         map.showsUserHeadingIndicator = true
     }
 
-    private func show(_ text: String) {
+    func show(_ text: String) {
         note = text
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
             if self?.note == text { self?.note = nil }

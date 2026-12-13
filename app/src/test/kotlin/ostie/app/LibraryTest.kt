@@ -10,6 +10,8 @@ import ostie.core.LinePath
 import ostie.core.MapObject
 import ostie.core.Session
 import ostie.core.Shapes
+import ostie.core.app.LibraryTab
+import ostie.core.app.libraryItems
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
 import ostie.core.paste.PasteFormat
@@ -55,47 +57,6 @@ class LibraryTest {
             listOf("Mes points et traces", "Envoyer ou coller", "Mes cartes", "Réglages", "Toutes les actions"),
             ShortMenuLine.entries.map { textOf(it.label, "values-fr") },
         )
-    }
-
-    @Test
-    fun theListOfPointsGoesFromTheNearestToTheCrosshairOutwards() {
-        val far = point("Far", 49.90, 6.30)
-        val near = point("Near", 49.801, 6.30)
-        session.createObject(Kinds.TRACK, mapOf(Fields.NAME to "Track 1"))
-
-        val list = items(LibraryTab.POINTS)
-
-        assertEquals(listOf(near, far), list.map { it.id })
-        assertEquals("Near", list[0].name)
-        assertEquals(111.0, list[0].distance!!, 1.0)
-        assertEquals(45, list[0].bearing)
-        assertNull(list[0].length)
-        assertTrue(list.all { it.shown })
-    }
-
-    @Test
-    fun aTrackShowsItsLengthAndHowFarItsStartIs() {
-        val id = session.createObject(Kinds.TRACK, mapOf(Fields.NAME to "Track 1"))
-        val path = listOf(LatLon(49.801, 6.30), LatLon(49.802, 6.30), LatLon(49.803, 6.30))
-        session.update(id, mapOf(LinePath.field(0) to LinePath.encode(path)))
-        // A track started without a single fix yet has nowhere to be: it is listed all the same.
-        val empty = session.createObject(Kinds.TRACK, mapOf(Fields.NAME to "Track 2"))
-        point("Point 1", 49.80, 6.30)
-
-        val list = items(LibraryTab.TRACKS)
-
-        assertEquals(listOf(id, empty), list.map { it.id })
-        assertEquals(222.0, list[0].length!!, 2.0)
-        assertEquals(111.0, list[0].distance!!, 1.0)
-        assertNull(list[1].distance)
-    }
-
-    @Test
-    fun anObjectHiddenWithItsEyeIsStillListed() {
-        val a = point("A", 49.801, 6.30)
-        val list = items(LibraryTab.POINTS, hidden = setOf(a))
-        assertEquals(listOf(a), list.map { it.id })
-        assertFalse(list[0].shown)
     }
 
     @Test

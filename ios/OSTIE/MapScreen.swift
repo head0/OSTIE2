@@ -12,9 +12,11 @@ struct MapScreen: View {
     @StateObject private var finder = Finder()
     @State private var searching = false
     // The launch argument `-panel settings` (or `menu`, `about`, `formats`) opens that panel (screenshots on the simulator).
-    @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "about": .about][
+    @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "about": .about, "things": .things(.points)][
         UserDefaults.standard.string(forKey: "panel") ?? ""] ?? nil
     @AppStorage("grid") private var grid = true
+    @State private var wheel = false
+    @State private var onPoint = false
     @Environment(\.verticalSizeClass) private var height
 
     var body: some View {
@@ -37,14 +39,13 @@ struct MapScreen: View {
             }
             .padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            Button { here.recenter() } label: {
-                Image(systemName: "location.fill").font(.system(size: 22)).foregroundStyle(palette.ink)
-                    .frame(width: 56, height: 56) // 56 or more, for gloves (D-64)
-                    .background(palette.panel, in: Circle())
-            }
-            .accessibilityLabel("My position")
-            .padding(8)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            // My position at the bottom left, the larger Actions button at the bottom right, as on Android (D-71).
+            round("location.fill", "My position", palette) { here.recenter() }
+                .padding(8)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            ActionsButton(theme: theme) { openWheel() }
+                .padding(8)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             // At the top right, as on Android: Menu, Search, Maps; a row in landscape, a column in portrait (I1).
             (height == .compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))) {
                 round("line.3.horizontal", "Menu", palette) { panel = .menu }
@@ -63,10 +64,14 @@ struct MapScreen: View {
             if panel != nil {
                 // Beside the map in landscape, from the bottom in portrait, as on Android (I2).
                 let landscape = height == .compact
-                PanelView(panel: $panel, place: here.place, theme: theme) { showMaps = true }
+                PanelView(panel: $panel, place: here.place, theme: theme, here: here,
+                          openMaps: { showMaps = true }, see: { go($0) })
                     .frame(maxWidth: landscape ? 400 : .infinity, maxHeight: landscape ? .infinity : 460)
                     .padding(8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: landscape ? .trailing : .bottom)
+            }
+            if wheel {
+                ActionWheel(theme: theme, onPoint: onPoint, onChoose: choose) { wheel = false }
             }
         }
         .onChange(of: grid) { here.redraw?() }
@@ -77,6 +82,16 @@ struct MapScreen: View {
             showMaps = true
         }
         .onAppear {
+            Notebook.shared.say = { here.show($0) }
+            if Notebook.shared.unreadable > 0 {
+                here.show("The last saved session could not be read. It stays on the phone; the newest readable one was opened, if any.")
+            }
+            // Once the map is up, the launch argument `-wheel YES` opens the action wheel, `-point YES` chooses its
+            // *Point*: a new point, or the sheet of the point under the crosshair (screenshots on the simulator).
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                if UserDefaults.standard.bool(forKey: "wheel") { openWheel() }
+                if UserDefaults.standard.bool(forKey: "point") { choose(.point) }
+            }
             // The launch argument `-open <path>` opens that file as if sent to OSTIE (screenshots on the simulator).
             if let path = UserDefaults.standard.string(forKey: "open") { Import.open(URL(fileURLWithPath: path)) }
             // The launch argument `-search <text>` opens the search with that text typed (screenshots on the simulator),
@@ -123,9 +138,43 @@ extension MapScreen {
     /// Centres the map on the result, under the crosshair, and closes the search.
     private func go(_ hit: Hit) {
         closeSearch()
+        go(hit.position)
+    }
+
+    /// Centres the map on a place, closer if far out, as Android's `goTo`.
+    private func go(_ place: LatLon) {
         guard let map = here.map else { return }
-        let at = CLLocationCoordinate2D(latitude: hit.position.lat, longitude: hit.position.lon)
+        let at = CLLocationCoordinate2D(latitude: place.lat, longitude: place.lon)
         map.setCenter(at, zoomLevel: max(map.zoomLevel, Finder.goToMinZoom), animated: true)
+    }
+
+    private func openWheel() {
+        panel = nil
+        closeSearch()
+        onPoint = here.map.flatMap(Notebook.shared.pointUnder) != nil
+        wheel = true
+    }
+
+    /// What each action of the wheel does, as Android's `chooseWheel`.
+    private func choose(_ action: WheelAction) {
+        wheel = false
+        guard let place = here.place else { return }
+        let readout = Readout.companion.at(here: place, seen: here.seen, format: ReadoutPanel.format(format))
+        switch action {
+        // On a point, its sheet (D-64, point 8); elsewhere, a new point.
+        case .point:
+            if let point = here.map.flatMap(Notebook.shared.pointUnder) {
+                panel = .sheet("\(point.id)")
+            } else {
+                Notebook.shared.drop(at: place, readout: readout)
+            }
+        case .copyPosition:
+            let text = ReadoutPanel.format(format).format(p: place)
+            UIPasteboard.general.string = text
+            here.show("Position copied · \(text)")
+        default:
+            here.show(action == .track ? "Tracks come with a next version on iPhone" : "Comes with a next version on iPhone")
+        }
     }
 }
 
