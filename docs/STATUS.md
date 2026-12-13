@@ -170,7 +170,7 @@ Checks on the new Grand Est: `pmtiles verify`, `check.py contours` (55,634 tiles
 
 **Provence-Alpes-Côte d'Azur built** (trial entry, `OSTIE-Maps` #16, BD TOPO `R93` 15/09/2026), same code: **2 h 08** total; map 17 min, names 1 min, elevation 40 min (195 blocks), contours 61 min, relief 6 min; peak memory 11.1 GB, peak disk 76 GB. Files: map 562 MB, relief 101 MB, contours 430 MB, names 15 MB. Checks pass; contours run from -30 to 4070 m (the -30 m was not looked into). Not seen in the app.
 
-**The rest of France, queued on the PC since 12/12/2026 11:04** (`OSTIE-Maps` #16, merged: the French regions in `regions-trial.json`, `build-region.sh`, `build-queue.sh`). One region after the other, each checked (`pmtiles verify`, `check.py contours`), no retry. Status on the PC: `~/ostie/queue-status.txt`; files in `H:\OSTIE-data\out\<id>`. Nouvelle-Aquitaine is cut at 45.1° N.
+**The rest of France, queued on the PC since 12/12/2026 11:04** (`OSTIE-Maps` #16, merged: the French regions in `regions-trial.json`, `build-region.sh`, `build-queue.sh`). One region after the other, each checked (`pmtiles verify`, `check.py contours`), no retry. The queue ended on 13/12/2026 at 06:59: every region built and passed its checks except Pays de la Loire. Status on the PC: `~/ostie/queue-status.txt`; files in `H:\OSTIE-data\out\<id>`. Nouvelle-Aquitaine is cut at 45.1° N.
 
 | Region | Result | Time | Map / relief / contours / names |
 | --- | --- | --- | --- |
@@ -187,7 +187,7 @@ Checks on the new Grand Est: `pmtiles verify`, `check.py contours` (55,634 tiles
 | Centre-Val de Loire | built | 1 h 22 | 472 / 83 / 67 / 17 MB |
 | Pays de la Loire | **failed**: IGN's archive lacks layers, see below | 1 h 26 | not to be sent |
 | Bretagne | built, checks passed | 1 h 15 | 452 / 49 / 54 / 20 MB |
-| Corse | building | | |
+| Corse | built, checks passed | 33 min | 104 / 17 / 96 / 1 MB |
 
 **Sending a region to GitHub** (`OSTIE-Maps` #18, merged): `send.py`, run from Windows, dry run unless `--upload`; a new release per upload, the regions already published keep their addresses; it also writes the table of what the phone can download in the `OSTIE-Maps` README; the monthly schedule of *Publish maps* is removed. Grand Est, PACA, Hauts-de-France, Normandie and Île-de-France were published on 12/12/2026 (release `maps-20261212-1353`); publishing the next regions waits for Hugo's word.
 
