@@ -38,3 +38,9 @@ Longer records for decisions that are expensive to reverse: options, trade-offs,
 | No. | Decision | Proposal |
 | --- | --- | --- |
 | [0008](0008-iphone-app.md) | How the iPhone version is made | The shared Kotlin core called from Swift, iPhone screens in SwiftUI, the map with MapLibre Native iOS (same files and styles); code in `ios/` of this repository; iOS 18 and later; first block: Luxembourg offline with its style and the grid |
+
+## Proposed on 13/12/2026
+
+| No. | Decision | Proposal |
+| --- | --- | --- |
+| [0009](0009-field-tools.md) | Field tools for hunting, hiking and reconnaissance (D-76) | Pure maths first, both phones, logic in the core: F1 mils, back bearing, slope at the crosshair; F2 sun and moon pills; F3 walking time, perimeter, hunting symbols, rings around a point; F4 a sector from a stand; F5–F6 missions. The app informs, never permits; weather, wind forecast and seasons are out |
