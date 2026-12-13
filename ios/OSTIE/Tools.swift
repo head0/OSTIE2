@@ -89,31 +89,31 @@ final class ToolLayers {
         self.theme = theme
         // My tracks, in Android's blue (`TRACKS_SOURCE`).
         let tracks = MLNLineStyleLayer(identifier: "ostie-tracks-layer", source: add(style, "ostie-tracks"))
-        tracks.lineColor = NSExpression(forConstantValue: Grid.colour("#1E6FD9", theme))
-        tracks.lineWidth = NSExpression(forConstantValue: 3)
+        tracks.lineColor = NSExpression(forConstantValue: Grid.colour(MapColours.shared.TRACK, theme))
+        tracks.lineWidth = NSExpression(forConstantValue: MapColours.shared.TRACK_WIDTH)
         style.addLayer(tracks)
         for id in ["ostie-shapes", "ostie-drawing"] {
             let source = add(style, id)
             let polygon = NSPredicate(format: "$geometryType == %@", "Polygon")
             let fill = MLNFillStyleLayer(identifier: "\(id)-fill", source: source)
             fill.fillColor = NSExpression(forKeyPath: "colour")
-            fill.fillOpacity = NSExpression(forConstantValue: 0.18)
+            fill.fillOpacity = NSExpression(forConstantValue: MapColours.shared.AREA_FILL)
             fill.predicate = polygon
             style.addLayer(fill)
             // A pale edge under a dark line, a dark one under a pale line: readable over the map.
             let halo = MLNLineStyleLayer(identifier: "\(id)-halo", source: source)
             halo.lineColor = NSExpression(forKeyPath: "halo")
-            halo.lineWidth = NSExpression(forConstantValue: 6)
-            halo.lineOpacity = NSExpression(forConstantValue: 0.5)
+            halo.lineWidth = NSExpression(forConstantValue: MapColours.shared.CASING_WIDTH)
+            halo.lineOpacity = NSExpression(forConstantValue: MapColours.shared.CASING_OPACITY)
             style.addLayer(halo)
             let line = MLNLineStyleLayer(identifier: "\(id)-layer", source: source)
             line.lineColor = NSExpression(forKeyPath: "colour")
-            line.lineWidth = NSExpression(forConstantValue: 3)
+            line.lineWidth = NSExpression(forConstantValue: MapColours.shared.SHAPE_WIDTH)
             style.addLayer(line)
             let dots = MLNCircleStyleLayer(identifier: "\(id)-dots", source: source)
-            dots.circleRadius = NSExpression(forConstantValue: 5)
+            dots.circleRadius = NSExpression(forConstantValue: MapColours.shared.DRAFT_DOT_RADIUS)
             dots.circleColor = NSExpression(forKeyPath: "colour")
-            dots.circleStrokeWidth = NSExpression(forConstantValue: 2)
+            dots.circleStrokeWidth = NSExpression(forConstantValue: MapColours.shared.DOT_RING)
             dots.circleStrokeColor = NSExpression(forKeyPath: "halo")
             dots.predicate = NSPredicate(format: "$geometryType == %@", "Point")
             style.addLayer(dots)
@@ -123,18 +123,18 @@ final class ToolLayers {
     /// Over my points: the measure, then the target of *Go there*.
     func addMarks(_ style: MLNStyle) {
         let measure = MLNLineStyleLayer(identifier: "ostie-measure-layer", source: add(style, "ostie-measure"))
-        measure.lineColor = NSExpression(forConstantValue: Grid.colour("#A3154F", theme))
-        measure.lineWidth = NSExpression(forConstantValue: 2.5)
+        measure.lineColor = NSExpression(forConstantValue: Grid.colour(MapColours.shared.MEASURE, theme))
+        measure.lineWidth = NSExpression(forConstantValue: MapColours.shared.MEASURE_WIDTH)
         style.addLayer(measure)
         let keep = MLNLineStyleLayer(identifier: "ostie-keep-layer", source: add(style, "ostie-keep"))
-        keep.lineColor = NSExpression(forConstantValue: Grid.colour("#FF7A1A", theme))
-        keep.lineWidth = NSExpression(forConstantValue: 3)
+        keep.lineColor = NSExpression(forConstantValue: Grid.colour(MapColours.shared.FRAME, theme))
+        keep.lineWidth = NSExpression(forConstantValue: MapColours.shared.FRAME_WIDTH)
         style.addLayer(keep)
         let target = MLNCircleStyleLayer(identifier: "ostie-target-layer", source: add(style, "ostie-target"))
-        target.circleRadius = NSExpression(forConstantValue: 7)
-        target.circleColor = NSExpression(forConstantValue: Grid.colour("#F5A623", theme))
-        target.circleStrokeWidth = NSExpression(forConstantValue: 2)
-        target.circleStrokeColor = NSExpression(forConstantValue: Grid.colour("#FFFFFF", theme))
+        target.circleRadius = NSExpression(forConstantValue: MapColours.shared.DOT_RADIUS)
+        target.circleColor = NSExpression(forConstantValue: Grid.colour(MapColours.shared.TARGET, theme))
+        target.circleStrokeWidth = NSExpression(forConstantValue: MapColours.shared.DOT_RING)
+        target.circleStrokeColor = NSExpression(forConstantValue: Grid.colour(MapColours.shared.WHITE, theme))
         style.addLayer(target)
     }
 
@@ -162,7 +162,7 @@ final class ToolLayers {
             for p in d.points {
                 let dot = MLNPointFeature()
                 dot.coordinate = CLLocationCoordinate2D(latitude: p.lat, longitude: p.lon)
-                dot.attributes = ["colour": ink(DrawnKt.colourHex(colour: d.colour)), "halo": ink("#FFFFFF")]
+                dot.attributes = ["colour": ink(DrawnKt.colourHex(colour: d.colour)), "halo": ink(MapColours.shared.WHITE)]
                 draft.append(dot)
             }
         }
@@ -216,8 +216,8 @@ final class ToolLayers {
         } else {
             return nil
         }
-        let dark = [Colours.shared.BLACK, Colours.shared.BLUE, Colours.shared.PURPLE].contains(colour)
-        feature.attributes = ["colour": ink(DrawnKt.colourHex(colour: colour)), "halo": ink(dark ? "#FFFFFF" : "#000000")]
+        let dark = MapColours.shared.WHITE_CASING.contains(colour)
+        feature.attributes = ["colour": ink(DrawnKt.colourHex(colour: colour)), "halo": ink(dark ? MapColours.shared.WHITE : MapColours.shared.BLACK)]
         return feature
     }
 
@@ -244,13 +244,13 @@ struct NavPanel: View {
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     if let bearing = here.magnetic(me, target) {
-                        Text("\(angles.format(degrees: bearing)) mag").font(.system(size: 22, weight: .bold))
+                        Text("\(angles.format(degrees: bearing)) mag").font(.system(size: Look.figure, weight: .bold))
                     }
                     Text(Search.shared.distanceText(meters: UtmProjection.shared.distanceMeters(a: me, b: target)))
-                        .font(.system(size: 17))
+                        .font(.system(size: Look.readout))
                 }
             } else {
-                Text("Waiting for GPS…").font(.system(size: 17))
+                Text("Waiting for GPS…").font(.system(size: Look.readout))
             }
         }
         .toolPanel(p)
@@ -271,15 +271,15 @@ struct MeasurePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(Search.shared.distanceText(meters: UtmProjection.shared.distanceMeters(a: from, b: to)))
-                .font(.system(size: 22, weight: .bold))
-            if let bearing = here.magnetic(from, to) { Text("\(angles.format(degrees: bearing)) mag").font(.system(size: 17)) }
-            Text("Rings every \(Search.shared.distanceText(meters: ringStep))").font(.system(size: 17))
+                .font(.system(size: Look.figure, weight: .bold))
+            if let bearing = here.magnetic(from, to) { Text("\(angles.format(degrees: bearing)) mag").font(.system(size: Look.readout)) }
+            Text("Rings every \(Search.shared.distanceText(meters: ringStep))").font(.system(size: Look.readout))
             // Read when the map stops moving, as on Android: the crosshair's place changes only then.
             if let ground = ReliefFiles.ground(from, to) {
                 GroundProfile(ground: ground, theme: theme)
-                Text("Up \(Int(ground.climb.up.rounded())) m · down \(Int(ground.climb.down.rounded())) m").font(.system(size: 17))
+                Text("Up \(Int(ground.climb.up.rounded())) m · down \(Int(ground.climb.down.rounded())) m").font(.system(size: Look.readout))
                 Text(ground.sight.blockedAtMeters.map { "Hidden at \(Search.shared.distanceText(meters: $0.doubleValue))" } ?? "In sight")
-                    .font(.system(size: 17, weight: .bold))
+                    .font(.system(size: Look.readout, weight: .bold))
             }
         }
         .toolPanel(Palette.of(theme))
@@ -298,10 +298,10 @@ struct DrawPanel: View {
         if let d = tools.draft {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text(d.area ? "Area" : "Line").font(.system(size: 20, weight: .bold))
+                    Text(d.area ? "Area" : "Line").font(.system(size: Look.text, weight: .bold))
                     Spacer()
                     Button { tools.finish() } label: {
-                        Text("✕").font(.system(size: 22)).frame(width: 54, height: 44).contentShape(Rectangle())
+                        Text("✕").font(.system(size: Look.text, weight: .bold)).frame(width: Look.header, height: Look.header).contentShape(Rectangle())
                     }
                     .accessibilityLabel("Close")
                 }
@@ -310,13 +310,13 @@ struct DrawPanel: View {
                         + [d.area && d.surface > 0 ? DrawnKt.formatSurface(squareMeters: d.surface) : nil,
                            d.length > 0 ? Search.shared.distanceText(meters: d.length) : nil].compactMap { $0 })
                         .joined(separator: " · "))
-                    .font(.system(size: 18)).padding(.horizontal, 14)
+                    .font(.system(size: Look.text)).padding(.horizontal, Look.padding)
                 if !d.enough {
-                    Text(d.area ? "An area needs 3 points" : "A line needs 2 points").font(.system(size: 14)).opacity(0.7)
-                        .padding(.horizontal, 14)
+                    Text(d.area ? "An area needs 3 points" : "A line needs 2 points").font(.system(size: Look.small)).foregroundStyle(p.muted)
+                        .padding(.horizontal, Look.padding)
                 }
                 VStack(spacing: 8) {
-                    key("Add a point here", p, height: 64) {
+                    key("Add a point here", p, height: Look.drawMainKey) {
                         if let place { tools.draft?.points.append(place) }
                     }
                     HStack(spacing: 8) {
@@ -329,20 +329,20 @@ struct DrawPanel: View {
             }
             .foregroundStyle(p.ink)
             .monospacedDigit()
-            .background(p.panel, in: RoundedRectangle(cornerRadius: 12))
+            .background(p.panel, in: RoundedRectangle(cornerRadius: Look.corner))
         }
     }
 
-    private func key(_ label: String, _ p: Palette, height: CGFloat = 54, dim: Bool = false, swatch: String? = nil,
+    private func key(_ label: String, _ p: Palette, height: CGFloat = Look.drawKey, dim: Bool = false, swatch: String? = nil,
                      _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 // The colour itself, through the map's night colours, so that red night stays red.
                 if let swatch { Circle().fill(Color(Grid.colour(DrawnKt.colourHex(colour: swatch), theme))).frame(width: 20, height: 20) }
-                Text(label).font(.system(size: 18, weight: .bold)).lineLimit(1).opacity(dim ? 0.45 : 1)
+                Text(label).font(.system(size: Look.text, weight: .bold)).lineLimit(1).foregroundStyle(dim ? p.muted : p.ink)
             }
             .frame(maxWidth: .infinity, minHeight: height)
-            .background(p.ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+            .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
             .contentShape(Rectangle())
         }
     }
@@ -367,6 +367,6 @@ extension View {
         monospacedDigit()
             .foregroundStyle(p.ink)
             .padding(EdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10))
-            .background(p.panel, in: RoundedRectangle(cornerRadius: 12))
+            .background(p.panel, in: RoundedRectangle(cornerRadius: Look.corner))
     }
 }

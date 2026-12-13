@@ -115,8 +115,8 @@ struct GroundProfile: View {
     var body: some View {
         let p = Palette.of(theme)
         let red = theme == .redNight
-        let clear = red ? p.ink : Color(red: 0x7C / 255, green: 0xFC / 255, blue: 0x9A / 255)
-        let blocked = red ? Color(red: 0xA1 / 255, green: 0x1C / 255, blue: 0x14 / 255) : Color(red: 1, green: 0xD1 / 255, blue: 0x66 / 255)
+        let clear = red ? p.ink : Color(argb: Design.shared.SIGHT_CLEAR)
+        let blocked = red ? p.muted : Color(argb: Design.shared.SIGHT_BLOCKED)
         Canvas { c, size in
             let e = ground.elevations
             let from = e.first! + Terrain.shared.EYE_METERS
@@ -131,7 +131,7 @@ struct GroundProfile: View {
             for (i, m) in e.enumerated() { path.addLine(to: CGPoint(x: x(i), y: y(m))) }
             path.addLine(to: CGPoint(x: size.width, y: size.height))
             path.closeSubpath()
-            c.fill(path, with: .color(p.ink.opacity(0.4)))
+            c.fill(path, with: .color(p.ink.opacity(Double(Design.shared.GROUND_ALPHA))))
             var sight = Path()
             sight.move(to: CGPoint(x: 0, y: y(from)))
             sight.addLine(to: CGPoint(x: size.width, y: y(to)))

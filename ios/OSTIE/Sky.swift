@@ -96,9 +96,9 @@ struct SkyPills: View {
         default: "☾ \(value)"
         }
         return Button { open = true } label: {
-            Text(text).font(.system(size: 13, weight: .bold))
+            Text(text).font(.system(size: Look.small, weight: .bold))
                 .padding(.horizontal, 9).frame(minHeight: 36)
-                .background(Palette.of(theme).panel, in: RoundedRectangle(cornerRadius: 12))
+                .background(Palette.of(theme).panel, in: RoundedRectangle(cornerRadius: Look.corner))
         }
         // An arrow says little to a screen reader.
         .accessibilityLabel("\(Self.label(pill)) \(value)")
@@ -147,10 +147,10 @@ struct SkyPills: View {
                     // As wide as the three columns.
                     .frame(width: 330, alignment: .leading)
             }
-            .font(.system(size: 13))
+            .font(.system(size: Look.small))
             .multilineTextAlignment(.leading)
             .padding(8)
-            .background(Palette.of(theme).panel, in: RoundedRectangle(cornerRadius: 12))
+            .background(Palette.of(theme).panel, in: RoundedRectangle(cornerRadius: Look.corner))
         }
     }
 

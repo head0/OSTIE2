@@ -60,7 +60,7 @@ struct PanelView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 4) {
                 if back != nil { button("‹", p) { panel = back } }
-                Text(title).font(.system(size: 20, weight: .bold)).lineLimit(1)
+                Text(title).font(.system(size: Look.text, weight: .bold)).lineLimit(1)
                 Spacer()
                 button("✕", p) { panel = nil }
             }
@@ -75,7 +75,7 @@ struct PanelView: View {
         }
         .foregroundStyle(p.ink)
         .monospacedDigit() // a changing figure does not shift (D-76)
-        .background(p.panel, in: RoundedRectangle(cornerRadius: 12))
+        .background(p.panel, in: RoundedRectangle(cornerRadius: Look.corner))
         .onChange(of: panel) {
             if case .maps = panel { row = 0 }
             selectFirstSource()
@@ -209,7 +209,7 @@ struct PanelView: View {
             "Map data", Credits.shared.mapData.map(\.text).joined(separator: "\n"),
             "Software", Credits.shared.software.map(\.text).joined(separator: "\n"),
         ].joined(separator: "\n\n"))
-        .font(.system(size: 17)).padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .font(.system(size: Look.text)).padding(Look.padding).frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// As Android's: choose a line, then *Copy* or *Show*.
@@ -250,7 +250,7 @@ struct PanelView: View {
     }
 
     func section(_ text: String) -> some View {
-        Text(text.uppercased()).font(.system(size: 13, weight: .bold)).opacity(0.6)
+        Text(text.uppercased()).font(.system(size: Look.small, weight: .bold)).foregroundStyle(Palette.of(theme).muted)
             .padding(EdgeInsets(top: 12, leading: 14, bottom: 2, trailing: 14))
     }
 
@@ -259,30 +259,34 @@ struct PanelView: View {
         Button(action: action) {
             HStack {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(text).font(.system(size: 18))
-                    if let sub { Text(sub).font(.system(size: 14)).opacity(0.7).multilineTextAlignment(.leading) }
+                    Text(text).font(.system(size: Look.text))
+                    if let sub {
+                        Text(sub).font(.system(size: Look.small)).foregroundStyle(Palette.of(theme).muted)
+                            .multilineTextAlignment(.leading)
+                    }
                 }
                 Spacer()
-                if let value { Text(value).font(.system(size: 18, weight: .bold)) }
+                if let value { Text(value).font(.system(size: Look.text, weight: .bold)) }
             }
-            .padding(.horizontal, 14).frame(minHeight: 54).contentShape(Rectangle())
+            .padding(.horizontal, Look.padding).frame(minHeight: Look.line).contentShape(Rectangle())
             .background(picked ? Palette.of(theme).ink.opacity(0.12) : .clear)
         }
     }
 
     private func button(_ label: String, _ p: Palette, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(label).font(.system(size: 20, weight: .bold)).frame(minWidth: 48, minHeight: 48)
-                .background(p.ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+            Text(label).font(.system(size: Look.text, weight: .bold)).frame(minWidth: Look.header, minHeight: Look.header)
+                .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
         }
     }
 
     func wide(_ label: String, _ p: Palette, filled: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(label).font(.system(size: 18, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(filled ? p.panel : p.ink)
+            Text(label).font(.system(size: Look.text, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                .foregroundStyle(filled ? p.accentInk : p.ink)
                 .padding(.horizontal, 6)
-                .frame(maxWidth: .infinity, minHeight: 54)
-                .background(filled ? p.accent : p.ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                .frame(maxWidth: .infinity, minHeight: Look.line)
+                .background(filled ? p.accent : p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
         }
     }
 }

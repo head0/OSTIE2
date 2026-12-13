@@ -38,7 +38,7 @@ Each has its reason. A screen that breaks one is not finished.
 - No slider, no drag, no small target, no fine gesture (D-64 point 9). A pinch is never required: the map has zoom buttons (the mock-up).
 - A label fits on one line, in English and in French, in landscape and in portrait (D-59). Landscape first.
 
-**5. One design, two phones** (D-70, D-88). Same layout, same words, same icons, same colours and sizes. A phone keeps only its safe areas, its back gesture and its font. A value is written once and named on this page. ***Open*** *(audit 1): the iPhone has its own values, no zoom buttons and other places for the map buttons.*
+**5. One design, two phones** (D-70, D-88). Same layout, same words, same icons, same colours and sizes. A phone keeps only its safe areas, its back gesture and its font. A value is written once and named on this page. ***Open*** *(audit 1): the iPhone has no zoom buttons, other places for the map buttons and system symbols for icons. Its colours, sizes and corners are the core's since block U1.*
 
 **6. Plain words** (manifesto, 1).
 - A name says what the thing does: *Keep the map*, *Go there*. The same thing has the same name on every screen and on both phones.
@@ -100,12 +100,12 @@ What the mock-up shows (D-64's proposals, kept by D-74), and what each phone doe
 
 | State | The mock-up | Android today | iPhone today |
 | --- | --- | --- | --- |
-| The line the keys are on (in a list with buttons under it, the line last touched) | Inverted over its whole width: `ink` ground, `panel` text | `selected`, a grey tint | Ink at 12 % |
+| The line the keys are on (in a list with buttons under it, the line last touched) | Inverted over its whole width: `ink` ground, `panel` text | `selected`, a grey tint | `ink` at 12 % |
 | The value chosen in a set (a tab, a view, a theme) | An accent outline of 3 px | ✓ at the right of a line; for a tab, the same grey as above, label in bold | ✓ at the right of a line; for a tab, `accent` ground |
 | On or off | A pill with the word, filled with the accent for *yes* | The word at the right, in bold | The word at the right, in bold |
 | The main button of a panel | `accent` ground, `accentInk` text | The same grey again | `accent` ground |
-| Cannot act now | The whole button at 35 % | Label in `muted`, which is almost `ink` | Label at 45 % |
-| Destroys something | Label in red (`#FF5A4A`), and a question first (*Delete for good?*) | Label in `error`, and the question | Label in `#E5484D`, and the question |
+| Cannot act now | The whole button at 35 % | Label in `muted`, which is almost `ink` | Label in `muted` |
+| Destroys something | Label in red (`#FF5A4A`), and a question first (*Delete for good?*) | Label in `error`, and the question | Label in `error`, and the question |
 | Hidden on the map (the eye of a list) | The eye at 35 % | The eye at 35 % | The eye at 35 % |
 
 Three kinds of lines are told apart at a glance (D-64): an action has nothing at its right, a switch has its word, a line that opens a screen has ›.
@@ -114,7 +114,7 @@ Three kinds of lines are told apart at a glance (D-64): an action has nothing at
 
 What the map already uses, by day (`assets/map/style.json`, `contours-layers.json`): black for paths, railways and buildings; blue for water; green for woods; brown for contours; yellow, orange and salmon for roads; a greyed purple for boundaries. At night the same in darker values (`night.json`, D-77).
 
-What OSTIE draws over it today: the values are in `MapColours` (`core/…/design/Design.kt`), drawn on Android by `MainActivity.kt`, `GridOverlay.kt`, `MapLayers.kt`, `SymbolIcons.kt`; the iPhone still types them again in `ios/OSTIE/Tools.swift`, `Position.swift`, `Grid.swift`, `Symbols.swift` until the second half of block U1. Widths are in the map library's pixels, which follow the screen's density:
+What OSTIE draws over it today: the values are in `MapColours` (`core/…/design/Design.kt`), drawn on Android by `MainActivity.kt`, `GridOverlay.kt`, `MapLayers.kt`, `SymbolIcons.kt`; the iPhone reads the same ones in `ios/OSTIE/Tools.swift`, `Position.swift`, `Grid.swift` and `Symbols.swift`. Widths are in the map library's pixels, which follow the screen's density:
 
 | Thing | Colour | Drawn as |
 | --- | --- | --- |
@@ -186,12 +186,12 @@ Each of these is what a model, or a designer in a hurry, does by default. Here i
 
 | What | Android | iPhone | Shared |
 | --- | --- | --- | --- |
-| Colours of the panels | Read from the core by `Theme.kt`, then `Look.kt` | `Position.swift` (`Palette`: three roles, the rest by opacity), until U1 on iPhone | `core/…/design/Design.kt`: `Design.day`, `night`, `redNight`, and the fixed values (`VEIL`, `SIGHT_CLEAR`…) |
-| Sizes of text, corners, heights, margins | Read from the core by `Look.kt` and the screens | Typed in each view, until U1 on iPhone | `Design.kt`: `TextSize`, `Size` |
-| Colours and widths on the map | Read from the core by `MainActivity.kt`, `GridOverlay.kt`, `MapLayers.kt`, `SymbolIcons.kt` | `Tools.swift`, `Position.swift`, `Grid.swift`, `Symbols.swift`; the eight drawing colours through `colourHex` | `Design.kt`: `MapColours`; `colourHex` (`core/…/app/Drawn.kt`) reads `MapColours.DRAWING` |
+| Colours of the panels | Read from the core by `Theme.kt`, then `Look.kt` | `Position.swift` (`Palette`, the roles read from the core) | `core/…/design/Design.kt`: `Design.day`, `night`, `redNight`, and the fixed values (`VEIL`, `SIGHT_CLEAR`…) |
+| Sizes of text, corners, heights, margins | Read from the core by `Look.kt` and the screens | Read from the core by `Look.swift` and the views | `Design.kt`: `TextSize`, `Size` |
+| Colours and widths on the map | Read from the core by `MainActivity.kt`, `GridOverlay.kt`, `MapLayers.kt`, `SymbolIcons.kt` | Read from the core by `Tools.swift`, `Position.swift`, `Grid.swift`, `Symbols.swift`; the eight drawing colours through `colourHex` | `Design.kt`: `MapColours`; `colourHex` (`core/…/app/Drawn.kt`) reads `MapColours.DRAWING` |
 | Night and red night | — | — | `core/…/map/MapNight.kt`, `assets/map/night.json` |
 | The map's own style | — | — | `assets/map/style.json`, `contours-layers.json`, `core/…/map/MapStyle.kt` |
 | Icons | `res/drawable/ic_*.xml` | Names of system symbols in each view; `WheelIcon` | — |
 | Words | `res/values/strings.xml`, `values-fr/` | Typed in English in each view | — |
 
-Since block U1 (fix 1 of the audit, D-93) every colour of Android, and every size this page names, is in `Design.kt` (spacings it does not name, such as 4, 10 or 12 dp between parts, stay in the screens), and `ColoursOnlyInTheCoreTest` (core, `jvmTest`) fails on a colour typed in `app/src/main`: a hex colour, `Color(0x…)`, `Color.rgb(…)` or a named colour. Its allow-list holds one line: the drawn icons are white, tinted in code. The same scan covers `ios/OSTIE` once the iPhone half of U1 switches it on; then the iPhone column goes.
+Since block U1 (fix 1 of the audit, D-93) every colour of both phones, and every size this page names, is in `Design.kt` (spacings it does not name, such as 4, 10 or 12 between parts, stay in the screens), and `ColoursOnlyInTheCoreTest` (core, `jvmTest`) fails on a colour typed in `app/src/main` or `ios/OSTIE`: a hex colour, `Color(0x…)`, `Color.rgb(…)`, `Color(red:…)` or a named colour. Its allow-list holds two lines: Android's drawn icons are white, tinted in code; on the iPhone, red night lays a filter that keeps only red over the system's own sheets. The test does not see a text size or a corner typed in a view.

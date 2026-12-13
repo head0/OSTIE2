@@ -47,7 +47,7 @@ extension PanelView {
                     HStack(spacing: 0) {
                         line("Message \(k + 1) of \(pieces.count)", sub: pieces[k]) { UIPasteboard.general.string = pieces[k] }
                         ShareLink(item: pieces[k]) {
-                            Image(systemName: "square.and.arrow.up").font(.system(size: 20)).frame(width: 60, height: 54)
+                            Image(systemName: "square.and.arrow.up").font(.system(size: Look.big)).frame(width: Look.eyeWidth, height: Look.line)
                         }
                         .accessibilityLabel("Share in a message")
                     }
@@ -90,10 +90,10 @@ extension PanelView {
                     if !r.missing.isEmpty { note("Missing: message \(r.missing.map { "\($0)" }.joined(separator: ", "))") }
                     if !r.damaged.isEmpty {
                         note("Damaged, ask for it again: message \(r.damaged.map { "\($0)" }.joined(separator: ", "))",
-                             colour: Color(Grid.colour("#E5484D", theme)))
+                             colour: Palette.of(theme).error)
                     }
                 case is PasteResultNewerVersion: note("Made by a newer OSTIE: update the app.")
-                case is PasteResultDamaged: note("The text is damaged: ask for it again.", colour: Color(Grid.colour("#E5484D", theme)))
+                case is PasteResultDamaged: note("The text is damaged: ask for it again.", colour: Palette.of(theme).error)
                 default: note("No OSTIE text in what was pasted. Copy the message, then Paste again.")
                 }
                 line("Paste again") { paste() }
@@ -143,17 +143,17 @@ extension PanelView {
     }
 
     private func note(_ text: String, colour: Color? = nil, bold: Bool = false) -> some View {
-        Text(text).font(.system(size: 18, weight: bold ? .bold : .regular)).foregroundStyle(colour ?? Palette.of(theme).ink)
+        Text(text).font(.system(size: Look.text, weight: bold ? .bold : .regular)).foregroundStyle(colour ?? Palette.of(theme).ink)
             .padding(EdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14))
     }
 
     private func label(_ text: String, _ symbol: String) -> some View {
         HStack {
-            Text(text).font(.system(size: 18))
+            Text(text).font(.system(size: Look.text))
             Spacer()
-            Image(systemName: symbol).font(.system(size: 20))
+            Image(systemName: symbol).font(.system(size: Look.big))
         }
-        .padding(.horizontal, 14).frame(minHeight: 54).contentShape(Rectangle())
+        .padding(.horizontal, Look.padding).frame(minHeight: Look.line).contentShape(Rectangle())
     }
 
     static func kindName(_ kind: String) -> String {

@@ -73,20 +73,15 @@ final class Here: ObservableObject {
     }
 }
 
-/// The colours of the panels over the map, per theme: the values of Android's `Theme.kt`.
+/// The roles of the panels over the map in a theme, from the core (`Design.panels`, the table of `docs/DESIGN.md`).
 struct Palette {
-    let panel: Color, ink: Color, accent: Color
+    let panel: Color, raised: Color, ink: Color, muted: Color, line: Color, accent: Color, accentInk: Color, error: Color
 
     static func of(_ theme: MapTheme) -> Palette {
-        switch theme {
-        case .night: Palette(panel: hex(0x0A0C0D), ink: hex(0xC9C4B6), accent: hex(0xB9590C))
-        case .redNight: Palette(panel: hex(0x000000), ink: hex(0xE3251B), accent: hex(0xE3251B))
-        default: Palette(panel: hex(0x14181B), ink: hex(0xF4F1E8), accent: hex(0xFF7A1A))
-        }
-    }
-
-    private static func hex(_ v: Int) -> Color {
-        Color(red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255)
+        let c = Design.shared.panels(theme: theme)
+        return Palette(panel: Color(argb: c.panel), raised: Color(argb: c.raised), ink: Color(argb: c.ink),
+                       muted: Color(argb: c.muted), line: Color(argb: c.line), accent: Color(argb: c.accent),
+                       accentInk: Color(argb: c.accentInk), error: Color(argb: c.error))
     }
 }
 
@@ -95,7 +90,7 @@ extension View {
     @ViewBuilder func redNight(_ theme: MapTheme) -> some View {
         if theme == .redNight {
             // The tint first: blue buttons would turn black under the red filter.
-            tint(.red).preferredColorScheme(.dark).colorMultiply(Color(red: 1, green: 0, blue: 0)).presentationBackground(.black)
+            tint(Palette.of(theme).ink).preferredColorScheme(.dark).colorMultiply(Color(red: 1, green: 0, blue: 0)).presentationBackground(.black)
         } else {
             self
         }
@@ -116,11 +111,13 @@ struct Crosshair: View {
                 arms.addLine(to: CGPoint(x: c.x + dx * arm, y: c.y + dy * arm))
             }
             // At night the light outline takes the theme's ink: no white light in red night.
-            let light = theme == .day ? Color.white : Palette.of(theme).ink
-            context.stroke(arms, with: .color(light), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-            context.stroke(arms, with: .color(.black), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+            let light = theme == .day ? Color(argb: MapColours.shared.CROSSHAIR_LIGHT) : Palette.of(theme).ink
+            context.stroke(arms, with: .color(light),
+                           style: StrokeStyle(lineWidth: CGFloat(Size.shared.CROSSHAIR_LIGHT_WIDTH), lineCap: .round))
+            context.stroke(arms, with: .color(Color(argb: MapColours.shared.CROSSHAIR_DARK)),
+                           style: StrokeStyle(lineWidth: CGFloat(Size.shared.CROSSHAIR_DARK_WIDTH), lineCap: .round))
         }
-        .frame(width: 32, height: 32)
+        .frame(width: CGFloat(Size.shared.CROSSHAIR), height: CGFloat(Size.shared.CROSSHAIR))
         .allowsHitTesting(false)
     }
 }
@@ -170,24 +167,26 @@ struct ReadoutPanel: View {
         let p = Palette.of(theme)
         Button(action: onTap) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(readout.full).font(.system(size: 20, weight: .bold))
+                Text(readout.full).font(.system(size: Look.big, weight: .bold))
                 // The short reference when it is unambiguous (F-15), then the altitude, as on Android.
                 let alt = shown.on(.altitude) ? altitude : nil
                 let here = [readout.shortRef, alt.map { "\(Int($0.rounded())) m alt." }].compactMap { $0 }
-                if !here.isEmpty { Text(here.joined(separator: " · ")).font(.system(size: 13)) }
-                if let fromMe { Text(fromMe).font(.system(size: 13)) }
+                if !here.isEmpty { Text(here.joined(separator: " · ")).font(.system(size: Look.small)) }
+                if let fromMe { Text(fromMe).font(.system(size: Look.small)) }
                 // Back bearing and slope share a line (the sketch of ADR 0009).
-                if !field.isEmpty { Text(field.joined(separator: " · ")).font(.system(size: 13)) }
+                if !field.isEmpty { Text(field.joined(separator: " · ")).font(.system(size: Look.small)) }
             }
             .monospacedDigit() // a changing figure does not shift (D-76)
             .multilineTextAlignment(.leading)
             .foregroundStyle(p.ink)
             .padding(EdgeInsets(top: 5, leading: 14, bottom: 6, trailing: 12))
-            .frame(minHeight: 48)
+            .frame(minHeight: Look.button)
             .background(p.panel)
             .overlay(alignment: .leading) { p.accent.frame(width: 4) }
-            .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 4,
-                                              bottomTrailingRadius: 12, topTrailingRadius: 12))
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: Look.readoutEdgeCorner,
+                                              bottomLeadingRadius: Look.readoutEdgeCorner,
+                                              bottomTrailingRadius: Look.readoutCorner,
+                                              topTrailingRadius: Look.readoutCorner))
         }
     }
 
@@ -224,8 +223,9 @@ final class Me: MLNUserLocationAnnotationView {
     override init(reuseIdentifier: String?) {
         super.init(reuseIdentifier: reuseIdentifier)
         frame = CGRect(x: 0, y: 0, width: 56, height: 56)
-        dot.path = UIBezierPath(ovalIn: CGRect(x: 19, y: 19, width: 18, height: 18)).cgPath
-        dot.lineWidth = 3
+        let r = CGFloat(MapColours.shared.DOT_RADIUS)
+        dot.path = UIBezierPath(ovalIn: CGRect(x: 28 - r, y: 28 - r, width: 2 * r, height: 2 * r)).cgPath
+        dot.lineWidth = CGFloat(MapColours.shared.DOT_RING)
         // A wedge above the dot, turned around the dot's centre.
         let w = UIBezierPath()
         w.move(to: CGPoint(x: 28, y: 0))
@@ -242,9 +242,9 @@ final class Me: MLNUserLocationAnnotationView {
 
     override func update() {
         let theme = Maps.theme
-        let fill = Grid.colour("#1E6FD9", theme)
+        let fill = Grid.colour(MapColours.shared.POSITION, theme)
         dot.fillColor = fill.cgColor
-        dot.strokeColor = (theme == .day ? UIColor.white : UIColor(Palette.of(theme).ink)).cgColor
+        dot.strokeColor = UIColor(argb: theme == .day ? MapColours.shared.CROSSHAIR_LIGHT : Design.shared.panels(theme: theme).ink).cgColor
         wedge.fillColor = fill.cgColor
         // `trueHeading` is negative until the phone knows true north: the magnetic one then; none without a compass.
         guard let h = userLocation?.heading, h.headingAccuracy >= 0 else { wedge.isHidden = true; return }

@@ -27,10 +27,10 @@ extension PanelView {
             HStack(spacing: 6) {
                 ForEach([MapTab.mine, .download], id: \.self) { t in
                     Button { panel = .maps(t, []) } label: {
-                        Text(t == .mine ? "My maps" : "Download").font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(t == state.shown ? p.panel : p.ink)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(t == state.shown ? p.accent : p.ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                        Text(t == .mine ? "My maps" : "Download").font(.system(size: Look.text, weight: .bold))
+                            .foregroundStyle(t == state.shown ? p.accentInk : p.ink)
+                            .frame(maxWidth: .infinity, minHeight: Look.button)
+                            .background(t == state.shown ? p.accent : p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
                     }
                 }
             }
@@ -49,7 +49,7 @@ extension PanelView {
             if let heading = MapChooserKt.headingAbove(row: r, before: i > 0 ? rows[i - 1] : nil) {
                 HStack(spacing: 8) {
                     Rectangle().fill(p.accent).frame(width: 4)
-                    Text(Self.headingText(heading).uppercased()).font(.system(size: 15, weight: .bold))
+                    Text(Self.headingText(heading).uppercased()).font(.system(size: Look.small, weight: .bold))
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(EdgeInsets(top: 12, leading: 14, bottom: 4, trailing: 14))
@@ -106,7 +106,7 @@ extension PanelView {
         return VStack(alignment: .leading, spacing: 8) {
             // Out of the scrolled list, so that they are seen however long the list is, as on Android (C7a).
             ForEach([notice, downloads.message, mapsMessage].compactMap { $0 }, id: \.self) {
-                Text($0).font(.system(size: 14)).opacity(0.75).fixedSize(horizontal: false, vertical: true)
+                Text($0).font(.system(size: Look.small)).foregroundStyle(p.muted).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(Array(stride(from: 0, to: list.count, by: 3)), id: \.self) { i in
                 HStack(spacing: 8) {
@@ -181,7 +181,7 @@ extension PanelView {
 
     @ViewBuilder private func cutContent(_ source: TileSource, _ area: TileArea, _ p: Palette) -> some View {
         if let running = cutter.running {
-            Text("Downloading \(running.name)… \(Int(running.progress * 100)) %").font(.system(size: 18))
+            Text("Downloading \(running.name)… \(Int(running.progress * 100)) %").font(.system(size: Look.text))
                 .padding(EdgeInsets(top: 8, leading: 14, bottom: 4, trailing: 14))
             bar(running.progress, p)
             note("Keep OSTIE on the screen: the cut waits while OSTIE is away, and goes on when you come back.", p)
@@ -196,13 +196,13 @@ extension PanelView {
                     Text("From: \(Self.detail(area.minZoom, latitude))")
                     Text("To: \(Self.detail(area.maxZoom, latitude))")
                 }
-                .font(.system(size: 16)).frame(maxWidth: .infinity, alignment: .leading)
+                .font(.system(size: Look.text)).frame(maxWidth: .infinity, alignment: .leading)
                 wide("▲", p, filled: false) { panel = .cut(source, CutPlan.shared.detail(area: area, source: source, by: 1)) }.frame(width: 64)
                 wide("▼", p, filled: false) { panel = .cut(source, CutPlan.shared.detail(area: area, source: source, by: -1)) }.frame(width: 64)
             }
             .padding(EdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14))
             Text(tileBytes.map { "\(tiles) tiles, about \(max(1, $0 * tiles / 1_000_000)) MB" } ?? "\(tiles) tiles, measuring…")
-                .font(.system(size: 18)).padding(.horizontal, 14)
+                .font(.system(size: Look.text)).padding(.horizontal, 14)
             if tooMany { note("Too much: ask for less detail, or zoom the map in first.", p) }
             note("Check the provider's terms of use.", p)
             if let mapsMessage { note(mapsMessage, p) }
@@ -233,13 +233,13 @@ extension PanelView {
     @ViewBuilder func addSource(_ p: Palette) -> some View {
         note("A map server, by its address, with {z}, {x} and {y} where the numbers of a tile go.", p)
         VStack(spacing: 10) {
-            TextField("", text: $sourceName, prompt: Text("Name").foregroundStyle(p.ink.opacity(0.5)))
-            TextField("", text: $sourceAddress, prompt: Text("https://…/{z}/{x}/{y}.png").foregroundStyle(p.ink.opacity(0.5)))
+            TextField("", text: $sourceName, prompt: Text("Name").foregroundStyle(p.muted))
+            TextField("", text: $sourceAddress, prompt: Text("https://…/{z}/{x}/{y}.png").foregroundStyle(p.muted))
                 .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
         }
-        .font(.system(size: 18)).textFieldStyle(.plain)
+        .font(.system(size: Look.text)).textFieldStyle(.plain)
         .padding(EdgeInsets(top: 6, leading: 14, bottom: 0, trailing: 14))
-        .background(p.ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 8)).padding(.horizontal, 10)
+        .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner)).padding(.horizontal, 10)
         note("Check the provider's terms of use.", p)
         if let mapsMessage { note(mapsMessage, p) }
         HStack(spacing: 8) {
@@ -262,7 +262,7 @@ extension PanelView {
     /// Asked before a map is deleted, as on Android.
     @ViewBuilder func deleteMap(_ stem: String, _ p: Palette) -> some View {
         let name = mapIndex.maps.first { $0.stem == stem }?.name ?? ""
-        Text("Delete the map \(name)?").font(.system(size: 18)).padding(EdgeInsets(top: 8, leading: 14, bottom: 4, trailing: 14))
+        Text("Delete the map \(name)?").font(.system(size: Look.text)).padding(EdgeInsets(top: 8, leading: 14, bottom: 4, trailing: 14))
         note("Its names, relief and contour lines go with it. A ready-made region can be downloaded again.", p)
         HStack(spacing: 8) {
             wide("Delete", p, filled: true) {
@@ -275,7 +275,7 @@ extension PanelView {
     }
 
     private func note(_ text: String, _ p: Palette) -> some View {
-        Text(text).font(.system(size: 14)).opacity(0.75).fixedSize(horizontal: false, vertical: true)
+        Text(text).font(.system(size: Look.small)).foregroundStyle(p.muted).fixedSize(horizontal: false, vertical: true)
             .padding(EdgeInsets(top: 6, leading: 14, bottom: 2, trailing: 14))
     }
 
@@ -283,7 +283,7 @@ extension PanelView {
     private func bar(_ progress: Double, _ p: Palette) -> some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
-                Capsule().fill(p.ink.opacity(0.2))
+                Capsule().fill(p.raised)
                 Capsule().fill(p.accent).frame(width: g.size.width * min(max(progress, 0), 1))
             }
         }

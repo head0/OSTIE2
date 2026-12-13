@@ -13,8 +13,7 @@ class ColoursOnlyInTheCoreTest {
     private val roots =
         mapOf(
             "../app/src/main" to true,
-            // Off until the iPhone session moves its values to the core (U1, second half): it sets this to true.
-            "../ios/OSTIE" to false,
+            "../ios/OSTIE" to true,
         )
 
     private val typed =
@@ -39,6 +38,8 @@ class ColoursOnlyInTheCoreTest {
         listOf(
             // The drawn icons (`res/drawable/ic_*.xml`) are drawn in white, tinted in code with the theme's ink.
             Regex("""ic_\w+\.xml""") to "Color=\"#FFFFFFFF\"",
+            // Red night on the iPhone's own sheets and pickers: a filter that keeps only their red, not a colour drawn.
+            Regex("""Position\.swift""") to "colorMultiply(Color(red: 1, green: 0, blue: 0))",
         )
 
     private val extensions = setOf("kt", "swift", "xml")

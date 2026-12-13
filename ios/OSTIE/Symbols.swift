@@ -5,19 +5,11 @@ import SwiftUI
 /// Draws the symbol of a point (F-03, D-14), as Android's `SymbolIcons.kt`: a plain dot, an everyday symbol, a NATO
 /// unit frame (APP-6 shapes and colours) or the user's own emoji or letters. Drawn by the app itself: no image file.
 enum SymbolIcons {
-    static let size: CGFloat = 36
+    static let size = CGFloat(Size.shared.SYMBOL)
 
     private static let emoji = [
         "danger": "⚠️", "rally": "🚩", "resource": "📦", "vehicle": "🚗",
         "person": "🚶", "water": "💧", "medical": "🏥", "observation": "👁️",
-    ]
-
-    // APP-6 fill colours of the four affiliations.
-    private static let fills = [
-        "friend": UIColor(red: 128 / 255, green: 224 / 255, blue: 1, alpha: 1),
-        "hostile": UIColor(red: 1, green: 128 / 255, blue: 128 / 255, alpha: 1),
-        "neutral": UIColor(red: 170 / 255, green: 1, blue: 170 / 255, alpha: 1),
-        "unknown": UIColor(red: 1, green: 1, blue: 128 / 255, alpha: 1),
     ]
 
     static func image(_ symbol: String, glyph: String?, theme: MapTheme) -> UIImage {
@@ -49,7 +41,7 @@ enum SymbolIcons {
         c.draw(cg, in: all)
         if theme == .night {
             c.setBlendMode(.sourceAtop)
-            c.setFillColor(UIColor(white: 0, alpha: 60 / 255).cgColor)
+            c.setFillColor(UIColor(argb: MapColours.shared.SYMBOL_NIGHT_SHADE).cgColor)
             c.fill(all)
         } else if let data = c.data {
             let px = data.bindMemory(to: UInt8.self, capacity: w * h * 4)
@@ -67,11 +59,12 @@ enum SymbolIcons {
 
     /// The red dot points have always had.
     private static func dot(_ c: CGContext) {
-        let r = CGRect(x: size / 2 - 7, y: size / 2 - 7, width: 14, height: 14)
-        c.setFillColor(UIColor(red: 229 / 255, green: 72 / 255, blue: 77 / 255, alpha: 1).cgColor)
+        let radius = CGFloat(MapColours.shared.DOT_RADIUS)
+        let r = CGRect(x: size / 2 - radius, y: size / 2 - radius, width: 2 * radius, height: 2 * radius)
+        c.setFillColor(UIColor(argb: MapColours.shared.PLAIN_POINT).cgColor)
         c.fillEllipse(in: r)
-        c.setStrokeColor(UIColor.white.cgColor)
-        c.setLineWidth(2)
+        c.setStrokeColor(UIColor(argb: MapColours.shared.SYMBOL_GROUND).cgColor)
+        c.setLineWidth(CGFloat(MapColours.shared.DOT_RING))
         c.strokeEllipse(in: r)
     }
 
@@ -79,13 +72,13 @@ enum SymbolIcons {
     private static func badge(_ c: CGContext, _ text: String) {
         let radius = size / 2 - 2
         let disc = CGRect(x: 2, y: 2, width: 2 * radius, height: 2 * radius)
-        c.setFillColor(UIColor.white.cgColor)
+        c.setFillColor(UIColor(argb: MapColours.shared.SYMBOL_GROUND).cgColor)
         c.fillEllipse(in: disc)
-        c.setStrokeColor(UIColor(white: 34 / 255, alpha: 1).cgColor)
+        c.setStrokeColor(UIColor(argb: MapColours.shared.LETTERS).cgColor)
         c.setLineWidth(1.5)
         c.strokeEllipse(in: disc)
         var font = UIFont.boldSystemFont(ofSize: size * 0.55)
-        var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor(white: 34 / 255, alpha: 1)]
+        var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor(argb: MapColours.shared.LETTERS)]
         // Several letters: shrink until they fit in the disc.
         let width = (text as NSString).size(withAttributes: attributes).width
         if width > radius * 1.6 {
@@ -122,8 +115,9 @@ enum SymbolIcons {
         }
         let box = frame.boundingBoxOfPath
         c.setLineWidth(2)
-        c.setStrokeColor(UIColor.black.cgColor)
-        c.setFillColor((fills[affiliation] ?? .white).cgColor)
+        c.setStrokeColor(UIColor(argb: MapColours.shared.NATO_LINE).cgColor)
+        let fill = MapColours.shared.NATO_FILLS[affiliation]?.int64Value ?? MapColours.shared.SYMBOL_GROUND
+        c.setFillColor(UIColor(argb: fill).cgColor)
         c.addPath(frame)
         c.fillPath()
         c.saveGState()
@@ -167,7 +161,7 @@ extension PanelView {
     @ViewBuilder func symbols(_ target: String?, _ p: Palette) -> some View {
         let choices = PointSymbols.shared.choices
         let custom = choices[pick] == PointSymbols.shared.CUSTOM
-        Text(SymbolIcons.label(choices[pick])).font(.system(size: 18, weight: .bold))
+        Text(SymbolIcons.label(choices[pick])).font(.system(size: Look.text, weight: .bold))
             .padding(EdgeInsets(top: 0, leading: 14, bottom: 6, trailing: 14))
         LazyVGrid(columns: Array(repeating: GridItem(.fixed(52), spacing: 4), count: 6), alignment: .leading, spacing: 4) {
             ForEach(choices.indices, id: \.self) { i in
@@ -176,16 +170,16 @@ extension PanelView {
                 Button { pick = i } label: {
                     Image(uiImage: SymbolIcons.image(symbol, glyph: glyph, theme: theme))
                         .frame(width: 52, height: 52)
-                        .background(i == pick ? p.ink.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 8))
+                        .background(i == pick ? p.ink.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: Look.corner))
                 }
                 .accessibilityLabel(SymbolIcons.label(symbol))
             }
         }
         .padding(.horizontal, 10)
         if custom {
-            TextField("", text: $glyph, prompt: Text("Emoji or 1 to 3 letters").foregroundStyle(p.ink.opacity(0.5)))
-                .font(.system(size: 18)).padding(12)
-                .background(p.ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+            TextField("", text: $glyph, prompt: Text("Emoji or 1 to 3 letters").foregroundStyle(p.muted))
+                .font(.system(size: Look.text)).padding(12)
+                .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
                 .onChange(of: glyph) { if glyph.count > 8 { glyph = String(glyph.prefix(8)) } } // Android's MAX_GLYPH
                 .padding(EdgeInsets(top: 8, leading: 14, bottom: 0, trailing: 14))
         }
