@@ -1,17 +1,22 @@
 package ostie.app
 
 import androidx.annotation.StringRes
+import ostie.core.app.ReadoutItem
+import ostie.core.grid.AngleUnit
 import ostie.core.grid.CoordinateFormat
 
 /**
  * Settings (block I4): what has no other home. Each value stays where it was saved before: the theme and
- * over the lock screen in their small files, the grid in its file, the format in the preferences.
+ * over the lock screen in their small files, the grid in its file, the format, the angles and what the
+ * readout shows in the preferences.
  */
 data class AppSettings(
     val theme: Theme,
     val format: CoordinateFormat,
     val grid: Boolean,
     val overLock: Boolean,
+    val angles: AngleUnit,
+    val readout: Set<ReadoutItem>,
 )
 
 /** One line of Settings, top to bottom. */
@@ -24,7 +29,14 @@ sealed interface SettingLine {
         val format: CoordinateFormat,
     ) : SettingLine
 
+    data class Angles(
+        val unit: AngleUnit,
+    ) : SettingLine
+
     data object Grid : SettingLine
+
+    /** The page *What is shown on the map* (D-76). */
+    data object Shown : SettingLine
 
     data object OverLock : SettingLine
 
@@ -37,7 +49,14 @@ sealed interface SettingLine {
 fun settingLines(): List<SettingLine> =
     Theme.entries.map(SettingLine::ThemeLine) +
         CoordinateFormat.entries.map(SettingLine::Format) +
-        listOf(SettingLine.Grid, SettingLine.OverLock, SettingLine.VolumeKeys, SettingLine.About)
+        AngleUnit.entries.map(SettingLine::Angles) +
+        listOf(
+            SettingLine.Grid,
+            SettingLine.Shown,
+            SettingLine.OverLock,
+            SettingLine.VolumeKeys,
+            SettingLine.About,
+        )
 
 @StringRes
 fun formatLabel(f: CoordinateFormat): Int =
@@ -48,11 +67,29 @@ fun formatLabel(f: CoordinateFormat): Int =
     }
 
 @StringRes
+fun angleLabel(unit: AngleUnit): Int =
+    when (unit) {
+        AngleUnit.DEGREES -> R.string.angles_degrees
+        AngleUnit.MILS -> R.string.angles_mils
+    }
+
+@StringRes
+fun readoutLabel(item: ReadoutItem): Int =
+    when (item) {
+        ReadoutItem.ALTITUDE -> R.string.shown_altitude
+        ReadoutItem.FROM_ME -> R.string.shown_from_me
+        ReadoutItem.BACK_BEARING -> R.string.shown_back_bearing
+        ReadoutItem.SLOPE -> R.string.shown_slope
+    }
+
+@StringRes
 fun settingLabel(line: SettingLine): Int =
     when (line) {
         is SettingLine.ThemeLine -> line.theme.label
         is SettingLine.Format -> formatLabel(line.format)
+        is SettingLine.Angles -> angleLabel(line.unit)
         SettingLine.Grid -> R.string.menu_grid
+        SettingLine.Shown -> R.string.shown_on_map
         SettingLine.OverLock -> R.string.menu_lock_screen
         SettingLine.VolumeKeys -> R.string.volume_keys
         SettingLine.About -> R.string.about

@@ -51,6 +51,7 @@ class LibraryTest {
         assertEquals("Near", list[0].name)
         assertEquals(111.0, list[0].distance!!, 1.0)
         assertEquals(45, list[0].bearing)
+        assertEquals(45.0, list[0].bearingDegrees)
         assertNull(list[0].length)
         assertTrue(list.all { it.shown })
     }

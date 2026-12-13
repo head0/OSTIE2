@@ -3,6 +3,22 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## Field tools (D-91): F1, mils, back bearing, slope at the crosshair (13/12/2026)
+
+**Android and core done in code; the iPhone part is the next session.** *Settings* has **Angles** (Degrees or Mils, 6400 to the turn: every bearing follows) and **What is shown on the map** (ground altitude and distance and bearing on at first; back bearing and slope and facing off). Choices made where ADR 0009 left it open: the back bearing is that of the bearing from me, so it needs a GPS fix like that line; it shares a line with the slope, as in the ADR's sketch; the slope also gives percent and has no facing under 2°; the facing is from true north; bearings keep "mag" and are always three figures in degrees (`045°`), four in mils; beside a side panel the readout wraps.
+
+**Checked:** core tests of the angles, the slope and the settings (on this Windows PC two `MapStyleSameAsAndroidTest` tests fail on file paths, in code this block does not touch; CI on Linux runs them). On the emulator (S7 screen, landscape, Android 12, Thionville–Metz with relief): mils in the readout, Go there, the measure, the points list and sheet; back = bearing ± 3200; slope 10° (17 %) on a side where the altitude drops 6 m every 40 m; "—" outside the relief; day, night, red night (`screenshots-f1/`). **Not checked:** the Galaxy S7, French on screen, portrait, a gamepad.
+
+**For Hugo, on the Galaxy S7 in airplane mode** (APK of the pull request):
+
+1. **Menu** → **Settings** → **Mils**; **What is shown on the map** → **Back bearing** and **Slope and facing** *yes*.
+2. Crosshair due magnetic east of you: the bearing reads about 1600 mil (90° exactly is 1600).
+3. **Back** is the bearing plus or minus 3200 mil (180° in degrees).
+4. On a steep side you know, compare **Slope** with the **Measure**'s profile drawn straight down it: height gained ÷ distance is about the percent. Turn the mils off and on: the slope stays in degrees.
+
+**For the iPhone session.** Call, from the core: `AngleUnit` (`format(degrees:)` writes any magnetic bearing; `AngleUnit.back`; `AngleUnit.read(saved:)`), `Slope.at(place:elevation:)` with `ReliefReader.elevation` (then `text()` and `facing`, a `Facing` whose letters the app writes; `nil` slope shows "—"), `ReadoutItem.entries` with `shown(saved:)`, and `LibraryItem.bearingDegrees` (the old rounded `bearing` can go once Swift uses it). Keys used on Android: `angles`, `shown-<item name>`. Copy from `values/strings.xml` and `values-fr`: `angles`, `angles_degrees`, `angles_mils`, `shown_on_map`, `under_the_position`, `shown_altitude`, `shown_from_me`, `shown_back_bearing`, `shown_slope`, `back_bearing`, `slope`, `facing`.
+
+
 **To check on the Galaxy S7 after the night of 10/12/2026** (about ten minutes, in this order; install the APK of the last pull request):
 
 1. **I1.** The orange **Actions** button opens the wheel; a long press on **Volume +** opens it too, a short press still drops a point. Try the round buttons with gloves.

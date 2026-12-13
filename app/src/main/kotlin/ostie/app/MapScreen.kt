@@ -46,6 +46,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -54,7 +55,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import org.maplibre.android.maps.MapView
+import ostie.core.app.ReadoutItem
+import ostie.core.grid.AngleUnit
 import ostie.core.grid.LatLon
+import ostie.core.map.Slope
 
 // The space left between the panels and the grid numbers that start after them (D-58).
 private val PANELS_GAP = 6.dp
@@ -65,6 +69,14 @@ data class MapPosition(
     val short: String?,
     /** Altitude of the ground there, in metres, when the region has a relief file (D-19). */
     val altitude: Int? = null,
+    /** The slope under the crosshair, only read when it is shown; `null` also where there is no relief. */
+    val slope: Slope? = null,
+)
+
+/** What the readout shows under the position, and how angles are written (D-76, D-91). */
+data class ReadoutChoice(
+    val angles: AngleUnit,
+    val items: Set<ReadoutItem>,
 )
 
 /**
@@ -101,7 +113,8 @@ fun MapScreen(
     onDeletePoint: () -> Unit,
     onCloseSymbols: () -> Unit,
     /** Distance in metres and magnetic bearing from my position to the crosshair; `null` without a fix. */
-    fromMe: Pair<Double, Int>?,
+    fromMe: Pair<Double, Double>?,
+    readout: ReadoutChoice,
     wheel: WheelState?,
     onOpenWheel: () -> Unit,
     onChooseWheel: (WheelAction) -> Unit,
@@ -113,7 +126,7 @@ fun MapScreen(
     library: LibraryController,
     draw: DrawController,
     formatPlace: (LatLon) -> String,
-    fromMeTo: (LatLon) -> Pair<Double, Int>?,
+    fromMeTo: (LatLon) -> Pair<Double, Double>?,
 ) {
     val chooser = maps.state
     val gap = with(LocalDensity.current) { PANELS_GAP.toPx() }
@@ -154,6 +167,8 @@ fun MapScreen(
                 Modifier
                     .align(Alignment.TopStart)
                     .padding(8.dp)
+                    // Beside a side panel the readout keeps to the map that is left: its long line wraps.
+                    .padding(end = if (side) LIBRARY_WIDTH - 8.dp else 0.dp)
                     .onGloballyPositioned {
                         // The grid numbers keep clear of this stack; nothing shown means nothing to keep clear of.
                         val b = it.boundsInRoot()
@@ -168,7 +183,9 @@ fun MapScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 // Touching the position opens its formats (F-23).
-                if (position != null) PositionReadout(position, fromMe, Modifier.clickable(onClick = onOpenFormats))
+                if (position != null) {
+                    PositionReadout(position, fromMe, readout, Modifier.clickable(onClick = onOpenFormats))
+                }
                 // The activity lines side by side, out of the way while a panel is open (D-76).
                 val panelOpen =
                     search != null ||
@@ -179,8 +196,8 @@ fun MapScreen(
                         draw.state != null
                 if (!panelOpen && (nav != null || measure != null)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (nav != null) NavPanel(nav)
-                        if (measure != null) MeasurePanel(measure, terrain)
+                        if (nav != null) NavPanel(nav, readout.angles)
+                        if (measure != null) MeasurePanel(measure, terrain, readout.angles)
                     }
                 }
             }
@@ -388,19 +405,41 @@ private fun Crosshair(modifier: Modifier) {
 
 /**
  * The readout of the mock-up: the position in the chosen format in large, then the short reference
- * when it is unambiguous (F-15), the altitude, and the distance and bearing from me.
+ * when it is unambiguous (F-15), then what Settings switched on: the altitude, the distance and bearing
+ * from me, the back bearing, the slope.
  */
 @Composable
 private fun PositionReadout(
     position: MapPosition,
-    fromMe: Pair<Double, Int>?,
+    fromMe: Pair<Double, Double>?,
+    choice: ReadoutChoice,
     modifier: Modifier,
 ) {
     val p = Look.palette
     val style = TextStyle(color = p.ink, fontSize = Look.READOUT, fontFeatureSettings = Look.DIGITS)
-    val here = listOfNotNull(position.short, position.altitude?.let { stringResource(R.string.altitude_short, it) })
-    // Its own line: on the 360 dp of a phone in portrait the three parts do not fit on one.
-    val me = fromMe?.let { stringResource(R.string.from_me, formatDistance(it.first), it.second) }
+    val shown = choice.items
+    val altitude = position.altitude?.takeIf { ReadoutItem.ALTITUDE in shown }
+    val here = listOfNotNull(position.short, altitude?.let { stringResource(R.string.altitude_short, it) })
+    // Its own line: on the 360 dp of a phone in portrait the three parts above do not fit on one.
+    val me =
+        fromMe?.takeIf { ReadoutItem.FROM_ME in shown }?.let {
+            stringResource(R.string.from_me, formatDistance(it.first), choice.angles.format(it.second))
+        }
+    val back =
+        fromMe?.takeIf { ReadoutItem.BACK_BEARING in shown }?.let {
+            stringResource(R.string.back_bearing, choice.angles.format(AngleUnit.back(it.second)))
+        }
+    // "—" where there is no relief (ADR 0009).
+    val slope =
+        if (ReadoutItem.SLOPE in shown) {
+            val s = position.slope
+            val facing = s?.facing?.let { stringArrayResource(R.array.facing)[it.ordinal] }
+            // Unbroken, so that a narrow readout wraps before the slope, not inside it.
+            stringResource(R.string.slope, listOfNotNull(s?.text() ?: "—", facing).joinToString(" "))
+                .replace(' ', '\u00A0')
+        } else {
+            null
+        }
     Column(
         modifier
             .heightIn(min = 48.dp)
@@ -411,6 +450,8 @@ private fun PositionReadout(
     ) {
         BasicText(position.full, style = style.copy(fontSize = Look.BIG, fontWeight = FontWeight.Bold))
         if (here.isNotEmpty()) BasicText(here.joinToString(" · "), style = style.copy(fontSize = Look.SMALL))
-        if (me != null) BasicText(me, style = style.copy(fontSize = Look.SMALL))
+        // Back bearing and slope share a line (the sketch of ADR 0009): the panels below keep their room.
+        val field = listOfNotNull(back, slope).joinToString(" · ").ifEmpty { null }
+        for (line in listOfNotNull(me, field)) BasicText(line, style = style.copy(fontSize = Look.SMALL))
     }
 }

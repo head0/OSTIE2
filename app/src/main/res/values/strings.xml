@@ -36,7 +36,7 @@
     <string name="my_position">My position</string>
     <string name="go_there">Go there</string>
     <string name="waiting_gps">Waiting for GPS…</string>
-    <string name="magnetic_bearing">%1$d° mag</string>
+    <string name="magnetic_bearing">%1$s mag</string>
     <string name="copy">Copy</string>
     <string name="show">Show</string>
     <string name="copied">Copied</string>
@@ -199,7 +199,7 @@
     <string name="map_panel_button">Map</string>
     <string name="zoom_in">Zoom in</string>
     <string name="zoom_out">Zoom out</string>
-    <string name="from_me">From me: %1$s · %2$03d° mag</string>
+    <string name="from_me">From me: %1$s · %2$s mag</string>
     <string name="altitude_short">%1$d m alt.</string>
     <string name="menu_theme">Theme</string>
     <string name="theme_day">day</string>
@@ -215,7 +215,7 @@
     <string name="nothing_yet">Nothing here yet</string>
     <string name="hide_all">Hide all</string>
     <string name="show_all">Show all</string>
-    <string name="distance_bearing">%1$s · %2$03d° mag</string>
+    <string name="distance_bearing">%1$s · %2$s mag</string>
     <string name="see_on_map">See on the map</string>
     <string name="change_symbol">Change the symbol</string>
     <string name="rename">Rename</string>
@@ -331,4 +331,28 @@
         <item quantity="one">%1$d element</item>
         <item quantity="other">%1$d elements</item>
     </plurals>
+
+    <!-- Field tools, block F1: mils, back bearing, slope (D-91). -->
+    <string name="angles">Angles</string>
+    <string name="angles_degrees">Degrees</string>
+    <string name="angles_mils">Mils (6400)</string>
+    <string name="shown_on_map">What is shown on the map</string>
+    <string name="under_the_position">Under the position</string>
+    <string name="shown_altitude">Ground altitude</string>
+    <string name="shown_from_me">Distance and bearing</string>
+    <string name="shown_back_bearing">Back bearing</string>
+    <string name="shown_slope">Slope and facing</string>
+    <string name="back_bearing">Back: %1$s mag</string>
+    <string name="slope">Slope %1$s</string>
+    <!-- The way a slope faces, in the order of the core's Facing. -->
+    <string-array name="facing">
+        <item>N</item>
+        <item>NE</item>
+        <item>E</item>
+        <item>SE</item>
+        <item>S</item>
+        <item>SW</item>
+        <item>W</item>
+        <item>NW</item>
+    </string-array>
 </resources>

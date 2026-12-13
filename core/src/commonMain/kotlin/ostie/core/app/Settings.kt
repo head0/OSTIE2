@@ -24,6 +24,23 @@ enum class ScreenMode {
     }
 }
 
+/**
+ * What the readout under the position can show (D-76), top to bottom: the lines of *What is shown on the
+ * map*. What was always there stays on; the field tools are off until chosen.
+ */
+enum class ReadoutItem(
+    val onByDefault: Boolean,
+) {
+    ALTITUDE(true),
+    FROM_ME(true),
+    BACK_BEARING(false),
+    SLOPE(false),
+    ;
+
+    /** `saved` is the user's choice, `null` if none was made. */
+    fun shown(saved: Boolean?): Boolean = saved ?: onByDefault
+}
+
 /** One line of *About, licences* (D-90): who or what, and under which licence. Names are not translated. */
 data class Credit(
     val name: String,
