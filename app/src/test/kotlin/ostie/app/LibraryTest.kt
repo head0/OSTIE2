@@ -11,7 +11,9 @@ import ostie.core.MapObject
 import ostie.core.Session
 import ostie.core.Shapes
 import ostie.core.app.LibraryTab
+import ostie.core.app.ReadoutItem
 import ostie.core.app.libraryItems
+import ostie.core.grid.AngleUnit
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
 import ostie.core.paste.PasteFormat
@@ -215,7 +217,15 @@ class LibraryTest {
 
     private var clipboard: String? = null
 
-    private var settingsNow = AppSettings(Theme.DAY, CoordinateFormat.MGRS, grid = true, overLock = false)
+    private var settingsNow =
+        AppSettings(
+            Theme.DAY,
+            CoordinateFormat.MGRS,
+            grid = true,
+            overLock = false,
+            AngleUnit.DEGREES,
+            setOf(ReadoutItem.ALTITUDE, ReadoutItem.FROM_ME),
+        )
 
     private fun keys(vararg codes: Int) = codes.forEach { lib.handleKey(it) }
 
@@ -339,10 +349,30 @@ class LibraryTest {
         keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
         keys(KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(CoordinateFormat.DECIMAL, settingsNow.format)
-        // Grid and over the lock screen: yes or no at each press.
-        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        // The angles come after the three formats: mils is the second.
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        // Grid: yes or no at each press.
         keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
-        assertEquals(AppSettings(Theme.NIGHT, CoordinateFormat.DECIMAL, grid = false, overLock = true), settingsNow)
+        // What is shown on the map, a page of its own: the slope, its fourth line, is switched on.
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(LibraryScreen.Shown, lib.screen)
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_BACK)
+        // Back on the line it was opened from; over the lock screen is the next one.
+        assertEquals(settingLines().indexOf(SettingLine.Shown), lib.selected)
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(
+            AppSettings(
+                Theme.NIGHT,
+                CoordinateFormat.DECIMAL,
+                grid = false,
+                overLock = true,
+                AngleUnit.MILS,
+                setOf(ReadoutItem.ALTITUDE, ReadoutItem.FROM_ME, ReadoutItem.SLOPE),
+            ),
+            settingsNow,
+        )
         // The volume keys and About are pages of text; Back comes back to their line.
         keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(LibraryScreen.Note(SettingLine.VolumeKeys), lib.screen)
@@ -359,6 +389,12 @@ class LibraryTest {
     fun I4_everySettingIsWordedInBothLanguages() {
         for (dir in listOf("values", "values-fr")) {
             for (line in settingLines()) assertTrue(textOf(settingLabel(line), dir)!!.isNotBlank(), "$line in $dir")
+            for (item in ReadoutItem.entries) {
+                assertTrue(
+                    textOf(readoutLabel(item), dir)!!.isNotBlank(),
+                    "$item in $dir",
+                )
+            }
             // Over the lock screen keeps, next to its line, what it gives away.
             assertTrue(textOf(R.string.lock_screen_warning, dir)!!.isNotBlank())
             assertTrue(textOf(R.string.volume_keys_text, dir)!!.contains("Volume −"))
