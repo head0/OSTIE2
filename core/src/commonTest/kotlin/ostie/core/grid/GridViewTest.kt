@@ -209,4 +209,41 @@ class GridViewTest {
             },
         )
     }
+
+    // D-58 on iPhone: the buttons at the top right hide the other corner. `buttons` is its south-west corner.
+    private val buttons = LatLon(49.62, 6.02)
+
+    private fun underButtons(p: LatLon) = p.lat > buttons.lat + 1e-9 && p.lon > buttons.lon + 1e-9
+
+    @Test
+    fun D58_aVerticalNumberUnderTheTopRightButtonsIsWrittenJustBelowThem() {
+        val lines = lines7km()
+        val before = labelsFor(lines, viewSw, viewNe).filter { it.kind == GridLine.Kind.EASTING }
+        val after = labelsFor(lines, viewSw, viewNe, buttons = buttons).associateBy { it.key() }
+        val moved = before.filter { it.at.lon > buttons.lon }
+        // A line that leaves the view under the buttons (grid convergence) has no number left.
+        val kept = moved.mapNotNull { after[it.key()] }
+        assertTrue(kept.isNotEmpty())
+        for (a in kept) {
+            assertEquals(buttons.lat, a.at.lat, 1e-9)
+            assertTrue(a.path.last().lat < a.at.lat)
+        }
+    }
+
+    @Test
+    fun D58_noNumberIsUnderEitherCorner() {
+        val lines = lines7km()
+        val labels = labelsFor(lines, viewSw, viewNe, occupied, buttons)
+        assertTrue(labels.isNotEmpty())
+        for (l in labels) {
+            for (p in listOf(l.at, l.path.last())) {
+                assertFalse(under(p, occupied), "$l under the panels")
+                assertFalse(underButtons(p), "$l under the buttons")
+            }
+        }
+        // The numbers that miss the buttons keep their place.
+        val before = labelsFor(lines, viewSw, viewNe, occupied).filter { !underButtons(it.at) }
+        val after = labels.associateBy { it.key() }
+        for (b in before) assertEquals(b, after.getValue(b.key()))
+    }
 }

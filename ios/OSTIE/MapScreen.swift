@@ -11,6 +11,11 @@ struct MapScreen: View {
     @State private var showMaps = UserDefaults.standard.string(forKey: "maps") != nil
     @StateObject private var finder = Finder()
     @State private var searching = false
+    // The launch argument `-panel settings` (or `menu`, `about`, `formats`) opens that panel (screenshots on the simulator).
+    @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "about": .about][
+        UserDefaults.standard.string(forKey: "panel") ?? ""] ?? nil
+    @AppStorage("grid") private var grid = true
+    @Environment(\.verticalSizeClass) private var height
 
     var body: some View {
         let theme = Maps.theme
@@ -21,7 +26,7 @@ struct MapScreen: View {
             VStack(alignment: .leading, spacing: 6) {
                 if let place = here.place,
                    let readout = Readout.companion.at(here: place, seen: here.seen, format: ReadoutPanel.format(format)) {
-                    ReadoutPanel(readout: readout, place: place, theme: theme)
+                    ReadoutPanel(readout: readout, place: place, theme: theme) { panel = .formats(place) }
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { here.panel = $0 }
                 }
                 if let note = here.note {
@@ -40,21 +45,14 @@ struct MapScreen: View {
             .accessibilityLabel("My position")
             .padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-            Button { showMaps = true } label: {
-                Image(systemName: "map").font(.system(size: 22)).foregroundStyle(palette.ink)
-                    .frame(width: 56, height: 56)
-                    .background(palette.panel, in: Circle())
+            // At the top right, as on Android: Menu, Search, Maps; a row in landscape, a column in portrait (I1).
+            (height == .compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))) {
+                round("line.3.horizontal", "Menu", palette) { panel = .menu }
+                round("magnifyingglass", "Search", palette) { openSearch() }
+                round("map", "Maps", palette) { showMaps = true }
             }
-            .accessibilityLabel("Maps")
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { here.buttons = $0 }
             .padding(8)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            Button { openSearch() } label: {
-                Image(systemName: "magnifyingglass").font(.system(size: 22)).foregroundStyle(palette.ink)
-                    .frame(width: 56, height: 56)
-                    .background(palette.panel, in: Circle())
-            }
-            .accessibilityLabel("Search")
-            .padding(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8 + 56 + 8))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             if searching {
                 SearchPanel(finder: finder, near: here.place, theme: theme, onGo: go) { closeSearch() }
@@ -62,8 +60,17 @@ struct MapScreen: View {
                     .padding(8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
+            if panel != nil {
+                // Beside the map in landscape, from the bottom in portrait, as on Android (I2).
+                let landscape = height == .compact
+                PanelView(panel: $panel, place: here.place, theme: theme) { showMaps = true }
+                    .frame(maxWidth: landscape ? 400 : .infinity, maxHeight: landscape ? .infinity : 460)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: landscape ? .trailing : .bottom)
+            }
         }
-        .sheet(isPresented: $showMaps) { MapsSheet() }
+        .onChange(of: grid) { here.redraw?() }
+        .sheet(isPresented: $showMaps) { MapsSheet().redNight(theme) }
         // A file opened with OSTIE (Files, AirDrop): installed, and the maps screen says how it went.
         .onOpenURL { url in
             Import.open(url)
@@ -83,6 +90,9 @@ struct MapScreen: View {
                     }
                 }
             }
+            if UserDefaults.standard.string(forKey: "panel") == "formats" {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { if let place = here.place { panel = .formats(place) } }
+            }
             // The launch argument `-locate YES` presses *My position* once the map is up (screenshots on the simulator).
             guard UserDefaults.standard.bool(forKey: "locate") else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { here.recenter() }
@@ -91,6 +101,15 @@ struct MapScreen: View {
 }
 
 extension MapScreen {
+    private func round(_ symbol: String, _ label: String, _ p: Palette, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 22)).foregroundStyle(p.ink)
+                .frame(width: 56, height: 56) // 56 or more, for gloves (D-64)
+                .background(p.panel, in: Circle())
+        }
+        .accessibilityLabel(label)
+    }
+
     private func openSearch() {
         finder.open(near: here.place)
         searching = true
@@ -110,7 +129,7 @@ extension MapScreen {
     }
 }
 
-/// The maps of the maps folder, stacked, in the theme chosen in the Settings app, with the MGRS grid
+/// The maps of the maps folder, stacked, in the theme chosen in Settings, with the MGRS grid
 /// and my position with the way the phone points.
 struct MapView: UIViewRepresentable {
     let here: Here
@@ -143,7 +162,7 @@ struct MapView: UIViewRepresentable {
             zoomLevel: value("zoom", 13),
             animated: false
         )
-        // Back from the Settings app (theme) or the Files app (maps): drawn again if anything changed.
+        // Back from the Files app (maps): drawn again if anything changed.
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             MapFolder.takeLooseMaps()
             Downloads.shared.settle()
@@ -171,8 +190,7 @@ struct MapView: UIViewRepresentable {
 
 /// The installed maps and the style the core builds over them.
 enum Maps {
-    /// The theme chosen in the Settings app, OSTIE → Theme (`Settings.bundle`); day until changed.
-    // shortcut: the Settings app stands in for the menu line of Android until the menu comes (iP6).
+    /// The theme chosen in *Settings*; day until changed.
     static var theme: MapTheme {
         switch UserDefaults.standard.string(forKey: "theme") {
         case "NIGHT": .night

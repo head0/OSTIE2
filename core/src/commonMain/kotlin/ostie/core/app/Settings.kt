@@ -1,0 +1,52 @@
+package ostie.core.app
+
+/** The *Screen* setting (D-89), the same on both phones. */
+enum class ScreenMode {
+    /** The screen switches off as the phone decides. */
+    NORMAL,
+
+    /** The screen switches off; waking the phone shows OSTIE without the code (Android only). */
+    OVER_LOCK_SCREEN,
+
+    /** The screen stays on while OSTIE is in front. */
+    STAYS_ON,
+    ;
+
+    companion object {
+        val DEFAULT = STAYS_ON
+
+        /** The choices offered: an iPhone cannot show an app without the code (`overLockScreen` false). */
+        fun choices(overLockScreen: Boolean): List<ScreenMode> =
+            if (overLockScreen) entries else listOf(NORMAL, STAYS_ON)
+
+        /** The saved choice, by its name; the default when none or unknown. */
+        fun read(saved: String?): ScreenMode = entries.firstOrNull { it.name == saved } ?: DEFAULT
+    }
+}
+
+/** One line of *About, licences* (D-90): who or what, and under which licence. Names are not translated. */
+data class Credit(
+    val name: String,
+    val licence: String?,
+) {
+    val text: String get() = if (licence == null) name else "$name · $licence"
+}
+
+/** Everyone credited in *Settings › About, licences* on both phones, as in the README (D-90). */
+object Credits {
+    val mapData =
+        listOf(
+            Credit("© OpenStreetMap contributors", "ODbL"),
+            Credit("Map tiles made with Protomaps", null),
+            Credit("French regions: BD TOPO and RGE ALTI, IGN", "Licence Ouverte 2.0"),
+            Credit("Elevation of Luxembourg: Administration du cadastre et de la topographie", "CC0"),
+        )
+
+    /** The libraries and fonts shipped in both apps; each app adds its platform's own. */
+    val software =
+        listOf(
+            Credit("MapLibre Native", "BSD 2-Clause"),
+            Credit("Kotlin and kotlinx.serialization", "Apache 2.0"),
+            Credit("Noto Sans fonts", "SIL Open Font License 1.1"),
+        )
+}

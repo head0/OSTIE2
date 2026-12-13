@@ -17,6 +17,13 @@ struct MapsSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                // In the sheet, not in the bar: iOS draws the bar's buttons in grey glass, which red night cannot redden (D-74).
+                HStack {
+                    if !mine, !path.isEmpty { Button("Back") { path.removeLast() } } else { Button("Close") { dismiss() } }
+                    Spacer()
+                    Button("Open a file") { picking = true }
+                }
+                .padding(.horizontal).padding(.bottom, 6)
                 Picker("", selection: $mine) {
                     Text("My maps").tag(true)
                     Text("Download").tag(false)
@@ -29,12 +36,6 @@ struct MapsSheet: View {
             }
             .navigationTitle(mine || path.isEmpty ? "Maps" : path.map(Self.groupName).joined(separator: " › "))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    if !mine, !path.isEmpty { Button("Back") { path.removeLast() } } else { Button("Close") { dismiss() } }
-                }
-                ToolbarItem(placement: .primaryAction) { Button("Open a file") { picking = true } }
-            }
         }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.item]) { result in
             if case let .success(url) = result { Import.open(url) }

@@ -1,0 +1,166 @@
+import OstieCore
+import SwiftUI
+
+/// What the panel over the map shows, as Android's `LibraryScreen` (blocks I2, I4).
+enum Panel: Equatable {
+    case menu, settings, about
+    /// The position under the crosshair in every format, to copy one or show it in the readout (F-23).
+    case formats(LatLon)
+}
+
+/// The panel of the mock-up, as Android's `LibraryPanel.kt`: a side panel in landscape, from the bottom in portrait;
+/// a title with ‹ and ✕, lines of 54 points for gloves (D-64). The short menu holds what the iPhone has so far.
+struct PanelView: View {
+    @Binding var panel: Panel?
+    let place: LatLon?
+    let theme: MapTheme
+    let openMaps: () -> Void
+    @AppStorage("theme") private var themeName = "DAY"
+    @AppStorage("coordinate-format") private var format = "MGRS"
+    @AppStorage("grid") private var grid = true
+    @AppStorage("screen") private var screen = ScreenMode.companion.DEFAULT.name
+    @State private var picked = 0
+
+    var body: some View {
+        let p = Palette.of(theme)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 4) {
+                if back != nil { button("‹", p) { panel = back } }
+                Text(title).font(.system(size: 20, weight: .bold)).lineLimit(1)
+                Spacer()
+                button("✕", p) { panel = nil }
+            }
+            .padding(EdgeInsets(top: 6, leading: 14, bottom: 4, trailing: 8))
+            ScrollView { VStack(alignment: .leading, spacing: 0) { content(p) } }
+        }
+        .foregroundStyle(p.ink)
+        .monospacedDigit() // a changing figure does not shift (D-76)
+        .background(p.panel, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var title: String {
+        switch panel {
+        case .settings: "Settings"
+        case .about: "About, licences"
+        case .formats: "Position formats"
+        default: "OSTIE"
+        }
+    }
+
+    private var back: Panel? {
+        switch panel {
+        case .settings: .menu
+        case .about: .settings
+        default: nil
+        }
+    }
+
+    @ViewBuilder private func content(_ p: Palette) -> some View {
+        switch panel {
+        case .settings: settings(p)
+        case .about: about
+        case let .formats(at): formats(at, p)
+        default:
+            line("My maps", value: "›") { panel = nil; openMaps() }
+            line("Settings", value: "›") { panel = .settings }
+        }
+    }
+
+    /// Android's Settings (block I4), less what the iPhone has not: the volume keys, the lock screen (D-89).
+    @ViewBuilder private func settings(_ p: Palette) -> some View {
+        section("Theme")
+        ForEach(Self.themes, id: \.1) { label, value in
+            line(label, value: themeName == value ? "✓" : nil) {
+                themeName = value
+                NotificationCenter.default.post(name: .mapsChanged, object: nil) // the style is built again in it
+            }
+        }
+        section("Position format")
+        ForEach(ReadoutPanel.formats, id: \.1) { f, label in
+            line(label, sub: place.map { f.format(p: $0) }, value: format == f.name ? "✓" : nil) { format = f.name }
+        }
+        section("On the map")
+        line("Grid", value: grid ? "Yes" : "No") { grid.toggle() }
+        section("Screen")
+        ForEach(ScreenMode.companion.choices(overLockScreen: false), id: \.name) { mode in
+            line(Self.screenLabel(mode), value: screen == mode.name ? "✓" : nil) {
+                screen = mode.name
+                Self.applyScreen()
+            }
+        }
+        section("")
+        line("About, licences", value: "›") { panel = .about }
+    }
+
+    private var about: some View {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        return Text([
+            "OSTIE \(version)\nFree software under the GNU GPL, version 3.",
+            "Map data", Credits.shared.mapData.map(\.text).joined(separator: "\n"),
+            "Software", Credits.shared.software.map(\.text).joined(separator: "\n"),
+        ].joined(separator: "\n\n"))
+        .font(.system(size: 17)).padding(14).frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// As Android's: choose a line, then *Copy* or *Show*.
+    @ViewBuilder private func formats(_ at: LatLon, _ p: Palette) -> some View {
+        ForEach(ReadoutPanel.formats.indices, id: \.self) { i in
+            let (f, label) = ReadoutPanel.formats[i]
+            line(f.format(p: at), sub: label, value: format == f.name ? "✓" : nil, picked: i == picked) { picked = i }
+        }
+        HStack(spacing: 8) {
+            wide("Copy", p, filled: true) { UIPasteboard.general.string = ReadoutPanel.formats[picked].0.format(p: at) }
+            wide("Show", p, filled: false) { format = ReadoutPanel.formats[picked].0.name }
+        }
+        .padding(14)
+        .onAppear { picked = ReadoutPanel.formats.firstIndex { $0.0.name == format } ?? 0 }
+    }
+
+    static let themes = [("Day", "DAY"), ("Night", "NIGHT"), ("Red night", "RED_NIGHT")]
+
+    static func screenLabel(_ mode: ScreenMode) -> String {
+        mode == .staysOn ? "Stays on while OSTIE is in front" : "Switches off normally"
+    }
+
+    /// The *Screen* setting (D-89), applied at launch and when it changes.
+    static func applyScreen() {
+        let saved = UserDefaults.standard.string(forKey: "screen")
+        UIApplication.shared.isIdleTimerDisabled = ScreenMode.companion.read(saved: saved) == .staysOn
+    }
+
+    private func section(_ text: String) -> some View {
+        Text(text.uppercased()).font(.system(size: 13, weight: .bold)).opacity(0.6)
+            .padding(EdgeInsets(top: 12, leading: 14, bottom: 2, trailing: 14))
+    }
+
+    private func line(_ text: String, sub: String? = nil, value: String? = nil, picked: Bool = false,
+                      _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(text).font(.system(size: 18))
+                    if let sub { Text(sub).font(.system(size: 14)).opacity(0.7) }
+                }
+                Spacer()
+                if let value { Text(value).font(.system(size: 18, weight: .bold)) }
+            }
+            .padding(.horizontal, 14).frame(minHeight: 54).contentShape(Rectangle())
+            .background(picked ? Palette.of(theme).ink.opacity(0.12) : .clear)
+        }
+    }
+
+    private func button(_ label: String, _ p: Palette, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label).font(.system(size: 20, weight: .bold)).frame(minWidth: 48, minHeight: 48)
+                .background(p.ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+        }
+    }
+
+    private func wide(_ label: String, _ p: Palette, filled: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label).font(.system(size: 18, weight: .bold)).foregroundStyle(filled ? p.panel : p.ink)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(filled ? p.accent : p.ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+        }
+    }
+}

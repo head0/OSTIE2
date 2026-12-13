@@ -68,6 +68,11 @@ final class Grid: NSObject, MLNMapViewDelegate {
     func mapViewRegionIsChanging(_ view: MLNMapView) { here.update(view) }
 
     func draw(_ view: MLNMapView) {
+        // *Grid* in Settings, on until changed.
+        guard UserDefaults.standard.object(forKey: "grid") as? Bool ?? true else {
+            for source in sources.values { source.shape = nil }
+            return
+        }
         let seen = view.visibleCoordinateBounds
         func at(_ x: CGFloat, _ y: CGFloat) -> LatLon {
             let c = view.convert(CGPoint(x: x, y: y), toCoordinateFrom: view)
@@ -85,8 +90,12 @@ final class Grid: NSObject, MLNMapViewDelegate {
         // The readout's bottom right corner: numbers start right of it or below it (D-58).
         let panel = view.convert(here.panel, from: nil)
         let occupied = panel.isEmpty ? nil : at(panel.maxX + 6, panel.maxY + 6)
+        // The buttons' bottom left corner: numbers under them start below them (D-58).
+        let buttons = view.convert(here.buttons, from: nil)
+        let clear = buttons.isEmpty ? nil : at(buttons.minX - 6, buttons.maxY + 6)
         let labels = GridViewKt.labelsFor(
-            lines: grid.lines, southWest: at(inner.minX, inner.maxY), northEast: at(inner.maxX, inner.minY), occupied: occupied
+            lines: grid.lines, southWest: at(inner.minX, inner.maxY), northEast: at(inner.maxX, inner.minY),
+            occupied: occupied, buttons: clear
         )
         sources["ostie-grid"]?.shape = shapes(grid.lines.map(\.points))
         sources["ostie-subgrid"]?.shape = shapes(grid.subLines.map(\.points))

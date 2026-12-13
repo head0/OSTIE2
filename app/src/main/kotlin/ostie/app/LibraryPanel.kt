@@ -19,10 +19,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -48,6 +50,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import ostie.core.Kinds
 import ostie.core.PointSymbols
+import ostie.core.app.Credit
+import ostie.core.app.Credits
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
 import ostie.core.paste.PasteResult
@@ -114,12 +118,13 @@ fun LibraryPanel(
             is LibraryScreen.Note ->
                 BasicText(
                     if (s.line == SettingLine.About) {
-                        stringResource(R.string.about_text, lib.version())
+                        aboutText(lib.version())
                     } else {
                         stringResource(R.string.volume_keys_text)
                     },
                     style = lineStyle(),
-                    modifier = Modifier.padding(14.dp),
+                    // The credits are longer than a landscape panel.
+                    modifier = Modifier.verticalScroll(rememberScrollState()).padding(14.dp),
                 )
             is LibraryScreen.Formats -> FormatsScreen(lib, s.place)
             is LibraryScreen.Exchange -> ExchangeScreen(lib)
@@ -856,3 +861,14 @@ private fun ShapeIcon(
     Modifier.size(26.dp).likeTheMap(),
     colorFilter = ColorFilter.tint(Color(android.graphics.Color.parseColor(colourHex(colour)))),
 )
+
+/** *About, licences*: the version, the licence, and everyone credited, from the core as on iPhone (D-90). */
+@Composable
+private fun aboutText(version: String): String =
+    listOf(
+        stringResource(R.string.about_text, version),
+        stringResource(R.string.about_map_data),
+        Credits.mapData.joinToString("\n") { it.text },
+        stringResource(R.string.about_software),
+        (Credits.software + Credit("Jetpack Compose and AndroidX", "Apache 2.0")).joinToString("\n") { it.text },
+    ).joinToString("\n\n")
