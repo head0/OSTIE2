@@ -265,7 +265,7 @@ Touche une ligne (ou **OK**) pour ouvrir sa fiche :
 - **Thème** : Jour, Nuit, Nuit rouge (plus bas).
 - **Format de position** : MGRS, Lat, lon ou D° M′ S″, chacun avec la position du réticule écrite dedans. C'est le format affiché en haut à gauche.
 - **Angles** : **Degrés**, ou **Millièmes**, 6400 pour un tour (90° se lit 1600 mil). Tous les azimuts de l'application suivent.
-- **Sur la carte** : Grille, *oui* ou *non*. **Ce qui s'affiche sur la carte ›** dit ce que contient le bloc sous la position : **Altitude du sol** et **Distance et azimut** (*oui* au départ), **Contre-azimut** et **Pente et orientation** (*non* au départ).
+- **Sur la carte** : Grille, *oui* ou *non*. **Ce qui s'affiche sur la carte ›** dit ce que contient le bloc sous la position : **Altitude du sol** et **Distance et azimut** (*oui* au départ), **Contre-azimut** et **Pente et orientation** (*non* au départ). Sur Android, la même page a les **Pastilles d'état** du soleil et de la lune (plus bas).
 - **Ce téléphone** : Sur écran verrouillé, avec ce que cela laisse voir écrit dessous (*Garder OSTIE utilisable par-dessus l'écran de verrouillage*, plus haut).
 - **Touches de volume ›** : ce que font Volume + et Volume −, en appui court et long. Il n'y a rien à choisir.
 - **À propos, licences ›** : la version d'OSTIE, sa licence, d'où viennent les données des cartes.
@@ -402,6 +402,14 @@ Le **contre-azimut** (sous la position) est l'azimut depuis moi plus ou moins un
 La **pente** est celle du sol sous le réticule, en degrés et en pour cent, avec son orientation (N, NE… le côté où l'eau coulerait, par rapport au nord géographique). Il faut le relief de la région (« — » sinon) et elle est mesurée sur 40 m : un petit talus ou une falaise sont lissés.
 
 OSTIE ne calcule pas d'itinéraire : la flèche montre la ligne droite, à toi de choisir le chemin.
+
+## Soleil et lune (Android)
+
+*Réglages* → *Ce qui s'affiche sur la carte* → **Pastilles d'état** les place en haut à droite de la carte (sous la position en portrait), toutes éteintes au départ : **Lever du soleil** (↑), **Coucher du soleil** (↓), **Fin du jour** (*Fin*, le soleil 6° sous l'horizon), **Lumière pour chasser** et **Lune** (la part éclairée). Touche une pastille pour aujourd'hui et demain, avec la phase, le lever et le coucher de la lune ; touche la feuille pour la fermer.
+
+**Lumière pour chasser** : le lever moins une marge et le coucher plus la même marge (±1 h ; règle-la sur la ligne sous *Lune* d'après tes règles, de 0 à 2 h). **C'est une heure calculée d'après le soleil, pas une autorisation** : les règles du lieu, de la saison et du gibier sont à vérifier. Une règle comptée à un autre endroit (en France, le chef-lieu du département) peut différer de quelques minutes.
+
+Les heures sont **approximatives** : calculées sans réseau pour ta position (pour le réticule tant que le téléphone n'en a pas), à l'heure et dans le fuseau du téléphone. Le relief et les arbres cachent le soleil plus tôt. Là où le soleil ne se lève ou ne se couche pas, la pastille le dit (*jour polaire*, *nuit polaire*).
 
 ## 10. Avec une manette
 

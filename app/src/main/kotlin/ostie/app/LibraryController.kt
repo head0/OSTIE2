@@ -10,6 +10,7 @@ import ostie.core.Session
 import ostie.core.app.LibraryItem
 import ostie.core.app.LibraryTab
 import ostie.core.app.ReadoutItem
+import ostie.core.app.SkyPill
 import ostie.core.app.libraryItems
 import ostie.core.app.placesOf
 import ostie.core.grid.CoordinateFormat
@@ -17,6 +18,7 @@ import ostie.core.grid.LatLon
 import ostie.core.paste.PasteObjects
 import ostie.core.paste.PasteReader
 import ostie.core.paste.PasteResult
+import ostie.core.sky.nextHuntingOffset
 
 /** The screens of the short menu (block I2), each one step from the one it goes back to. */
 sealed interface LibraryScreen {
@@ -386,8 +388,19 @@ class LibraryController(
             is LibraryScreen.Note -> Unit
             LibraryScreen.Shown -> {
                 val a = host.settings()
-                val item = ReadoutItem.entries.getOrNull(selected) ?: return
-                setSettings(a.copy(readout = if (item in a.readout) a.readout - item else a.readout + item))
+                val item = ReadoutItem.entries.getOrNull(selected)
+                if (item != null) {
+                    setSettings(a.copy(readout = if (item in a.readout) a.readout - item else a.readout + item))
+                    return
+                }
+                // Then the pills, then the offset of the light for hunting.
+                val index = selected - ReadoutItem.entries.size
+                val pill = SkyPill.entries.getOrNull(index)
+                if (pill != null) {
+                    setSettings(a.copy(pills = if (pill in a.pills) a.pills - pill else a.pills + pill))
+                } else if (index == SkyPill.entries.size) {
+                    setSettings(a.copy(huntingOffset = nextHuntingOffset(a.huntingOffset)))
+                }
             }
             is LibraryScreen.Formats -> copyFormat()
             is LibraryScreen.Exchange ->
@@ -542,7 +555,7 @@ class LibraryController(
             LibraryScreen.Layers -> layerLines(host.layers()).size
             LibraryScreen.Settings -> settingLines().size
             is LibraryScreen.Note -> 0
-            LibraryScreen.Shown -> ReadoutItem.entries.size
+            LibraryScreen.Shown -> ReadoutItem.entries.size + SkyPill.entries.size + 1
             is LibraryScreen.Formats -> CoordinateFormat.entries.size
             is LibraryScreen.Exchange -> ExchangeLine.entries.size
             is LibraryScreen.Choose -> sendable().size + 1

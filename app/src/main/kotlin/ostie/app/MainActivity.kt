@@ -59,6 +59,7 @@ import ostie.core.Session
 import ostie.core.Shapes
 import ostie.core.TrackRecorder
 import ostie.core.app.ReadoutItem
+import ostie.core.app.SkyPill
 import ostie.core.app.length
 import ostie.core.grid.AngleUnit
 import ostie.core.grid.CoordinateFormat
@@ -77,8 +78,10 @@ import ostie.core.module.BuiltinModules
 import ostie.core.search.Hit
 import ostie.core.search.Place
 import ostie.core.search.Search
+import ostie.core.sky.DEFAULT_HUNTING_OFFSET
 import java.io.File
 import kotlin.math.hypot
+import kotlin.math.round
 import kotlin.math.roundToInt
 
 /**
@@ -101,6 +104,10 @@ class MainActivity : ComponentActivity() {
     // Read from the preferences in onCreate, like the format.
     private var readoutChoice by mutableStateOf(ReadoutChoice(AngleUnit.DEGREES, emptySet()))
     private var myLocation by mutableStateOf<LatLon?>(null)
+    private var sky by mutableStateOf(SkyChoice(emptySet(), DEFAULT_HUNTING_OFFSET))
+
+    // Where the sun and moon are computed, to about a kilometre so as not to compute at every movement.
+    private var skyPlace by mutableStateOf<SkyPlace?>(null)
     private var navTarget by mutableStateOf<LatLon?>(null)
 
     /** Where the top of the screen points, in degrees from magnetic north; `null` without a compass. */
@@ -146,6 +153,11 @@ class MainActivity : ComponentActivity() {
                 ReadoutItem.entries
                     .filter { it.shown(if (prefs.contains(it.key)) prefs.getBoolean(it.key, false) else null) }
                     .toSet(),
+            )
+        sky =
+            SkyChoice(
+                SkyPill.entries.filter { prefs.getBoolean(it.key, false) }.toSet(),
+                prefs.getInt(HUNTING_OFFSET_KEY, DEFAULT_HUNTING_OFFSET),
             )
         coordinateFormat =
             CoordinateFormat.entries.firstOrNull { it.name == prefs.getString(FORMAT_KEY, null) }
@@ -207,6 +219,8 @@ class MainActivity : ComponentActivity() {
                     onCloseSymbols = { symbols = null },
                     fromMe = fromMe,
                     readout = readoutChoice,
+                    sky = sky,
+                    skyPlace = skyPlace,
                     wheel = wheel,
                     onOpenWheel = { openWheel(keys = false) },
                     onChooseWheel = ::chooseWheel,
@@ -617,6 +631,8 @@ class MainActivity : ComponentActivity() {
             lockScreenSetting.on,
             readoutChoice.angles,
             readoutChoice.items,
+            sky.pills,
+            sky.huntingOffset,
         )
 
     private fun setAppSettings(a: AppSettings) {
@@ -640,6 +656,14 @@ class MainActivity : ComponentActivity() {
                 .apply()
             // The slope is only read while it is shown.
             updatePosition()
+        }
+        if (a.pills != sky.pills || a.huntingOffset != sky.huntingOffset) {
+            sky = SkyChoice(a.pills, a.huntingOffset)
+            prefs
+                .edit()
+                .putInt(HUNTING_OFFSET_KEY, a.huntingOffset)
+                .apply { SkyPill.entries.forEach { putBoolean(it.key, it in a.pills) } }
+                .apply()
         }
         if (a.grid != gridSetting.shown) toggleGrid()
         if (a.overLock != lockScreenSetting.on) {
@@ -1234,6 +1258,8 @@ class MainActivity : ComponentActivity() {
     private fun updateFromMe() {
         val me = myLocation
         val here = crosshair()
+        // The phone's position when it has one, the crosshair's place otherwise (ADR 0009).
+        skyPlace = (me ?: here)?.let { SkyPlace(rounded(it), atMe = me != null) }
         fromMe =
             if (me == null || here == null) {
                 null
@@ -1654,6 +1680,7 @@ class MainActivity : ComponentActivity() {
         const val MAX_HITS = 20
         const val FORMAT_KEY = "coordinate-format"
         const val ANGLES_KEY = "angles"
+        const val HUNTING_OFFSET_KEY = "huntingOffset"
         const val TRACK_KEY = "track"
         const val MEASURE_KEY = "measure-from"
         const val TARGET_KEY = "nav-target"
@@ -1697,3 +1724,7 @@ private class MapViewLifecycle(
 
 /** Where the choice of showing a readout is saved. */
 private val ReadoutItem.key: String get() = "shown-$name"
+
+private val SkyPill.key: String get() = "pill-$name"
+
+private fun rounded(p: LatLon) = LatLon(round(p.lat * 100) / 100, round(p.lon * 100) / 100)

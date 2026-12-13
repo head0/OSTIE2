@@ -115,6 +115,8 @@ fun MapScreen(
     /** Distance in metres and magnetic bearing from my position to the crosshair; `null` without a fix. */
     fromMe: Pair<Double, Double>?,
     readout: ReadoutChoice,
+    sky: SkyChoice,
+    skyPlace: SkyPlace?,
     wheel: WheelState?,
     onOpenWheel: () -> Unit,
     onChooseWheel: (WheelAction) -> Unit,
@@ -163,6 +165,24 @@ fun MapScreen(
         // any orientation. Layout: position then navigation top-left, MapLibre's compass top-right,
         // buttons bottom-right; no MapLibre logo nor credit on the map (D-90).
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+            // The activity lines and the pills are out of the way while a panel is open (D-76).
+            val panelOpen =
+                search != null ||
+                    symbols != null ||
+                    menuLines != null ||
+                    chooser != null ||
+                    library.screen != null ||
+                    draw.state != null
+            // Top right, left of MapLibre's compass, and no wider than what the readout leaves.
+            if (!panelOpen && landscape) {
+                SkyPills(
+                    sky,
+                    skyPlace,
+                    Alignment.End,
+                    Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 56.dp),
+                )
+            }
             Column(
                 Modifier
                     .align(Alignment.TopStart)
@@ -186,14 +206,9 @@ fun MapScreen(
                 if (position != null) {
                     PositionReadout(position, fromMe, readout, Modifier.clickable(onClick = onOpenFormats))
                 }
-                // The activity lines side by side, out of the way while a panel is open (D-76).
-                val panelOpen =
-                    search != null ||
-                        symbols != null ||
-                        menuLines != null ||
-                        chooser != null ||
-                        library.screen != null ||
-                        draw.state != null
+                // In portrait the readout takes the width of the top: the pills go under it.
+                if (!panelOpen && !landscape) SkyPills(sky, skyPlace, Alignment.Start)
+                // The activity lines side by side.
                 if (!panelOpen && (nav != null || measure != null)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (nav != null) NavPanel(nav, readout.angles)

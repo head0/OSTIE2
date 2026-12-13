@@ -2,6 +2,7 @@ package ostie.app
 
 import androidx.annotation.StringRes
 import ostie.core.app.ReadoutItem
+import ostie.core.app.SkyPill
 import ostie.core.grid.AngleUnit
 import ostie.core.grid.CoordinateFormat
 
@@ -17,6 +18,9 @@ data class AppSettings(
     val overLock: Boolean,
     val angles: AngleUnit,
     val readout: Set<ReadoutItem>,
+    val pills: Set<SkyPill>,
+    /** Minutes before sunrise and after sunset, for the light for hunting. */
+    val huntingOffset: Int,
 )
 
 /** One line of Settings, top to bottom. */
@@ -80,6 +84,16 @@ fun readoutLabel(item: ReadoutItem): Int =
         ReadoutItem.FROM_ME -> R.string.shown_from_me
         ReadoutItem.BACK_BEARING -> R.string.shown_back_bearing
         ReadoutItem.SLOPE -> R.string.shown_slope
+    }
+
+@StringRes
+fun pillLabel(pill: SkyPill): Int =
+    when (pill) {
+        SkyPill.SUNRISE -> R.string.sky_sunrise
+        SkyPill.SUNSET -> R.string.sky_sunset
+        SkyPill.END_OF_DAYLIGHT -> R.string.sky_dusk
+        SkyPill.HUNTING_LIGHT -> R.string.sky_hunting
+        SkyPill.MOON -> R.string.sky_moon
     }
 
 @StringRes

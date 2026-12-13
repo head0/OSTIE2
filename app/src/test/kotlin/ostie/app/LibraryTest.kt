@@ -12,6 +12,7 @@ import ostie.core.Session
 import ostie.core.Shapes
 import ostie.core.app.LibraryTab
 import ostie.core.app.ReadoutItem
+import ostie.core.app.SkyPill
 import ostie.core.app.libraryItems
 import ostie.core.grid.AngleUnit
 import ostie.core.grid.CoordinateFormat
@@ -19,6 +20,7 @@ import ostie.core.grid.LatLon
 import ostie.core.paste.PasteFormat
 import ostie.core.paste.PasteReader
 import ostie.core.paste.PasteResult
+import ostie.core.sky.DEFAULT_HUNTING_OFFSET
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -225,6 +227,8 @@ class LibraryTest {
             overLock = false,
             AngleUnit.DEGREES,
             setOf(ReadoutItem.ALTITUDE, ReadoutItem.FROM_ME),
+            emptySet(),
+            DEFAULT_HUNTING_OFFSET,
         )
 
     private fun keys(vararg codes: Int) = codes.forEach { lib.handleKey(it) }
@@ -358,6 +362,10 @@ class LibraryTest {
         keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(LibraryScreen.Shown, lib.screen)
         keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        // Sunrise is the first pill, under the readout; the offset of the light for hunting is last.
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        repeat(SkyPill.entries.size) { keys(KeyEvent.KEYCODE_DPAD_DOWN) }
         keys(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_BACK)
         // Back on the line it was opened from; over the lock screen is the next one.
         assertEquals(settingLines().indexOf(SettingLine.Shown), lib.selected)
@@ -370,6 +378,8 @@ class LibraryTest {
                 overLock = true,
                 AngleUnit.MILS,
                 setOf(ReadoutItem.ALTITUDE, ReadoutItem.FROM_ME, ReadoutItem.SLOPE),
+                setOf(SkyPill.SUNRISE),
+                90,
             ),
             settingsNow,
         )
@@ -395,6 +405,7 @@ class LibraryTest {
                     "$item in $dir",
                 )
             }
+            for (pill in SkyPill.entries) assertTrue(textOf(pillLabel(pill), dir)!!.isNotBlank(), "$pill in $dir")
             // Over the lock screen keeps, next to its line, what it gives away.
             assertTrue(textOf(R.string.lock_screen_warning, dir)!!.isNotBlank())
             assertTrue(textOf(R.string.volume_keys_text, dir)!!.contains("Volume −"))
