@@ -12,6 +12,8 @@ final class Here: ObservableObject {
     @Published var note: String?
     /// The readout's frame on the screen, for the grid's numbers to keep clear of it (D-58).
     var panel: CGRect = .zero { didSet { if panel != oldValue { redraw?() } } }
+    /// The buttons' frame at the top right, likewise.
+    var buttons: CGRect = .zero { didSet { if buttons != oldValue { redraw?() } } }
     var redraw: (() -> Void)?
     weak var map: MLNMapView?
 
@@ -76,6 +78,18 @@ struct Palette {
     }
 }
 
+extension View {
+    /// In red night every light is red (D-74), the system's sheets and lists included: what is not red goes dark.
+    @ViewBuilder func redNight(_ theme: MapTheme) -> some View {
+        if theme == .redNight {
+            // The tint first: blue buttons would turn black under the red filter.
+            tint(.red).preferredColorScheme(.dark).colorMultiply(Color(red: 1, green: 0, blue: 0)).presentationBackground(.black)
+        } else {
+            self
+        }
+    }
+}
+
 /// Four short arms around an empty centre, dark with a light outline: visible on any map colour (F-03).
 struct Crosshair: View {
     let theme: MapTheme
@@ -105,26 +119,14 @@ struct ReadoutPanel: View {
     let readout: Readout
     let place: LatLon
     let theme: MapTheme
-    @AppStorage("coordinate-format") private var format = "MGRS"
+    /// Opens the position formats panel (`PanelView`).
+    let onTap: () -> Void
 
     static let formats: [(CoordinateFormat, String)] = [(.mgrs, "MGRS"), (.decimal, "Lat, lon"), (.dms, "D° M′ S″")]
 
     var body: some View {
         let p = Palette.of(theme)
-        Menu {
-            Section("Position formats") {
-                ForEach(Self.formats.indices, id: \.self) { i in
-                    let (f, label) = Self.formats[i]
-                    Menu {
-                        Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = f.format(p: place) }
-                        Button("Show", systemImage: "checkmark") { format = f.name }
-                    } label: {
-                        Text(f.format(p: place))
-                        Text(f.name == format ? "\(label) ✓" : label)
-                    }
-                }
-            }
-        } label: {
+        Button(action: onTap) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(readout.full).font(.system(size: 20, weight: .bold))
                 if let short = readout.shortRef { Text(short).font(.system(size: 13)) }

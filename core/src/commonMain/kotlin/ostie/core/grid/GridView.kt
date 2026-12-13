@@ -69,12 +69,16 @@ private const val STRETCH_HORIZONTAL = 0.1
  * corner: the latitude of its bottom edge and the longitude of its right edge. A number that would
  * fall inside starts where its line comes out of it: to the right of the panels for a horizontal
  * line, below them for a vertical one.
+ *
+ * `buttons` is the north-east corner hidden by buttons, given by its south-west corner. A number that
+ * would fall inside starts below it, or is left out if its line does not come out below.
  */
 fun labelsFor(
     lines: List<GridLine>,
     southWest: LatLon,
     northEast: LatLon,
     occupied: LatLon? = null,
+    buttons: LatLon? = null,
 ): List<GridLabel> {
     val topBand = northEast.lat - CORNER * (northEast.lat - southWest.lat)
     val leftBand = southWest.lon + CORNER * (northEast.lon - southWest.lon)
@@ -107,6 +111,11 @@ fun labelsFor(
                 } else {
                     inside(LatLon(southWest.lat, occupied.lon), northEast)
                 }
+            if (ordered.size < 2) return@mapNotNull null
+        }
+        val first = ordered.first()
+        if (buttons != null && first.lat > buttons.lat && first.lon > buttons.lon) {
+            ordered = inside(southWest, LatLon(buttons.lat, northEast.lon))
             if (ordered.size < 2) return@mapNotNull null
         }
         val at = ordered.first()

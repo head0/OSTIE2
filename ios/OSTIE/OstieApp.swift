@@ -3,7 +3,7 @@ import SwiftUI
 @main
 struct OstieApp: App {
     @UIApplicationDelegateAdaptor private var delegate: AppDelegate
-    /// The theme of the Settings app (see `Maps.theme`).
+    /// The theme chosen in Settings (see `Maps.theme`).
     @AppStorage("theme") private var theme = "DAY"
 
     init() {
@@ -18,8 +18,8 @@ struct OstieApp: App {
         WindowGroup {
             // The clock and battery cannot be red: hidden in red night, so that every light is red (D-74).
             MapScreen().statusBarHidden(theme == "RED_NIGHT").onAppear {
-                // The screen stays on while OSTIE is in front: a map glanced at should not go dark.
-                UIApplication.shared.isIdleTimerDisabled = true
+                // *Screen* in Settings (D-89): on while OSTIE is in front until changed.
+                PanelView.applyScreen()
                 // Landscape first: the app opens turned, the phone can still bring it upright.
                 // The launch argument `-portrait YES` opens it upright (screenshots on the simulator).
                 guard !UserDefaults.standard.bool(forKey: "portrait") else { return }
