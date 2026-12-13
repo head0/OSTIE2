@@ -87,11 +87,16 @@ final class ToolLayers {
     /// Under my points: the lines and areas, then the drawing.
     func addShapes(_ style: MLNStyle, _ theme: MapTheme) {
         self.theme = theme
-        // My tracks, in Android's blue (`TRACKS_SOURCE`).
-        let tracks = MLNLineStyleLayer(identifier: "ostie-tracks-layer", source: add(style, "ostie-tracks"))
-        tracks.lineColor = NSExpression(forConstantValue: Grid.colour(MapColours.shared.TRACK, theme))
-        tracks.lineWidth = NSExpression(forConstantValue: MapColours.shared.TRACK_WIDTH)
-        style.addLayer(tracks)
+        // My tracks (U4): on a white casing, the one being recorded solid, a saved one dotted, as Android's `addTracks`.
+        let core = MapColours.shared
+        let tracks = add(style, "ostie-tracks")
+        style.addLayer(line("ostie-tracks-casing", tracks, core.WHITE, core.TRACK_CASING_WIDTH))
+        let recording = line("ostie-tracks-layer", tracks, core.TRACK, core.TRACK_WIDTH)
+        recording.predicate = NSPredicate(format: "recording == YES")
+        style.addLayer(recording)
+        let saved = line("ostie-tracks-saved", tracks, core.TRACK, core.TRACK_WIDTH, dashes: [core.TRACK_DOT, core.TRACK_DOT_GAP])
+        saved.predicate = NSPredicate(format: "recording == NO")
+        style.addLayer(saved)
         for id in ["ostie-shapes", "ostie-drawing"] {
             let source = add(style, id)
             let polygon = NSPredicate(format: "$geometryType == %@", "Polygon")
@@ -120,22 +125,43 @@ final class ToolLayers {
         }
     }
 
-    /// Over my points: the measure, then the target of *Go there*.
+    /// Over my points: the measure, the frame of *Keep the map*, then the target of *Go there* (U4, as Android's
+    /// `addMeasure` and `addTarget`).
     func addMarks(_ style: MLNStyle) {
-        let measure = MLNLineStyleLayer(identifier: "ostie-measure-layer", source: add(style, "ostie-measure"))
-        measure.lineColor = NSExpression(forConstantValue: Grid.colour(MapColours.shared.MEASURE, theme))
-        measure.lineWidth = NSExpression(forConstantValue: MapColours.shared.MEASURE_WIDTH)
-        style.addLayer(measure)
-        let keep = MLNLineStyleLayer(identifier: "ostie-keep-layer", source: add(style, "ostie-keep"))
-        keep.lineColor = NSExpression(forConstantValue: Grid.colour(MapColours.shared.FRAME, theme))
-        keep.lineWidth = NSExpression(forConstantValue: MapColours.shared.FRAME_WIDTH)
-        style.addLayer(keep)
-        let target = MLNCircleStyleLayer(identifier: "ostie-target-layer", source: add(style, "ostie-target"))
-        target.circleRadius = NSExpression(forConstantValue: MapColours.shared.DOT_RADIUS)
-        target.circleColor = NSExpression(forConstantValue: Grid.colour(MapColours.shared.TARGET, theme))
-        target.circleStrokeWidth = NSExpression(forConstantValue: MapColours.shared.DOT_RING)
-        target.circleStrokeColor = NSExpression(forConstantValue: Grid.colour(MapColours.shared.WHITE, theme))
-        style.addLayer(target)
+        let core = MapColours.shared
+        // The measure in black on a white casing, which leaves magenta to the grid; its rings long-dashed, no numbers.
+        let rings = add(style, "ostie-rings")
+        style.addLayer(line("ostie-rings-casing", rings, core.WHITE, core.MEASURE_RING_CASING))
+        style.addLayer(line("ostie-rings-layer", rings, core.MEASURE, core.MEASURE_RING_WIDTH,
+                            dashes: [core.MEASURE_RING_DASH, core.MEASURE_RING_GAP]))
+        let measure = add(style, "ostie-measure")
+        style.addLayer(line("ostie-measure-casing", measure, core.WHITE, core.MEASURE_CASING_WIDTH))
+        style.addLayer(line("ostie-measure-layer", measure, core.MEASURE, core.MEASURE_WIDTH))
+        style.addLayer(line("ostie-keep-layer", add(style, "ostie-keep"), core.FRAME, core.FRAME_WIDTH,
+                            dashes: [core.FRAME_DASH, core.FRAME_GAP]))
+        // A ring, not a disc: told by its shape from a point and from my position.
+        let target = add(style, "ostie-target")
+        for (id, colour, width) in [("ostie-target-casing", core.WHITE, core.TARGET_CASING),
+                                    ("ostie-target-layer", core.TARGET, core.TARGET_RING)] {
+            let ring = MLNCircleStyleLayer(identifier: id, source: target)
+            ring.circleRadius = NSExpression(forConstantValue: core.TARGET_RADIUS)
+            ring.circleOpacity = NSExpression(forConstantValue: 0)
+            ring.circleStrokeWidth = NSExpression(forConstantValue: width)
+            ring.circleStrokeColor = NSExpression(forConstantValue: Grid.colour(colour, theme))
+            style.addLayer(ring)
+        }
+    }
+
+    /// A line of one colour, round at its ends and its joins; `dashes` in widths of the line.
+    private func line(_ id: String, _ source: MLNShapeSource, _ colour: String, _ width: Float, dashes: [Float]? = nil) -> MLNLineStyleLayer {
+        let layer = MLNLineStyleLayer(identifier: id, source: source)
+        layer.lineColor = NSExpression(forConstantValue: Grid.colour(colour, theme))
+        layer.lineWidth = NSExpression(forConstantValue: width)
+        layer.lineJoin = NSExpression(forConstantValue: "round")
+        if let dashes { layer.lineDashPattern = NSExpression(forConstantValue: dashes) }
+        // Round caps would close the gaps of long dashes; the dots of a saved track are made of them.
+        if dashes == nil || dashes?.first ?? 1 < 1 { layer.lineCap = NSExpression(forConstantValue: "round") }
+        return layer
     }
 
     private func add(_ style: MLNStyle, _ id: String) -> MLNShapeSource {
@@ -167,9 +193,11 @@ final class ToolLayers {
             }
         }
         sources["ostie-drawing"]?.shape = MLNShapeCollectionFeature(shapes: draft)
-        sources["ostie-tracks"]?.shape = MLNShapeCollectionFeature(shapes: Track.shared.lines(hidden: notebook.hidden).map { line in
-            var c = line.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
-            return MLNPolylineFeature(coordinates: &c, count: UInt(c.count))
+        sources["ostie-tracks"]?.shape = MLNShapeCollectionFeature(shapes: Track.shared.lines(hidden: notebook.hidden).map { track in
+            var c = track.line.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
+            let feature = MLNPolylineFeature(coordinates: &c, count: UInt(c.count))
+            feature.attributes = ["recording": track.recording]
+            return feature
         })
         let target = tools.target.map { t -> MLNPointFeature in
             let dot = MLNPointFeature()
@@ -189,12 +217,17 @@ final class ToolLayers {
         }
         guard let from = Tools.shared.measureFrom else {
             sources["ostie-measure"]?.shape = nil
+            sources["ostie-rings"]?.shape = nil
             return
         }
         let to = Here.latLon(view.centerCoordinate)
         let step = Self.ringStep(view)
-        let lines = (1 ... Self.rings).map { RangeRings.shared.ring(center: from, meters: Double($0) * step, points: 72) } + [[from, to]]
-        sources["ostie-measure"]?.shape = MLNShapeCollectionFeature(shapes: lines.map { line in
+        sources["ostie-rings"]?.shape = polylines((1 ... Self.rings).map { RangeRings.shared.ring(center: from, meters: Double($0) * step, points: 72) })
+        sources["ostie-measure"]?.shape = polylines([[from, to]])
+    }
+
+    private func polylines(_ lines: [[LatLon]]) -> MLNShapeCollectionFeature {
+        MLNShapeCollectionFeature(shapes: lines.map { line in
             var c = line.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
             return MLNPolylineFeature(coordinates: &c, count: UInt(c.count))
         })

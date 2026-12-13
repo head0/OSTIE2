@@ -72,9 +72,13 @@ final class Track: NSObject, ObservableObject, CLLocationManagerDelegate {
         if saying { say(tr("track_stopped")) }
     }
 
-    /// Every track of the session as a line, the one being recorded up to its last point; not those whose eye is shut.
-    func lines(hidden: Set<AnyHashable>) -> [[LatLon]] {
-        recorder.lines(hidden: hidden)
+    /// Every track of the session as a line, not those whose eye is shut; the one being recorded last, up to its last
+    /// point, and marked (U4: solid where a saved one is dotted).
+    func lines(hidden: Set<AnyHashable>) -> [(line: [LatLon], recording: Bool)] {
+        let current = recorder.current.map { $0 as! AnyHashable }
+        let saved = recorder.lines(hidden: hidden.union(current.map { [$0] } ?? [])).map { (line: $0, recording: false) }
+        guard let current, !hidden.contains(current), let line = recorder.recordingLine() else { return saved }
+        return saved + [(line: line, recording: true)]
     }
 
     private func start(_ here: LatLon?) {

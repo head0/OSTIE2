@@ -354,6 +354,20 @@ extension MapScreen {
                 Notebook.shared.drop(at: LatLon(lat: at.latitude, lon: at.longitude),
                                      fields: PointSymbols.shared.fields(symbol: symbol, glyph: "CP", change: false), readout: nil)
             }
+        // `marks`: a target, a measure, a plain point and the frame of *Keep the map* together (U4).
+        case "marks":
+            choose(.goThere)
+            move(-190, 220)
+            choose(.measure)
+            move(60, -120)
+            let point = map.convert(CGPoint(x: map.bounds.midX + 60, y: map.bounds.midY + 110), toCoordinateFrom: map)
+            Notebook.shared.drop(at: LatLon(lat: point.latitude, lon: point.longitude), fields: [:], readout: nil)
+            let corner = { (x: CGFloat, y: CGFloat) in
+                Here.latLon(map.convert(CGPoint(x: map.bounds.midX + x, y: map.bounds.midY + y), toCoordinateFrom: map))
+            }
+            let source = TileSource(name: "demo", template: "https://example.invalid/{z}/{x}/{y}.png", minZoom: 0, maxZoom: 18)
+            tools.keepFrame = CutPlan.shared.area(source: source, southWest: corner(-110, 140), northEast: corner(160, -130),
+                                                  zoom: map.zoomLevel)
         default: break
         }
     }

@@ -223,25 +223,34 @@ struct ReadoutPanel: View {
     }
 }
 
-/// My position: Android's blue dot, and a wedge toward where the top of the phone points (the compass), in the
-/// theme's colours (no white in red night, D-74). MapLibre calls `update` at each new position or heading.
+/// My position (U4): a blue disc with a white ring in a pale halo, and a wedge toward where the top of the phone points
+/// (the compass), in the theme's colours (no white in red night, D-74). Its numbers are the core's. The halo and the
+/// wedge tell it from a plain point by shape. MapLibre calls `update` at each new position or heading.
 final class Me: MLNUserLocationAnnotationView {
-    private let dot = CAShapeLayer(), wedge = CAShapeLayer()
+    private let dot = CAShapeLayer(), halo = CAShapeLayer(), wedge = CAShapeLayer()
 
     override init(reuseIdentifier: String?) {
         super.init(reuseIdentifier: reuseIdentifier)
-        frame = CGRect(x: 0, y: 0, width: 56, height: 56)
-        let r = CGFloat(MapColours.shared.DOT_RADIUS)
-        dot.path = UIBezierPath(ovalIn: CGRect(x: 28 - r, y: 28 - r, width: 2 * r, height: 2 * r)).cgPath
-        dot.lineWidth = CGFloat(MapColours.shared.DOT_RING)
+        let core = MapColours.shared
+        let centre = CGFloat(core.HEADING_TIP)
+        frame = CGRect(x: 0, y: 0, width: 2 * centre, height: 2 * centre)
+        func circle(_ r: Float) -> CGPath {
+            UIBezierPath(ovalIn: CGRect(x: centre - CGFloat(r), y: centre - CGFloat(r), width: 2 * CGFloat(r), height: 2 * CGFloat(r))).cgPath
+        }
+        dot.path = circle(core.DOT_RADIUS)
+        dot.lineWidth = CGFloat(core.DOT_RING)
+        halo.path = circle(core.POSITION_HALO_RADIUS)
+        halo.opacity = core.POSITION_HALO_OPACITY
         // A wedge above the dot, turned around the dot's centre.
         let w = UIBezierPath()
-        w.move(to: CGPoint(x: 28, y: 0))
-        w.addLine(to: CGPoint(x: 38, y: 17))
-        w.addLine(to: CGPoint(x: 18, y: 17))
+        let base = centre - CGFloat(core.HEADING_BASE), half = CGFloat(core.HEADING_HALF_WIDTH)
+        w.move(to: CGPoint(x: centre, y: 0))
+        w.addLine(to: CGPoint(x: centre + half, y: base))
+        w.addLine(to: CGPoint(x: centre - half, y: base))
         w.close()
         wedge.path = w.cgPath
         wedge.frame = bounds
+        layer.addSublayer(halo)
         layer.addSublayer(wedge)
         layer.addSublayer(dot)
     }
@@ -253,10 +262,15 @@ final class Me: MLNUserLocationAnnotationView {
         let fill = Grid.screenColour(MapColours.shared.POSITION, theme)
         dot.fillColor = fill.cgColor
         dot.strokeColor = UIColor(argb: theme == .day ? MapColours.shared.CROSSHAIR_LIGHT : Design.shared.panels(theme: theme).ink).cgColor
+        halo.fillColor = fill.cgColor
         wedge.fillColor = fill.cgColor
         // `trueHeading` is negative until the phone knows true north: the magnetic one then; none without a compass.
-        guard let h = userLocation?.heading, h.headingAccuracy >= 0 else { wedge.isHidden = true; return }
-        let degrees = h.trueHeading >= 0 ? h.trueHeading : h.magneticHeading
+        // The launch argument `-heading 40` stands for a compass (screenshots on the simulator, which has none).
+        let compass = userLocation?.heading.flatMap { $0.headingAccuracy >= 0 ? ($0.trueHeading >= 0 ? $0.trueHeading : $0.magneticHeading) : nil }
+        guard let degrees = compass ?? UserDefaults.standard.string(forKey: "heading").flatMap(Double.init) else {
+            wedge.isHidden = true
+            return
+        }
         wedge.isHidden = false
         wedge.setAffineTransform(CGAffineTransform(rotationAngle: (degrees - (mapView?.direction ?? 0)) * .pi / 180))
     }
