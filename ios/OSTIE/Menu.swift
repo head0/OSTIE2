@@ -47,6 +47,7 @@ struct PanelView: View {
     @AppStorage("grid") private var grid = true
     @AppStorage("angles") var anglesName = "DEGREES"
     private let shown = ShownChoice()
+    private let sky = SkyChoice()
     @AppStorage("screen") private var screen = ScreenMode.companion.DEFAULT.name
     @State private var picked = 0
     @State var name = ""
@@ -142,6 +143,11 @@ struct PanelView: View {
             ForEach(ReadoutItem.entries, id: \.name) { item in
                 line(Self.shownLabel(item), value: shown.on(item) ? "yes" : "no") { shown.toggle(item) }
             }
+            section("Status pills")
+            ForEach(SkyPill.entries, id: \.name) { pill in
+                line(SkyPills.label(pill), value: sky.on(pill) ? "yes" : "no") { sky.toggle(pill) }
+            }
+            line("Light for hunting: offset", value: SkyKt.offsetText(minutes: Int32(sky.offset))) { sky.nextOffset() }
         case let .formats(at): formats(at, p)
         case let .things(tab): things(tab, p)
         case let .sheet(id): sheet(id, p)
