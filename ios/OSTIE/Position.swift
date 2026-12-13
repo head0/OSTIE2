@@ -18,6 +18,9 @@ final class Here: ObservableObject {
     /// True north minus magnetic north here, from the compass; `nil` until it knows (iOS has no offline model of the
     /// Earth's field as Android's `GeomagneticField`, so the bearings wait for the compass).
     var declination: Double?
+    /// My position and where the top of the phone points (true north), for *Go there*; `nil` until known.
+    @Published var me: LatLon?
+    @Published var heading: Double?
     weak var map: MLNMapView?
 
     /// A `LatLon` the core accepts: MapLibre may give a longitude past ±180 when zoomed out.

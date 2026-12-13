@@ -53,6 +53,8 @@ import ostie.core.PointSymbols
 import ostie.core.app.Credit
 import ostie.core.app.Credits
 import ostie.core.app.LibraryTab
+import ostie.core.app.colourHex
+import ostie.core.app.formatSurface
 import ostie.core.app.length
 import ostie.core.app.placesOf
 import ostie.core.grid.CoordinateFormat

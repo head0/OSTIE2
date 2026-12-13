@@ -11,25 +11,50 @@ struct MapScreen: View {
     @State private var showMaps = UserDefaults.standard.string(forKey: "maps") != nil
     @StateObject private var finder = Finder()
     @State private var searching = false
-    // The launch argument `-panel settings` (or `menu`, `about`, `formats`) opens that panel (screenshots on the simulator).
-    @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "about": .about, "things": .things(.points)][
+    // The launch argument `-panel settings` (or `menu`, `about`, `formats`, `things`, `lines`) opens that panel (screenshots on the simulator).
+    @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "about": .about, "things": .things(.points),
+                                                    "lines": .things(.shapes)][
         UserDefaults.standard.string(forKey: "panel") ?? ""] ?? nil
     @AppStorage("grid") private var grid = true
     @State private var wheel = false
-    @State private var onPoint = false
+    @State private var wheelState = WheelState()
+    @ObservedObject private var tools = Tools.shared
+    @State private var mapsNotice: String?
+    @State private var safe = EdgeInsets()
+    @State private var drawHeight: CGFloat = 0
     @Environment(\.verticalSizeClass) private var height
 
     var body: some View {
         let theme = Maps.theme
         let palette = Palette.of(theme)
+        let landscape = height == .compact
+        let notice = mapsNotice // read here, so that the maps sheet gets it at once
+        // In landscape a side panel takes the right of the screen and the map narrows beside it; in portrait the
+        // drawing panel takes the bottom and the map ends above it: the crosshair stays in sight (Android, block I3).
+        let side = landscape && (panel != nil || tools.draft != nil)
         ZStack {
-            MapView(here: here).ignoresSafeArea()
-            Crosshair(theme: theme).frame(maxWidth: .infinity, maxHeight: .infinity).ignoresSafeArea() // on the map's centre
+            ZStack {
+                MapView(here: here)
+                Crosshair(theme: theme).frame(maxWidth: .infinity, maxHeight: .infinity) // on the map's centre
+            }
+            .padding(.trailing, side ? 416 + safe.trailing : 0)
+            .padding(.bottom, !landscape && tools.draft != nil ? drawHeight + safe.bottom : 0)
+            .background(palette.panel)
+            .ignoresSafeArea()
             VStack(alignment: .leading, spacing: 6) {
                 if let place = here.place,
                    let readout = Readout.companion.at(here: place, seen: here.seen, format: ReadoutPanel.format(format)) {
                     ReadoutPanel(readout: readout, place: place, theme: theme) { panel = .formats(place) }
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { here.panel = $0 }
+                }
+                // Guiding and measuring side by side, out of the way while a panel is open (D-76).
+                if panel == nil, tools.draft == nil, !searching, let place = here.place {
+                    HStack(alignment: .top, spacing: 6) {
+                        if let target = tools.target { NavPanel(target: target, here: here, theme: theme) }
+                        if let from = tools.measureFrom, let map = here.map {
+                            MeasurePanel(from: from, to: place, ringStep: ToolLayers.ringStep(map), here: here, theme: theme)
+                        }
+                    }
                 }
                 if let note = here.note {
                     Text(note).font(.system(size: 15)).foregroundStyle(palette.ink)
@@ -43,18 +68,23 @@ struct MapScreen: View {
             round("location.fill", "My position", palette) { here.recenter() }
                 .padding(8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-            ActionsButton(theme: theme) { openWheel() }
-                .padding(8)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-            // At the top right, as on Android: Menu, Search, Maps; a row in landscape, a column in portrait (I1).
-            (height == .compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))) {
-                round("line.3.horizontal", "Menu", palette) { panel = .menu }
-                round("magnifyingglass", "Search", palette) { openSearch() }
-                round("map", "Maps", palette) { showMaps = true }
+            // While drawing, the drawing panel is the only way on: its ✕ or *Done* ends it, as Back on Android.
+            if tools.draft == nil {
+                ActionsButton(theme: theme) { openWheel() }
+                    .padding(8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { here.buttons = $0 }
-            .padding(8)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            // At the top right, as on Android: Menu, Search, Maps; a row in landscape, a column in portrait (I1).
+            if tools.draft == nil {
+                (height == .compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))) {
+                    round("line.3.horizontal", "Menu", palette) { panel = .menu }
+                    round("magnifyingglass", "Search", palette) { openSearch() }
+                    round("map", "Maps", palette) { showMaps = true }
+                }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { here.buttons = $0 }
+                .padding(8)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            }
             if searching {
                 SearchPanel(finder: finder, near: here.place, theme: theme, onGo: go) { closeSearch() }
                     .frame(maxWidth: 640)
@@ -63,19 +93,29 @@ struct MapScreen: View {
             }
             if panel != nil {
                 // Beside the map in landscape, from the bottom in portrait, as on Android (I2).
-                let landscape = height == .compact
                 PanelView(panel: $panel, place: here.place, theme: theme, here: here,
-                          openMaps: { showMaps = true }, see: { go($0) })
+                          openMaps: { showMaps = true }, see: see)
                     .frame(maxWidth: landscape ? 400 : .infinity, maxHeight: landscape ? .infinity : 460)
                     .padding(8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: landscape ? .trailing : .bottom)
             }
+            if tools.draft != nil {
+                // Beside the map in landscape; low in portrait, under the crosshair, as on Android.
+                DrawPanel(place: here.place, theme: theme)
+                    .frame(maxWidth: landscape ? 400 : .infinity)
+                    .padding(8)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { drawHeight = $0 }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: landscape ? .trailing : .bottom)
+            }
             if wheel {
-                ActionWheel(theme: theme, onPoint: onPoint, onChoose: choose) { wheel = false }
+                ActionWheel(theme: theme, state: wheelState, onChoose: choose) { wheel = false }
             }
         }
+        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safe = $0 }
         .onChange(of: grid) { here.redraw?() }
-        .sheet(isPresented: $showMaps) { MapsSheet().redNight(theme) }
+        .sheet(isPresented: $showMaps, onDismiss: { mapsNotice = nil }) {
+            MapsSheet(download: notice != nil, notice: notice).redNight(theme)
+        }
         // A file opened with OSTIE (Files, AirDrop): installed, and the maps screen says how it went.
         .onOpenURL { url in
             Import.open(url)
@@ -89,6 +129,7 @@ struct MapScreen: View {
             // Once the map is up, the launch argument `-wheel YES` opens the action wheel, `-point YES` chooses its
             // *Point*: a new point, or the sheet of the point under the crosshair (screenshots on the simulator).
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                demo(UserDefaults.standard.string(forKey: "tool"))
                 if UserDefaults.standard.bool(forKey: "wheel") { openWheel() }
                 if UserDefaults.standard.bool(forKey: "point") { choose(.point) }
             }
@@ -151,7 +192,8 @@ extension MapScreen {
     private func openWheel() {
         panel = nil
         closeSearch()
-        onPoint = here.map.flatMap(Notebook.shared.pointUnder) != nil
+        wheelState = WheelState(onPoint: here.map.flatMap(Notebook.shared.pointUnder) != nil,
+                                navigating: tools.target != nil, measuring: tools.measureFrom != nil)
         wheel = true
     }
 
@@ -172,8 +214,64 @@ extension MapScreen {
             let text = ReadoutPanel.format(format).format(p: place)
             UIPasteboard.general.string = text
             here.show("Position copied · \(text)")
-        default:
-            here.show(action == .track ? "Tracks come with a next version on iPhone" : "Comes with a next version on iPhone")
+        case .goThere: tools.guide(tools.target == nil ? place : nil, here)
+        case .measure: tools.measureFrom = tools.measureFrom == nil ? place : nil
+        case .line:
+            if tools.measureFrom != nil { here.show(tools.keepMeasure(to: place)) } else { draw(Kinds.shared.LINE) }
+        case .area: draw(Kinds.shared.AREA)
+        // Android opens My maps on its map sources, to cut the view; the iPhone has the catalogue's regions only.
+        case .keepMap:
+            mapsNotice = "Keep the map: download the region you need below. Cutting a view out of a map source comes with a next version on iPhone."
+            showMaps = true
+        case .track: here.show("Tracks come with a next version on iPhone")
+        }
+    }
+
+    private func draw(_ kind: String) {
+        panel = nil
+        closeSearch()
+        tools.draft = Tools.Draft(kind: kind)
+    }
+
+    /// *See on the map*: the whole of a track, line or area on the screen, or a point under the crosshair (Android's
+    /// `showOnMap`).
+    private func see(_ places: [LatLon]) {
+        guard let first = places.first, let map = here.map else { return }
+        if places.count == 1 || LibraryKt.length(line: places) < 30 { return go(first) }
+        var c = places.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
+        map.setVisibleCoordinates(&c, count: UInt(c.count), edgePadding: UIEdgeInsets(top: 48, left: 48, bottom: 48, right: 48), animated: true)
+    }
+
+    /// The launch argument `-tool measure` (or `goThere`, `line`, `area`, `keep`) uses that action of the wheel; the map
+    /// moves a little between steps, so that a measure or a drawing shows (screenshots on the simulator, which this
+    /// session cannot touch). `-toolDone YES` then finishes the drawing.
+    private func demo(_ tool: String?) {
+        guard let tool, let map = here.map else { return }
+        func move(_ dx: CGFloat, _ dy: CGFloat) {
+            map.setCenter(map.convert(CGPoint(x: map.bounds.midX + dx, y: map.bounds.midY + dy), toCoordinateFrom: map), animated: false)
+            here.update(map)
+        }
+        switch tool {
+        case "measure", "goThere":
+            choose(tool == "measure" ? .measure : .goThere)
+            move(-220, 90)
+        case "line", "area":
+            choose(tool == "line" ? .line : .area)
+            for (dx, dy) in [(0, 0), (160, -40), (60, 120), (-120, 60)] as [(CGFloat, CGFloat)] {
+                move(dx, dy)
+                if let place = here.place { tools.draft?.points.append(place) }
+            }
+            move(-60, -80)
+            guard UserDefaults.standard.bool(forKey: "toolDone"), let kind = tools.draft?.kind else { break }
+            let name = Tools.newName(kind)
+            tools.finish()
+            // `-toolSheet YES` then opens its sheet.
+            if UserDefaults.standard.bool(forKey: "toolSheet"),
+               let o = Notebook.shared.session.state().objects.values.first(where: { $0.name == name }) {
+                panel = .sheet("\(o.id)")
+            }
+        case "keep": choose(.keepMap)
+        default: break
         }
     }
 }

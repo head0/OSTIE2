@@ -18,8 +18,8 @@ struct PanelView: View {
     let theme: MapTheme
     let here: Here
     let openMaps: () -> Void
-    /// Centres the map on a place, closer if far out (*See on the map*).
-    let see: (LatLon) -> Void
+    /// Frames an object's places on the map (*See on the map*).
+    let see: ([LatLon]) -> Void
     @ObservedObject var notebook = Notebook.shared
     @AppStorage("theme") private var themeName = "DAY"
     @AppStorage("coordinate-format") var format = "MGRS"

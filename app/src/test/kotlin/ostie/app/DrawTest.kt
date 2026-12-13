@@ -7,6 +7,7 @@ import ostie.core.HybridClock
 import ostie.core.Kinds
 import ostie.core.LinePath
 import ostie.core.Session
+import ostie.core.app.colourHex
 import ostie.core.grid.LatLon
 import kotlin.test.Test
 import kotlin.test.assertEquals
