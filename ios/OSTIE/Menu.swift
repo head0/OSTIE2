@@ -4,6 +4,8 @@ import SwiftUI
 /// What the panel over the map shows, as Android's `LibraryScreen` (blocks I2, I4).
 enum Panel: Equatable {
     case menu, settings, about
+    /// *What is shown on the map*, under Settings.
+    case shown
     /// The position under the crosshair in every format, to copy one or show it in the readout (F-23).
     case formats(LatLon)
     /// *My points and tracks*, one tab; an object's sheet, its new name, the question before deleting it (block I2).
@@ -43,6 +45,8 @@ struct PanelView: View {
     @AppStorage("theme") private var themeName = "DAY"
     @AppStorage("coordinate-format") var format = "MGRS"
     @AppStorage("grid") private var grid = true
+    @AppStorage("angles") var anglesName = "DEGREES"
+    private let shown = ShownChoice()
     @AppStorage("screen") private var screen = ScreenMode.companion.DEFAULT.name
     @State private var picked = 0
     @State var name = ""
@@ -96,6 +100,7 @@ struct PanelView: View {
         switch panel {
         case .settings: "Settings"
         case .about: "About, licences"
+        case .shown: "What is shown on the map"
         case .formats: "Position formats"
         case .things: "My points and tracks"
         case let .sheet(id): notebook.object(id)?.name ?? ""
@@ -116,7 +121,7 @@ struct PanelView: View {
     private var back: Panel? {
         switch panel {
         case .settings: .menu
-        case .about: .settings
+        case .about, .shown: .settings
         case .things, .exchange: .menu
         case .choose, .sent, .pasted: .exchange
         case let .sheet(id): .things(notebook.object(id).map { LibraryTab.companion.of(kind: $0.kind) } ?? .points)
@@ -132,6 +137,11 @@ struct PanelView: View {
         switch panel {
         case .settings: settings(p)
         case .about: about
+        case .shown:
+            section("Under the position")
+            ForEach(ReadoutItem.entries, id: \.name) { item in
+                line(Self.shownLabel(item), value: shown.on(item) ? "yes" : "no") { shown.toggle(item) }
+            }
         case let .formats(at): formats(at, p)
         case let .things(tab): things(tab, p)
         case let .sheet(id): sheet(id, p)
@@ -168,8 +178,13 @@ struct PanelView: View {
         ForEach(ReadoutPanel.formats, id: \.1) { f, label in
             line(label, sub: place.map { f.format(p: $0) }, value: format == f.name ? "✓" : nil) { format = f.name }
         }
+        section("Angles")
+        ForEach([(AngleUnit.degrees, "Degrees"), (.mils, "Mils (6400)")], id: \.1) { unit, label in
+            line(label, value: angles == unit ? "✓" : nil) { anglesName = unit.name }
+        }
         section("On the map")
         line("Grid", value: grid ? "Yes" : "No") { grid.toggle() }
+        line("What is shown on the map", value: "›") { panel = .shown }
         section("Screen")
         ForEach(ScreenMode.companion.choices(overLockScreen: false), id: \.name) { mode in
             line(Self.screenLabel(mode), value: screen == mode.name ? "✓" : nil) {
@@ -203,6 +218,17 @@ struct PanelView: View {
         }
         .padding(14)
         .onAppear { picked = ReadoutPanel.formats.firstIndex { $0.0.name == format } ?? 0 }
+    }
+
+    var angles: AngleUnit { AngleUnit.companion.read(saved: anglesName) }
+
+    static func shownLabel(_ item: ReadoutItem) -> String {
+        switch item {
+        case .altitude: "Ground altitude"
+        case .fromMe: "Distance and bearing"
+        case .backBearing: "Back bearing"
+        default: "Slope and facing"
+        }
     }
 
     static let themes = [("Day", "DAY"), ("Night", "NIGHT"), ("Red night", "RED_NIGHT")]

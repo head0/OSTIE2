@@ -17,7 +17,8 @@ final class Here: ObservableObject {
     var redraw: (() -> Void)?
     /// True north minus magnetic north here, from the compass; `nil` until it knows (iOS has no offline model of the
     /// Earth's field as Android's `GeomagneticField`, so the bearings wait for the compass).
-    var declination: Double?
+    /// The launch argument `-declination <degrees>` stands in for the compass the simulator has not (screenshots).
+    var declination = UserDefaults.standard.string(forKey: "declination").flatMap(Double.init)
     /// My position and where the top of the phone points (true north), for *Go there*; `nil` until known.
     @Published var me: LatLon?
     @Published var heading: Double?
@@ -28,9 +29,9 @@ final class Here: ObservableObject {
         LatLon(lat: min(max(c.latitude, -90), 90), lon: min(max(c.longitude, -180), 180))
     }
 
-    /// The magnetic bearing from `a` to `b` in whole degrees, as Android's lists; `nil` without the compass.
-    func magnetic(_ a: LatLon, _ b: LatLon) -> Int? {
-        declination.map { Int(((UtmProjection.shared.bearingDegrees(a: a, b: b) - $0 + 360).truncatingRemainder(dividingBy: 360)).rounded()) % 360 }
+    /// The magnetic bearing from `a` to `b` in degrees, for `AngleUnit` to write; `nil` without the compass.
+    func magnetic(_ a: LatLon, _ b: LatLon) -> Double? {
+        declination.map { UtmProjection.shared.bearingDegrees(a: a, b: b) - $0 }
     }
 
     func update(_ view: MLNMapView) {
@@ -124,14 +125,42 @@ struct Crosshair: View {
     }
 }
 
+/// What *What is shown on the map* has switched on (D-76), saved under `shown-<item>` as on Android.
+struct ShownChoice: DynamicProperty {
+    @AppStorage("shown-ALTITUDE") private var altitude: Bool?
+    @AppStorage("shown-FROM_ME") private var fromMe: Bool?
+    @AppStorage("shown-BACK_BEARING") private var backBearing: Bool?
+    @AppStorage("shown-SLOPE") private var slope: Bool?
+
+    private func saved(_ item: ReadoutItem) -> AppStorage<Bool?> {
+        [_altitude, _fromMe, _backBearing, _slope][Int(item.ordinal)]
+    }
+
+    func on(_ item: ReadoutItem) -> Bool {
+        item.shown(saved: saved(item).wrappedValue.map { KotlinBoolean(value: $0) })
+    }
+
+    func toggle(_ item: ReadoutItem) {
+        saved(item).wrappedValue = !on(item)
+    }
+}
+
 /// The readout of the mock-up: the position in the chosen format in large, then the short reference when it is
-/// unambiguous (F-15). Touching it opens the position in every format, to copy one or to show it (F-23).
+/// unambiguous (F-15), then what Settings switched on, as on Android: the altitude, the distance and bearing from
+/// me, the back bearing, the slope. Touching it opens the position in every format, to copy one or to show it (F-23).
 struct ReadoutPanel: View {
     let readout: Readout
     let place: LatLon
     let theme: MapTheme
     /// The altitude under the crosshair, from the relief (D-19); `nil` without.
     var altitude: Double?
+    /// My position, and the magnetic bearing from it to the crosshair; `nil` without a fix or without the compass.
+    var me: LatLon?
+    var bearing: Double?
+    /// The slope under the crosshair, read only when it is shown; `nil` also where there is no relief.
+    var slope: Slope?
+    let angles: AngleUnit
+    let shown: ShownChoice
     /// Opens the position formats panel (`PanelView`).
     let onTap: () -> Void
 
@@ -143,10 +172,15 @@ struct ReadoutPanel: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(readout.full).font(.system(size: 20, weight: .bold))
                 // The short reference when it is unambiguous (F-15), then the altitude, as on Android.
-                let here = [readout.shortRef, altitude.map { "\(Int($0.rounded())) m alt." }].compactMap { $0 }
+                let alt = shown.on(.altitude) ? altitude : nil
+                let here = [readout.shortRef, alt.map { "\(Int($0.rounded())) m alt." }].compactMap { $0 }
                 if !here.isEmpty { Text(here.joined(separator: " · ")).font(.system(size: 13)) }
+                if let fromMe { Text(fromMe).font(.system(size: 13)) }
+                // Back bearing and slope share a line (the sketch of ADR 0009).
+                if !field.isEmpty { Text(field.joined(separator: " · ")).font(.system(size: 13)) }
             }
             .monospacedDigit() // a changing figure does not shift (D-76)
+            .multilineTextAlignment(.leading)
             .foregroundStyle(p.ink)
             .padding(EdgeInsets(top: 5, leading: 14, bottom: 6, trailing: 12))
             .frame(minHeight: 48)
@@ -155,6 +189,25 @@ struct ReadoutPanel: View {
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 4,
                                               bottomTrailingRadius: 12, topTrailingRadius: 12))
         }
+    }
+
+    private var fromMe: String? {
+        guard shown.on(.fromMe), let me else { return nil }
+        let d = Search.shared.distanceText(meters: UtmProjection.shared.distanceMeters(a: me, b: place))
+        return bearing.map { "From me: \(d) · \(angles.format(degrees: $0)) mag" } ?? "From me: \(d)"
+    }
+
+    private var field: [String] {
+        var parts: [String] = []
+        if shown.on(.backBearing), let bearing {
+            parts.append("Back: \(angles.format(degrees: AngleUnit.companion.back(degrees: bearing))) mag")
+        }
+        // "—" where there is no relief (ADR 0009); unbroken, so that a narrow readout wraps before it.
+        if shown.on(.slope) {
+            let text = [slope?.text() ?? "—", slope?.facing?.name].compactMap { $0 }.joined(separator: " ")
+            parts.append("Slope \(text)".replacingOccurrences(of: " ", with: "\u{00A0}"))
+        }
+        return parts
     }
 
     /// The format saved under `name`, MGRS until changed.

@@ -12,7 +12,6 @@ import ostie.core.Shapes
 import ostie.core.grid.LatLon
 import ostie.core.grid.UtmProjection
 import ostie.core.io.SessionFile
-import kotlin.math.roundToInt
 
 /** The tabs of *My points and tracks* (block I2), the same on both phones. */
 enum class LibraryTab(
@@ -38,7 +37,6 @@ data class LibraryItem(
     val glyph: String?,
     /** From the crosshair to the point, or to the start of the track; `null` for a track with no point yet. */
     val distance: Double?,
-    val bearing: Int?,
     /** The length of a track or a line, the outline of an area. */
     val length: Double?,
     val shown: Boolean,
@@ -46,7 +44,7 @@ data class LibraryItem(
     val surface: Double? = null,
     /** A line's or an area's colour, one of the format's. */
     val colour: String? = null,
-    /** `bearing` not rounded, for [ostie.core.grid.AngleUnit] to write in degrees or mils. */
+    /** Magnetic bearing to the same place, for [ostie.core.grid.AngleUnit] to write in degrees or mils. */
     val bearingDegrees: Double? = null,
 )
 
@@ -85,7 +83,6 @@ fun libraryItems(
                 symbol = o.fields[Fields.SYMBOL],
                 glyph = o.fields[Fields.GLYPH],
                 distance = first?.let { UtmProjection.distanceMeters(from, it) },
-                bearing = direction?.let { it.roundToInt() % 360 },
                 length =
                     when (tab) {
                         LibraryTab.POINTS -> null

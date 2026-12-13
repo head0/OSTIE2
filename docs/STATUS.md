@@ -5,7 +5,7 @@
 
 ## Field tools (D-91): F1, mils, back bearing, slope at the crosshair (13/12/2026)
 
-**Android and core done in code; the iPhone part is the next session.** *Settings* has **Angles** (Degrees or Mils, 6400 to the turn: every bearing follows) and **What is shown on the map** (ground altitude and distance and bearing on at first; back bearing and slope and facing off). Choices made where ADR 0009 left it open: the back bearing is that of the bearing from me, so it needs a GPS fix like that line; it shares a line with the slope, as in the ADR's sketch; the slope also gives percent and has no facing under 2°; the facing is from true north; bearings keep "mag" and are always three figures in degrees (`045°`), four in mils; beside a side panel the readout wraps.
+**Done in code on both phones.** *Settings* has **Angles** (Degrees or Mils, 6400 to the turn: every bearing follows) and **What is shown on the map** (ground altitude and distance and bearing on at first; back bearing and slope and facing off). Choices made where ADR 0009 left it open: the back bearing is that of the bearing from me, so it needs a GPS fix like that line; it shares a line with the slope, as in the ADR's sketch; the slope also gives percent and has no facing under 2°; the facing is from true north; bearings keep "mag" and are always three figures in degrees (`045°`), four in mils; beside a side panel the readout wraps.
 
 **Checked:** core tests of the angles, the slope and the settings (on this Windows PC two `MapStyleSameAsAndroidTest` tests fail on file paths, in code this block does not touch; CI on Linux runs them). On the emulator (S7 screen, landscape, Android 12, Thionville–Metz with relief): mils in the readout, Go there, the measure, the points list and sheet; back = bearing ± 3200; slope 10° (17 %) on a side where the altitude drops 6 m every 40 m; "—" outside the relief; day, night, red night (`screenshots-f1/`). **Not checked:** the Galaxy S7, French on screen, portrait, a gamepad.
 
@@ -16,7 +16,14 @@
 3. **Back** is the bearing plus or minus 3200 mil (180° in degrees).
 4. On a steep side you know, compare **Slope** with the **Measure**'s profile drawn straight down it: height gained ÷ distance is about the percent. Turn the mils off and on: the slope stays in degrees.
 
-**For the iPhone session.** Call, from the core: `AngleUnit` (`format(degrees:)` writes any magnetic bearing; `AngleUnit.back`; `AngleUnit.read(saved:)`), `Slope.at(place:elevation:)` with `ReliefReader.elevation` (then `text()` and `facing`, a `Facing` whose letters the app writes; `nil` slope shows "—"), `ReadoutItem.entries` with `shown(saved:)`, and `LibraryItem.bearingDegrees` (the old rounded `bearing` can go once Swift uses it). Keys used on Android: `angles`, `shown-<item name>`. Copy from `values/strings.xml` and `values-fr`: `angles`, `angles_degrees`, `angles_mils`, `shown_on_map`, `under_the_position`, `shown_altitude`, `shown_from_me`, `shown_back_bearing`, `shown_slope`, `back_bearing`, `slope`, `facing`.
+**iPhone, 13/12/2026, done in code** (`ios/OSTIE`): the same two Settings entries, the same lines in the same order and wording, mils on every bearing (readout, *Go there*, measure, lists, point sheet). Every computation is the core's; `LibraryItem.bearing` (rounded) is gone, both phones write `bearingDegrees`. **Differs from Android:** the readout had no *From me* line on iPhone before this block, it has one now; the bearings wait for the compass (until then *From me* gives the distance alone and there is no *Back*); English only. **Checked:** `ktlintCheck`, core tests on the iPhone simulator, simulator build; screenshots on the iPhone 16e simulator, landscape ([`screenshots-f1-iphone/`](../screenshots-f1-iphone/)): day in degrees and mils, measure, *Go there*, points list, Settings (scrolled for the shot by a temporary line), night, red night (no pixel with more green or blue than red). The simulator has no compass: a launch argument `-declination 2.5` stood in for it. **Not checked:** a real iPhone, the compass, portrait, the point sheet's *From me* on screen, touching the new Settings lines, "—" outside the relief.
+
+**For Hugo, on your iPhone in airplane mode** (after the merge, `git pull` in your copy, then ▶ in Xcode, landscape):
+
+1. **Menu** → **Settings** → **Mils (6400)**; **What is shown on the map** → **Back bearing** and **Slope and facing** *yes*.
+2. **My position** first (the location and the compass must be on), then move the crosshair due magnetic east of you: the bearing reads about 1600 mil.
+3. **Back** is the bearing plus or minus 3200 mil.
+4. On a steep side you know, compare **Slope** with the **Measure**'s profile drawn straight down it.
 
 
 **To check on the Galaxy S7 after the night of 10/12/2026** (about ten minutes, in this order; install the APK of the last pull request):

@@ -7,11 +7,13 @@ struct MapScreen: View {
     @StateObject private var here = Here()
     @AppStorage("theme") private var themeName = "DAY" // read by `Maps.theme`; here to draw again when it changes
     @AppStorage("coordinate-format") private var format = "MGRS"
+    @AppStorage("angles") private var anglesName = "DEGREES"
+    private let shown = ShownChoice()
     @StateObject private var finder = Finder()
     @State private var searching = false
-    // The launch argument `-panel settings` (or `menu`, `about`, `formats`, `things`, `lines`, `tracks`) opens that panel; `-maps YES`
+    // The launch argument `-panel settings` (or `shown`, `menu`, `about`, `formats`, `things`, `lines`, `tracks`) opens that panel; `-maps YES`
     // opens the maps screen, `-maps download` on *Download* (screenshots on the simulator).
-    @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "about": .about, "things": .things(.points), "exchange": .exchange,
+    @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "shown": .shown, "about": .about, "things": .things(.points), "exchange": .exchange,
                                                     "lines": .things(.shapes), "tracks": .things(.tracks)][
         UserDefaults.standard.string(forKey: "panel") ?? ""] ?? UserDefaults.standard.string(forKey: "maps").map { $0 == "download" ? .maps(MapTab.download, []) : .maps(nil, []) }
     @AppStorage("grid") private var grid = true
@@ -26,6 +28,7 @@ struct MapScreen: View {
     var body: some View {
         let theme = Maps.theme
         let palette = Palette.of(theme)
+        let angles = AngleUnit.companion.read(saved: anglesName)
         let landscape = height == .compact
         // In landscape a side panel takes the right of the screen and the map narrows beside it; in portrait the
         // drawing panel takes the bottom and the map ends above it: the crosshair stays in sight (Android, block I3).
@@ -42,15 +45,18 @@ struct MapScreen: View {
             VStack(alignment: .leading, spacing: 6) {
                 if let place = here.place,
                    let readout = Readout.companion.at(here: place, seen: here.seen, format: ReadoutPanel.format(format)) {
-                    ReadoutPanel(readout: readout, place: place, theme: theme, altitude: ReliefFiles.elevation(place)) { panel = .formats(place) }
+                    ReadoutPanel(readout: readout, place: place, theme: theme, altitude: ReliefFiles.elevation(place),
+                                 me: here.me, bearing: here.me.flatMap { here.magnetic($0, place) },
+                                 slope: shown.on(.slope) ? slope(place) : nil, angles: angles, shown: shown) { panel = .formats(place) }
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { here.panel = $0 }
                 }
                 // Guiding and measuring side by side, out of the way while a panel is open (D-76).
                 if panel == nil, tools.draft == nil, !searching, let place = here.place {
                     HStack(alignment: .top, spacing: 6) {
-                        if let target = tools.target { NavPanel(target: target, here: here, theme: theme) }
+                        if let target = tools.target { NavPanel(target: target, here: here, theme: theme, angles: angles) }
                         if let from = tools.measureFrom, let map = here.map {
-                            MeasurePanel(from: from, to: place, ringStep: ToolLayers.ringStep(map), here: here, theme: theme)
+                            MeasurePanel(from: from, to: place, ringStep: ToolLayers.ringStep(map), here: here, theme: theme,
+                                         angles: angles)
                         }
                     }
                 }
@@ -61,6 +67,8 @@ struct MapScreen: View {
                 }
             }
             .padding(8)
+            // Beside a side panel the readout keeps to the map that is left: its long line wraps.
+            .padding(.trailing, side ? 416 : 0)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             // My position at the bottom left, the larger Actions button at the bottom right, as on Android (D-71).
             round("location.fill", "My position", palette) { here.recenter() }
@@ -161,6 +169,10 @@ extension MapScreen {
                 .background(p.panel, in: Circle())
         }
         .accessibilityLabel(label)
+    }
+
+    private func slope(_ place: LatLon) -> Slope? {
+        Slope.companion.at(place: place) { ReliefFiles.elevation($0).map { KotlinDouble(value: $0) } }
     }
 
     private func openSearch() {

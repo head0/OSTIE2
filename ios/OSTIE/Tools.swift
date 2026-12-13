@@ -232,6 +232,7 @@ struct NavPanel: View {
     let target: LatLon
     @ObservedObject var here: Here
     let theme: MapTheme
+    let angles: AngleUnit
 
     var body: some View {
         let p = Palette.of(theme)
@@ -243,7 +244,7 @@ struct NavPanel: View {
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     if let bearing = here.magnetic(me, target) {
-                        Text("\(bearing)° mag").font(.system(size: 22, weight: .bold))
+                        Text("\(angles.format(degrees: bearing)) mag").font(.system(size: 22, weight: .bold))
                     }
                     Text(Search.shared.distanceText(meters: UtmProjection.shared.distanceMeters(a: me, b: target)))
                         .font(.system(size: 17))
@@ -265,12 +266,13 @@ struct MeasurePanel: View {
     let ringStep: Double
     let here: Here
     let theme: MapTheme
+    let angles: AngleUnit
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(Search.shared.distanceText(meters: UtmProjection.shared.distanceMeters(a: from, b: to)))
                 .font(.system(size: 22, weight: .bold))
-            if let bearing = here.magnetic(from, to) { Text("\(bearing)° mag").font(.system(size: 17)) }
+            if let bearing = here.magnetic(from, to) { Text("\(angles.format(degrees: bearing)) mag").font(.system(size: 17)) }
             Text("Rings every \(Search.shared.distanceText(meters: ringStep))").font(.system(size: 17))
             // Read when the map stops moving, as on Android: the crosshair's place changes only then.
             if let ground = ReliefFiles.ground(from, to) {
