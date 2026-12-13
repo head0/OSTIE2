@@ -53,6 +53,7 @@ import ostie.core.PointSymbols
 import ostie.core.app.Credit
 import ostie.core.app.Credits
 import ostie.core.app.LibraryTab
+import ostie.core.app.ReadoutItem
 import ostie.core.app.colourHex
 import ostie.core.app.formatSurface
 import ostie.core.app.length
@@ -74,7 +75,7 @@ private val EYE = 60.dp
 fun LibraryPanel(
     lib: LibraryController,
     position: (LatLon) -> String,
-    fromMe: (LatLon) -> Pair<Double, Int>?,
+    fromMe: (LatLon) -> Pair<Double, Double>?,
     modifier: Modifier = Modifier,
 ) {
     val s = lib.screen ?: return
@@ -88,6 +89,7 @@ fun LibraryPanel(
             is LibraryScreen.Confirm -> stringResource(R.string.delete)
             LibraryScreen.Layers -> stringResource(R.string.map_panel_title)
             LibraryScreen.Settings -> stringResource(R.string.settings)
+            LibraryScreen.Shown -> stringResource(R.string.shown_on_map)
             is LibraryScreen.Note -> stringResource(settingLabel(s.line))
             is LibraryScreen.Formats -> stringResource(R.string.position_formats)
             is LibraryScreen.Exchange, is LibraryScreen.Sent -> stringResource(R.string.send_paste)
@@ -120,6 +122,7 @@ fun LibraryPanel(
             is LibraryScreen.Rename -> RenameScreen(lib, s.text)
             LibraryScreen.Layers -> LayersScreen(lib)
             LibraryScreen.Settings -> SettingsScreen(lib, position)
+            LibraryScreen.Shown -> ShownScreen(lib)
             is LibraryScreen.Note ->
                 BasicText(
                     if (s.line == SettingLine.About) {
@@ -195,19 +198,20 @@ private fun ColumnScope.ListScreen(
     }
     val density = LocalDensity.current.density
     val far = stringResource(R.string.distance_bearing)
+    val angles = lib.settings().angles
     Lines(lib.selected) {
         items.forEachIndexed { i, it ->
             item {
                 Row(Modifier.fillMaxWidth().lineBelow()) {
                     // Read once: the item comes from the core, another module, so no smart cast.
                     val distance = it.distance
-                    val bearing = it.bearing
+                    val bearing = it.bearingDegrees
                     val colour = it.colour
                     val where =
                         if (distance == null || bearing == null) {
                             null
                         } else {
-                            String.format(far, formatDistance(distance), bearing)
+                            String.format(far, formatDistance(distance), angles.format(bearing))
                         }
                     Line(
                         i == lib.selected,
@@ -270,7 +274,7 @@ private fun ColumnScope.SheetScreen(
     lib: LibraryController,
     o: ostie.core.MapObject,
     position: (LatLon) -> String,
-    fromMe: (LatLon) -> Pair<Double, Int>?,
+    fromMe: (LatLon) -> Pair<Double, Double>?,
 ) {
     val places = placesOf(o)
     val area = o.kind == ostie.core.Kinds.AREA
@@ -297,7 +301,7 @@ private fun ColumnScope.SheetScreen(
     if (LibraryTab.of(o.kind) == LibraryTab.POINTS) {
         places.firstOrNull()?.let(fromMe)?.let { (d, b) ->
             BasicText(
-                stringResource(R.string.from_me, formatDistance(d), b),
+                stringResource(R.string.from_me, formatDistance(d), lib.settings().angles.format(b)),
                 style = smallStyle(),
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp),
             )
@@ -413,6 +417,7 @@ private fun ColumnScope.SettingsScreen(
                         Section(
                             R.string.position_format,
                         )
+                    line is SettingLine.Angles && lines[i - 1] !is SettingLine.Angles -> Section(R.string.angles)
                     line == SettingLine.Grid -> Section(R.string.on_the_map)
                     line == SettingLine.OverLock -> Section(R.string.this_phone)
                 }
@@ -443,6 +448,8 @@ private fun ColumnScope.SettingsScreen(
                             sub = lib.crosshair()?.let { line.format.format(it) },
                             value = if (line.format == a.format) "✓" else null,
                         )
+                    is SettingLine.Angles ->
+                        Line(on, choose, label, value = if (line.unit == a.angles) "✓" else null)
                     SettingLine.Grid -> Line(on, choose, label, value = if (a.grid) yes else no)
                     // What it gives away stays written right under it.
                     SettingLine.OverLock ->
@@ -454,8 +461,30 @@ private fun ColumnScope.SettingsScreen(
                             value = if (a.overLock) yes else no,
                             subLines = 3,
                         )
-                    SettingLine.VolumeKeys, SettingLine.About -> Line(on, choose, label, value = "›")
+                    SettingLine.Shown, SettingLine.VolumeKeys, SettingLine.About ->
+                        Line(on, choose, label, value = "›")
                 }
+            }
+        }
+    }
+}
+
+/** *What is shown on the map* (D-76): yes or no for each part of the readout under the position. */
+@Composable
+private fun ColumnScope.ShownScreen(lib: LibraryController) {
+    val shown = lib.settings().readout
+    val yes = stringResource(R.string.state_yes)
+    val no = stringResource(R.string.state_no)
+    Lines(lib.selected) {
+        ReadoutItem.entries.forEachIndexed { i, readout ->
+            item {
+                if (i == 0) Section(R.string.under_the_position)
+                Line(
+                    i == lib.selected,
+                    { lib.choose(i) },
+                    stringResource(readoutLabel(readout)),
+                    value = if (readout in shown) yes else no,
+                )
             }
         }
     }

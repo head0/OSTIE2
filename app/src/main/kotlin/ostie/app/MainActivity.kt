@@ -58,7 +58,9 @@ import ostie.core.PointSymbols
 import ostie.core.Session
 import ostie.core.Shapes
 import ostie.core.TrackRecorder
+import ostie.core.app.ReadoutItem
 import ostie.core.app.length
+import ostie.core.grid.AngleUnit
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
 import ostie.core.grid.RangeRings
@@ -68,6 +70,7 @@ import ostie.core.map.ChooserState
 import ostie.core.map.MapFile
 import ostie.core.map.MapInfo
 import ostie.core.map.MapStyle
+import ostie.core.map.Slope
 import ostie.core.map.SourceFile
 import ostie.core.map.Terrain
 import ostie.core.module.BuiltinModules
@@ -94,6 +97,9 @@ class MainActivity : ComponentActivity() {
     private var position by mutableStateOf<MapPosition?>(null)
     private var search by mutableStateOf<SearchState?>(null)
     private var coordinateFormat by mutableStateOf(CoordinateFormat.MGRS)
+
+    // Read from the preferences in onCreate, like the format.
+    private var readoutChoice by mutableStateOf(ReadoutChoice(AngleUnit.DEGREES, emptySet()))
     private var myLocation by mutableStateOf<LatLon?>(null)
     private var navTarget by mutableStateOf<LatLon?>(null)
 
@@ -134,6 +140,13 @@ class MainActivity : ComponentActivity() {
         MapLibre.getInstance(this)
         session = loadOrCreateSession()
         restore(savedInstanceState)
+        readoutChoice =
+            ReadoutChoice(
+                AngleUnit.read(prefs.getString(ANGLES_KEY, null)),
+                ReadoutItem.entries
+                    .filter { it.shown(if (prefs.contains(it.key)) prefs.getBoolean(it.key, false) else null) }
+                    .toSet(),
+            )
         coordinateFormat =
             CoordinateFormat.entries.firstOrNull { it.name == prefs.getString(FORMAT_KEY, null) }
                 ?: CoordinateFormat.MGRS
@@ -193,6 +206,7 @@ class MainActivity : ComponentActivity() {
                     onDeletePoint = ::deletePoint,
                     onCloseSymbols = { symbols = null },
                     fromMe = fromMe,
+                    readout = readoutChoice,
                     wheel = wheel,
                     onOpenWheel = { openWheel(keys = false) },
                     onChooseWheel = ::chooseWheel,
@@ -596,7 +610,14 @@ class MainActivity : ComponentActivity() {
 
     /** What Settings shows: each value read where it is saved. */
     private fun appSettings() =
-        AppSettings(themeSetting.theme, coordinateFormat, gridSetting.shown, lockScreenSetting.on)
+        AppSettings(
+            themeSetting.theme,
+            coordinateFormat,
+            gridSetting.shown,
+            lockScreenSetting.on,
+            readoutChoice.angles,
+            readoutChoice.items,
+        )
 
     private fun setAppSettings(a: AppSettings) {
         if (a.theme != themeSetting.theme) {
@@ -608,6 +629,16 @@ class MainActivity : ComponentActivity() {
         if (a.format != coordinateFormat) {
             coordinateFormat = a.format
             prefs.edit().putString(FORMAT_KEY, coordinateFormat.name).apply()
+            updatePosition()
+        }
+        if (a.angles != readoutChoice.angles || a.readout != readoutChoice.items) {
+            readoutChoice = ReadoutChoice(a.angles, a.readout)
+            prefs
+                .edit()
+                .putString(ANGLES_KEY, a.angles.name)
+                .apply { ReadoutItem.entries.forEach { putBoolean(it.key, it in a.readout) } }
+                .apply()
+            // The slope is only read while it is shown.
             updatePosition()
         }
         if (a.grid != gridSetting.shown) toggleGrid()
@@ -685,7 +716,7 @@ class MainActivity : ComponentActivity() {
         val magnetic = magneticBearing(me, target)
         return NavInfo(
             UtmProjection.distanceMeters(me, target),
-            magnetic.roundToInt() % 360,
+            magnetic,
             heading?.let { (magnetic - it).toFloat() },
         )
     }
@@ -750,7 +781,7 @@ class MainActivity : ComponentActivity() {
                 measure =
                     MeasureInfo(
                         UtmProjection.distanceMeters(from, to),
-                        magneticBearing(from, to).roundToInt() % 360,
+                        magneticBearing(from, to),
                         step,
                     )
                 (1..RINGS).map { RangeRings.ring(from, it * step) } + listOf(listOf(from, to))
@@ -1021,9 +1052,9 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Distance and magnetic bearing from me to `place`, `null` without a fix. */
-    private fun fromMeTo(place: LatLon): Pair<Double, Int>? {
+    private fun fromMeTo(place: LatLon): Pair<Double, Double>? {
         val me = myLocation ?: return null
-        return UtmProjection.distanceMeters(me, place) to magneticBearing(me, place).roundToInt() % 360
+        return UtmProjection.distanceMeters(me, place) to magneticBearing(me, place)
     }
 
     /** The whole of a track on the screen, or a point under the crosshair. */
@@ -1198,7 +1229,7 @@ class MainActivity : ComponentActivity() {
     }
 
     // Distance and magnetic bearing from me to the crosshair, for the readout.
-    private var fromMe by mutableStateOf<Pair<Double, Int>?>(null)
+    private var fromMe by mutableStateOf<Pair<Double, Double>?>(null)
 
     private fun updateFromMe() {
         val me = myLocation
@@ -1207,7 +1238,7 @@ class MainActivity : ComponentActivity() {
             if (me == null || here == null) {
                 null
             } else {
-                UtmProjection.distanceMeters(me, here) to magneticBearing(me, here).roundToInt() % 360
+                UtmProjection.distanceMeters(me, here) to magneticBearing(me, here)
             }
     }
 
@@ -1403,7 +1434,8 @@ class MainActivity : ComponentActivity() {
         // shortcut: the altitude is read on the main thread, one cached tile at a time;
         // move it off if panning stutters.
         val altitude = stack.elevation(here)?.roundToInt()
-        return MapPosition(readout.full, readout.shortRef, altitude)
+        val slope = if (ReadoutItem.SLOPE in readoutChoice.items) Slope.at(here, stack::elevation) else null
+        return MapPosition(readout.full, readout.shortRef, altitude, slope)
     }
 
     // --- Map ---
@@ -1621,6 +1653,7 @@ class MainActivity : ComponentActivity() {
         const val FRAME_PADDING_PX = 32
         const val MAX_HITS = 20
         const val FORMAT_KEY = "coordinate-format"
+        const val ANGLES_KEY = "angles"
         const val TRACK_KEY = "track"
         const val MEASURE_KEY = "measure-from"
         const val TARGET_KEY = "nav-target"
@@ -1661,3 +1694,6 @@ private class MapViewLifecycle(
 
     override fun onDestroy(owner: LifecycleOwner) = mapView.onDestroy()
 }
+
+/** Where the choice of showing a readout is saved. */
+private val ReadoutItem.key: String get() = "shown-$name"

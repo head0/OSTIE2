@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ostie.core.grid.AngleUnit
 
 /**
  * Navigation to a point (F-04), as shown. Everything is `null` until the first GPS fix;
@@ -24,16 +25,17 @@ import androidx.compose.ui.unit.dp
  */
 data class NavInfo(
     val distanceMeters: Double? = null,
-    /** The figure a hand compass shows, 0 to 359. */
-    val magneticBearing: Int? = null,
+    /** The figure a hand compass shows, in degrees. */
+    val magneticBearing: Double? = null,
     /** Where the point is, clockwise from the top of the screen. */
     val arrowDegrees: Float? = null,
 )
 
-/** The arrow that turns with the phone, the magnetic bearing in degrees and the straight-line distance. */
+/** The arrow that turns with the phone, the magnetic bearing and the straight-line distance. */
 @Composable
 fun NavPanel(
     nav: NavInfo,
+    angles: AngleUnit,
     modifier: Modifier = Modifier,
 ) {
     val style = TextStyle(color = Look.TEXT, fontSize = Look.READOUT, fontFeatureSettings = Look.DIGITS)
@@ -50,7 +52,7 @@ fun NavPanel(
             if (nav.arrowDegrees != null) Arrow(nav.arrowDegrees)
             Column {
                 BasicText(
-                    stringResource(R.string.magnetic_bearing, nav.magneticBearing),
+                    stringResource(R.string.magnetic_bearing, angles.format(nav.magneticBearing)),
                     style = style.copy(fontSize = Look.FIGURE, fontWeight = FontWeight.Bold),
                 )
                 BasicText(formatDistance(nav.distanceMeters), style = style)

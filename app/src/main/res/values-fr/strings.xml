@@ -35,7 +35,7 @@
     <string name="my_position">Ma position</string>
     <string name="go_there">Y aller</string>
     <string name="waiting_gps">En attente du GPS…</string>
-    <string name="magnetic_bearing">%1$d° mag</string>
+    <string name="magnetic_bearing">%1$s mag</string>
     <string name="copy">Copier</string>
     <string name="show">Afficher</string>
     <string name="copied">Copié</string>
@@ -198,7 +198,7 @@
     <string name="map_panel_button">Carte</string>
     <string name="zoom_in">Zoom avant</string>
     <string name="zoom_out">Zoom arrière</string>
-    <string name="from_me">De moi : %1$s · %2$03d° mag</string>
+    <string name="from_me">De moi : %1$s · %2$s mag</string>
     <string name="altitude_short">%1$d m alt.</string>
     <string name="menu_theme">Thème</string>
     <string name="theme_day">jour</string>
@@ -214,7 +214,7 @@
     <string name="nothing_yet">Rien pour l\'instant</string>
     <string name="hide_all">Tout masquer</string>
     <string name="show_all">Tout afficher</string>
-    <string name="distance_bearing">%1$s · %2$03d° mag</string>
+    <string name="distance_bearing">%1$s · %2$s mag</string>
     <string name="see_on_map">Voir sur la carte</string>
     <string name="change_symbol">Changer le symbole</string>
     <string name="rename">Renommer</string>
@@ -330,4 +330,27 @@
         <item quantity="one">%1$d élément</item>
         <item quantity="other">%1$d éléments</item>
     </plurals>
+
+    <!-- Outils de terrain, bloc F1 (D-91). -->
+    <string name="angles">Angles</string>
+    <string name="angles_degrees">Degrés</string>
+    <string name="angles_mils">Millièmes (6400)</string>
+    <string name="shown_on_map">Ce qui s\'affiche sur la carte</string>
+    <string name="under_the_position">Sous la position</string>
+    <string name="shown_altitude">Altitude du sol</string>
+    <string name="shown_from_me">Distance et azimut</string>
+    <string name="shown_back_bearing">Contre-azimut</string>
+    <string name="shown_slope">Pente et orientation</string>
+    <string name="back_bearing">Contre-azimut : %1$s mag</string>
+    <string name="slope">Pente %1$s</string>
+    <string-array name="facing">
+        <item>N</item>
+        <item>NE</item>
+        <item>E</item>
+        <item>SE</item>
+        <item>S</item>
+        <item>SO</item>
+        <item>O</item>
+        <item>NO</item>
+    </string-array>
 </resources>

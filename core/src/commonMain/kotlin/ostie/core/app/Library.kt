@@ -46,6 +46,8 @@ data class LibraryItem(
     val surface: Double? = null,
     /** A line's or an area's colour, one of the format's. */
     val colour: String? = null,
+    /** `bearing` not rounded, for [ostie.core.grid.AngleUnit] to write in degrees or mils. */
+    val bearingDegrees: Double? = null,
 )
 
 /** Where a point is, or the line of a track. */
@@ -76,13 +78,14 @@ fun libraryItems(
             val places = placesOf(o)
             if (tab == LibraryTab.POINTS && places.isEmpty()) return@mapNotNull null
             val first = places.firstOrNull()
+            val direction = first?.let { bearing(from, it) }
             LibraryItem(
                 id = o.id,
                 name = o.name.orEmpty(),
                 symbol = o.fields[Fields.SYMBOL],
                 glyph = o.fields[Fields.GLYPH],
                 distance = first?.let { UtmProjection.distanceMeters(from, it) },
-                bearing = first?.let { bearing(from, it).roundToInt() % 360 },
+                bearing = direction?.let { it.roundToInt() % 360 },
                 length =
                     when (tab) {
                         LibraryTab.POINTS -> null
@@ -92,6 +95,7 @@ fun libraryItems(
                 shown = o.id !in hidden,
                 surface = if (o.kind == Kinds.AREA) Shapes.surface(places) else null,
                 colour = if (tab == LibraryTab.SHAPES) o.colour else null,
+                bearingDegrees = direction,
             )
         }.sortedBy { it.distance ?: Double.MAX_VALUE }
 

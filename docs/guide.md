@@ -264,7 +264,8 @@ Touch a line (or **OK**) to open its sheet:
 
 - **Theme**: Day, Night, Red night (below).
 - **Position format**: MGRS, Lat, lon, or D° M′ S″, each with the position of the crosshair written in it. It is the format shown at the top left.
-- **On the map**: Grid, *yes* or *no*.
+- **Angles**: **Degrees**, or **Mils**, 6400 to the turn (90° reads 1600 mil). Every bearing in the app follows.
+- **On the map**: Grid, *yes* or *no*. **What is shown on the map ›** says what the readout under the position holds: **Ground altitude** and **Distance and bearing** (*yes* at first), **Back bearing** and **Slope and facing** (*no* at first).
 - **This phone**: Over lock screen, with what it gives away written under it (*Keep OSTIE usable over the lock screen*, above).
 - **Volume keys ›**: what Volume + and Volume − do, short and long. There is nothing to choose.
 - **About, licences ›**: the version of OSTIE, its licence, where the map data comes from.
@@ -395,6 +396,10 @@ The text looks like `OST1 1/2 EAE1 182000…2S87.`: capitals and digits only, so
 ## 9. The bearing and the arrow
 
 The bearing shown is **magnetic**: the figure a hand compass shows. For the arrow to be right, hold the phone **flat**, like a compass.
+
+The **back bearing** (*Back*, under the position) is the bearing from me plus or minus half a turn: the way back along the same line.
+
+The **slope** is that of the ground under the crosshair, in degrees and percent, with the way it faces (N, NE… the way water would run, from true north). It needs the region's relief ("—" without it) and is read over 40 m: a short bank or a cliff is smoothed out.
 
 OSTIE does not compute routes: the arrow shows the straight line, the way is yours to choose.
 

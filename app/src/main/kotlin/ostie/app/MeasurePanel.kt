@@ -14,14 +14,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ostie.core.grid.AngleUnit
 import ostie.core.map.Terrain
 import kotlin.math.roundToInt
 
 /** A measure in progress (F-19): from the point where it started to the crosshair. */
 data class MeasureInfo(
     val distanceMeters: Double,
-    /** The figure a hand compass shows, 0 to 359, like the navigation (F-04). */
-    val magneticBearing: Int,
+    /** The figure a hand compass shows, in degrees, like the navigation (F-04). */
+    val magneticBearing: Double,
     /** Distance between two range rings around the starting point. */
     val ringStepMeters: Double,
 )
@@ -41,6 +42,7 @@ data class TerrainInfo(
 fun MeasurePanel(
     measure: MeasureInfo,
     terrain: TerrainInfo?,
+    angles: AngleUnit,
     modifier: Modifier = Modifier,
 ) {
     val style = TextStyle(color = Look.TEXT, fontSize = Look.READOUT, fontFeatureSettings = Look.DIGITS)
@@ -54,7 +56,7 @@ fun MeasurePanel(
             formatDistance(measure.distanceMeters),
             style = style.copy(fontSize = Look.FIGURE, fontWeight = FontWeight.Bold),
         )
-        BasicText(stringResource(R.string.magnetic_bearing, measure.magneticBearing), style = style)
+        BasicText(stringResource(R.string.magnetic_bearing, angles.format(measure.magneticBearing)), style = style)
         BasicText(stringResource(R.string.rings_every, formatDistance(measure.ringStepMeters)), style = style)
         if (terrain != null) {
             Profile(terrain, Modifier.padding(vertical = 4.dp).size(width = 190.dp, height = 54.dp))

@@ -9,6 +9,7 @@ import ostie.core.ObjectId
 import ostie.core.Session
 import ostie.core.app.LibraryItem
 import ostie.core.app.LibraryTab
+import ostie.core.app.ReadoutItem
 import ostie.core.app.libraryItems
 import ostie.core.app.placesOf
 import ostie.core.grid.CoordinateFormat
@@ -47,6 +48,9 @@ sealed interface LibraryScreen {
 
     /** Settings (block I4): theme, position format, grid, over the lock screen, volume keys, about. */
     data object Settings : LibraryScreen
+
+    /** *What is shown on the map*, under Settings. */
+    data object Shown : LibraryScreen
 
     /** A page of text opened from a line of Settings. */
     data class Note(
@@ -290,6 +294,7 @@ class LibraryController(
             LibraryScreen.Layers -> close()
             LibraryScreen.Settings -> show(LibraryScreen.Menu, ShortMenuLine.SETTINGS.ordinal)
             is LibraryScreen.Note -> show(LibraryScreen.Settings, settingLines().indexOf(s.line))
+            LibraryScreen.Shown -> show(LibraryScreen.Settings, settingLines().indexOf(SettingLine.Shown))
             is LibraryScreen.Formats -> close()
             is LibraryScreen.Exchange ->
                 show(
@@ -370,13 +375,20 @@ class LibraryController(
                 when (val line = settingLines().getOrNull(selected)) {
                     is SettingLine.ThemeLine -> setSettings(a.copy(theme = line.theme))
                     is SettingLine.Format -> setSettings(a.copy(format = line.format))
+                    is SettingLine.Angles -> setSettings(a.copy(angles = line.unit))
                     SettingLine.Grid -> setSettings(a.copy(grid = !a.grid))
+                    SettingLine.Shown -> show(LibraryScreen.Shown)
                     SettingLine.OverLock -> setSettings(a.copy(overLock = !a.overLock))
                     SettingLine.VolumeKeys, SettingLine.About -> show(LibraryScreen.Note(line))
                     null -> Unit
                 }
             }
             is LibraryScreen.Note -> Unit
+            LibraryScreen.Shown -> {
+                val a = host.settings()
+                val item = ReadoutItem.entries.getOrNull(selected) ?: return
+                setSettings(a.copy(readout = if (item in a.readout) a.readout - item else a.readout + item))
+            }
             is LibraryScreen.Formats -> copyFormat()
             is LibraryScreen.Exchange ->
                 when (ExchangeLine.entries.getOrNull(selected)) {
@@ -530,6 +542,7 @@ class LibraryController(
             LibraryScreen.Layers -> layerLines(host.layers()).size
             LibraryScreen.Settings -> settingLines().size
             is LibraryScreen.Note -> 0
+            LibraryScreen.Shown -> ReadoutItem.entries.size
             is LibraryScreen.Formats -> CoordinateFormat.entries.size
             is LibraryScreen.Exchange -> ExchangeLine.entries.size
             is LibraryScreen.Choose -> sendable().size + 1

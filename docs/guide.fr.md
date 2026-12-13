@@ -264,7 +264,8 @@ Touche une ligne (ou **OK**) pour ouvrir sa fiche :
 
 - **Thème** : Jour, Nuit, Nuit rouge (plus bas).
 - **Format de position** : MGRS, Lat, lon ou D° M′ S″, chacun avec la position du réticule écrite dedans. C'est le format affiché en haut à gauche.
-- **Sur la carte** : Grille, *oui* ou *non*.
+- **Angles** : **Degrés**, ou **Millièmes**, 6400 pour un tour (90° se lit 1600 mil). Tous les azimuts de l'application suivent.
+- **Sur la carte** : Grille, *oui* ou *non*. **Ce qui s'affiche sur la carte ›** dit ce que contient le bloc sous la position : **Altitude du sol** et **Distance et azimut** (*oui* au départ), **Contre-azimut** et **Pente et orientation** (*non* au départ).
 - **Ce téléphone** : Sur écran verrouillé, avec ce que cela laisse voir écrit dessous (*Garder OSTIE utilisable par-dessus l'écran de verrouillage*, plus haut).
 - **Touches de volume ›** : ce que font Volume + et Volume −, en appui court et long. Il n'y a rien à choisir.
 - **À propos, licences ›** : la version d'OSTIE, sa licence, d'où viennent les données des cartes.
@@ -395,6 +396,10 @@ Le texte ressemble à `OST1 1/2 EAE1 182000…2S87.` : seulement des majuscules 
 ## 9. Le cap et la flèche
 
 Le cap affiché est **magnétique** : c'est le chiffre que montre une boussole à main. Pour que la flèche soit juste, tiens le téléphone **à plat**, comme une boussole.
+
+Le **contre-azimut** (sous la position) est l'azimut depuis moi plus ou moins un demi-tour : le chemin du retour sur la même ligne.
+
+La **pente** est celle du sol sous le réticule, en degrés et en pour cent, avec son orientation (N, NE… le côté où l'eau coulerait, par rapport au nord géographique). Il faut le relief de la région (« — » sinon) et elle est mesurée sur 40 m : un petit talus ou une falaise sont lissés.
 
 OSTIE ne calcule pas d'itinéraire : la flèche montre la ligne droite, à toi de choisir le chemin.
 
