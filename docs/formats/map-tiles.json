@@ -73,12 +73,19 @@
           "rail"
         ],
         "kind_detail": [
+          "motorway_link",
           "secondary",
           "secondary_link",
           "tertiary",
           "tertiary_link"
         ],
-        "name": []
+        "name": [],
+        "service": [
+          "crossover",
+          "siding",
+          "spur",
+          "yard"
+        ]
       }
     },
     "water": {
