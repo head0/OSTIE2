@@ -78,7 +78,8 @@ The system font of each phone (D-71: the plain font reads better): nothing is sh
 | `BIG` | 20 | Bold | The position, first line of the readout |
 | `FIGURE` | 22 | Bold | The main figure of a banner: a bearing, a distance |
 | `READOUT` | 15 | Regular | The other lines of a banner |
-| `LINE` | 16 | Regular; bold for titles, buttons, values | Lines, buttons, fields, titles of panels |
+| `TITLE` | 20 | Bold | The title of a panel (see *Parts*) |
+| `LINE` | 16 | Regular; bold for buttons and values | Lines, buttons, fields |
 | `SMALL` | 13 | Regular; bold for labels | Text under a label, section labels, labels of the wheel, the lower lines of the readout |
 
 Digits keep one width, so that a changing figure does not shift (D-76): `tnum` on Android, `monospacedDigit()` on iPhone. Never a monospace font (tried, dropped at Hugo's first look, D-71).
@@ -147,9 +148,13 @@ Use these. A new kind of line, button or heading is a change to this page first.
 - **Banner.** One per running activity (guiding, measure), under the readout, side by side; `FIGURE` then `READOUT`. Taken away while a panel is open (D-76).
 - **Map buttons.** Bottom left: zoom in, zoom out, My position (a row in landscape, a column in portrait). Bottom right, in a column: Menu, Search, Map, then Actions, with a 3 dp rim in the panel's colour. While a gamepad is connected, each carries the letter of its button (D-59). On iPhone they are taken away while a panel, the search or the wheel is open, or a line is drawn.
 - **Wheel.** Eight actions, clockwise from the top: Point, Go there, Measure, Line, Keep the map, Area, Track, Copy position (D-71, D-74). Opened by Actions, a long press on the map, a long press on Volume + or the centre of the pad. An arrow selects the action on its side. Spread a little wider than high. An action already running says how to stop it. The chosen action is filled with the accent; the others have no accent mark (audit 3).
-- **Panel.** Header (back ‹, title, close ✕), then lines; buttons that act on the selected line sit under the list, outside the scroll.
-- **Line.** Label; under it at most one line of secondary text; at its right a value in bold, a word, ✓ or ›. A rule under it. In a list of things on the map, what the thing measures is under its name, each value named (*Length 3.7 km*); where it is, distance and bearing from the crosshair, is at its right (*3.9 km · 289° mag*), as in the search results.
-- **Section label.** `SMALL`, bold, `muted`, in sentence case, above a group of lines. It is not a line: never selected, does nothing. It is the one kind of heading inside a panel: the headings of the Maps screen and the group titles of the older menu are section labels too (`Section`).
+- **Panel.** Header (back ‹, title, close ✕), then lines; buttons that act on the selected line sit under the list, outside the scroll. The four parts below are the same on both phones and in every panel (from Hugo's iPhone, 13/12/2026: it was not clear what was a category and what a line, nor that a panel went on below).
+  - **Title.** `TITLE`, bold, as prominent as ‹ and ✕ beside it and centred on them. A long one takes two lines rather than shrink or be cut.
+  - **Section header.** A label that cannot be touched: `SMALL`, bold, `muted`, sentence case, set 8 from the edge (`Size.SECTION_INSET`) where a line's words are at 14. Above it a rule in `line`, 1 thick, with 14 over the rule and 8 under it; 2 between the label and its first line. **No rule above the first header** of a panel.
+  - **Line.** As below; 54 high, never under 48. A line that opens a panel keeps its ›, a choice its ✓.
+  - **Scroll hint.** When the content is longer than the panel, a bar 4 wide in `muted` at the right edge, its length the share that is seen and at least 24 (`Size.SCROLL_BAR`, `SCROLL_BAR_MIN`). It stays as long as there is more to see, not only while a finger moves. No fade: no gradient (*Never* 9).
+- **Line.** Label; under it at most one line of secondary text; at its right a value in bold, a word, ✓ or ›. No rule under it: in a list the one rule is the one above a section header. In a list of things on the map, what the thing measures is under its name, each value named (*Length 3.7 km*); where it is, distance and bearing from the crosshair, is at its right (*3.9 km · 289° mag*), as in the search results.
+- **Section label.** The section header of *Panel*. It is not a line: never selected, does nothing. It is the one kind of heading inside a panel: the headings of the Maps screen and the group titles of the older menu are section labels too (`Section`).
 - **Tabs.** A row of two or three. The tab of a list says how many it holds (*Points 9*).
 - **Step buttons.** − and + instead of a slider, in fixed steps (see-through: 10 %).
 - **Digit pad.** Ten digits, dot, space, rub out, for a reference typed with gloves; *ABC* brings the phone's keyboard back.

@@ -4,6 +4,7 @@ import SwiftUI
 /// The sizes of the interface as the core writes them for both phones (`Design.kt`, the tables of
 /// `docs/DESIGN.md`), in points; the colours are `Palette` (panels) and `MapColours` (on the map).
 enum Look {
+    static let title = CGFloat(TextSize.shared.TITLE)
     static let big = CGFloat(TextSize.shared.BIG)
     static let figure = CGFloat(TextSize.shared.FIGURE)
     static let readout = CGFloat(TextSize.shared.READOUT)
@@ -31,6 +32,13 @@ enum Look {
     static let eyeWidth = CGFloat(Size.shared.EYE_WIDTH)
     static let gap = CGFloat(Size.shared.GAP)
     static let padding = CGFloat(Size.shared.PANEL_PADDING)
+    static let rule = CGFloat(Size.shared.RULE)
+    static let sectionAbove = CGFloat(Size.shared.SECTION_ABOVE)
+    static let sectionUnderRule = CGFloat(Size.shared.SECTION_UNDER_RULE)
+    static let sectionInset = CGFloat(Size.shared.SECTION_INSET)
+    static let sectionBelow = CGFloat(Size.shared.SECTION_BELOW)
+    static let scrollBar = CGFloat(Size.shared.SCROLL_BAR)
+    static let scrollBarMin = CGFloat(Size.shared.SCROLL_BAR_MIN)
     static let outline = CGFloat(Size.shared.OUTLINE)
     static let sidePanel = CGFloat(Size.shared.SIDE_PANEL)
     static let portraitPanelMax = CGFloat(Size.shared.PORTRAIT_PANEL_MAX)
@@ -69,4 +77,37 @@ extension UIColor {
 
 extension Color {
     init(argb: Int64) { self.init(uiColor: UIColor(argb: argb)) }
+}
+
+/// The title of a panel, as prominent as the buttons beside it; a long one takes two lines rather than shrink.
+func panelTitle(_ text: String) -> some View {
+    Text(text).font(.system(size: Look.title, weight: .bold)).lineLimit(2)
+}
+
+extension View {
+    /// The scroll hint of every panel: a bar at the right, there for as long as the content is longer than what is
+    /// seen (iOS shows its own only while a finger moves).
+    func scrollHint(_ colour: Color) -> some View { modifier(ScrollHint(colour: colour)) }
+}
+
+private struct ScrollHint: ViewModifier {
+    let colour: Color
+    /// Where the bar is and how long, from the top of what is seen; no height when everything is seen.
+    @State private var bar = CGRect.zero
+
+    func body(content: Content) -> some View {
+        content
+            .scrollIndicators(.hidden)
+            .onScrollGeometryChange(for: CGRect.self) { g in
+                let all = g.contentSize.height, seen = g.containerSize.height
+                guard all > seen + 1 else { return .zero }
+                let length = max(Look.scrollBarMin, seen * seen / all)
+                let at = min(max((g.contentOffset.y + g.contentInsets.top) / (all - seen), 0), 1)
+                return CGRect(x: 0, y: at * (seen - length), width: Look.scrollBar, height: length)
+            } action: { _, new in bar = new }
+            .overlay(alignment: .topTrailing) {
+                Capsule().fill(colour).frame(width: bar.width, height: bar.height).offset(y: bar.minY)
+                    .padding(.trailing, 3).allowsHitTesting(false)
+            }
+    }
 }

@@ -138,11 +138,12 @@ struct SearchPanel: View {
                     }
                 }
             }
+            .scrollHint(p.muted)
         }
         VStack(spacing: 0) {
             if !landscape {
                 HStack {
-                    Text(tr("search_title")).font(.system(size: Look.text, weight: .bold)).foregroundStyle(p.ink)
+                    panelTitle(tr("search_title")).foregroundStyle(p.ink)
                     Spacer()
                     button("✕", p, onClose)
                 }

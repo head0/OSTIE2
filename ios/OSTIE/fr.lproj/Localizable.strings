@@ -99,6 +99,8 @@
 "hide_all" = "Tout masquer";
 "import_file" = "Importer un fichier carte…";
 "ios_add_source_title" = "Ajouter une source de carte";
+"ios_build" = "Version %1$@ · %2$@";
+"ios_build_changed" = "avec des changements locaux";
 "ios_cut_keep_open" = "Garde OSTIE à l'écran : la découpe attend quand tu quittes OSTIE, et reprend quand tu reviens.";
 "ios_delete_map_title" = "Supprimer la carte ?";
 "ios_downloading_percent" = "Téléchargement %1$ld %%";

@@ -177,7 +177,7 @@ extension PanelView {
         let groups = PointSymbols.shared.groups
         ForEach(Array(groups.enumerated()), id: \.offset) { g, group in
             let start = groups.prefix(g).reduce(0) { $0 + $1.ids.count }
-            section(tr("group_\(group.name)"))
+            section(tr("group_\(group.name)"), first: g == 0)
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(Look.button), spacing: 4), count: 6), alignment: .leading, spacing: 4) {
                 ForEach(Array(group.ids.enumerated()), id: \.offset) { n, symbol in
                     let i = start + n

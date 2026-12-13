@@ -27,6 +27,28 @@ class DesignTest {
     }
 
     @Test
+    fun thePanelRuleHasTheValuesOfTheDesignPage() {
+        // `docs/DESIGN.md`, *Panels*: title, section header, row, scroll bar.
+        assertEquals(20, TextSize.TITLE)
+        assertTrue(TextSize.SMALL < TextSize.LINE && TextSize.LINE < TextSize.TITLE)
+        assertEquals(
+            listOf(1, 14, 8, 8, 2, 4, 24),
+            with(Size) {
+                listOf(
+                    RULE,
+                    SECTION_ABOVE,
+                    SECTION_UNDER_RULE,
+                    SECTION_INSET,
+                    SECTION_BELOW,
+                    SCROLL_BAR,
+                    SCROLL_BAR_MIN,
+                )
+            },
+        )
+        assertTrue(Size.SECTION_INSET < Size.PANEL_PADDING)
+    }
+
+    @Test
     fun D93_textSizesAndShapesAreThoseOfTheDesignPage() {
         assertEquals(listOf(20, 22, 15, 16, 13), with(TextSize) { listOf(BIG, FIGURE, READOUT, LINE, SMALL) })
         assertEquals(

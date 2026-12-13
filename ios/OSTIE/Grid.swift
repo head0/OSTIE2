@@ -96,7 +96,9 @@ final class Grid: NSObject, MLNMapViewDelegate {
     }
 
     func mapView(_ view: MLNMapView, regionDidChangeAnimated animated: Bool) {
-        here.update(view)
+        // The next turn of the main queue: the first call comes while `makeUIView` sets the centre, and nothing may be
+        // published during a view update.
+        DispatchQueue.main.async { [here] in here.update(view) }
         tools.drawMeasure(view)
         draw(view)
     }

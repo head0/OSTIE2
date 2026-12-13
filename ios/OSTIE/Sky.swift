@@ -137,14 +137,21 @@ struct SkyPills: View {
                         ? "\(Self.label(pill)) \(SkyKt.offsetText(minutes: Int32(choice.offset)))" : Self.label(pill)
                     row(name, value(pill, days[0]), value(pill, days[1]))
                     if pill == .moon {
-                        row("", Self.phases[Int(days[0].moonPhase.ordinal)], Self.phases[Int(days[1].moonPhase.ordinal)])
+                        // Across the two days' columns, so that *Gibbeuse décroissante* fits on its line.
+                        let today = Self.phases[Int(days[0].moonPhase.ordinal)], next = Self.phases[Int(days[1].moonPhase.ordinal)]
+                        if today == next {
+                            phase("", today)
+                        } else {
+                            phase(tr("sky_today"), today)
+                            phase(tr("sky_tomorrow"), next)
+                        }
                         row(tr("sky_moonrise"), moon(days[0].moon.rises, days[0]), moon(days[1].moon.rises, days[1]))
                         row(tr("sky_moonset"), moon(days[0].moon.sets, days[0]), moon(days[1].moon.sets, days[1]))
                     }
                 }
                 Text(tr(atMe ? "sky_at_me" : "sky_at_crosshair"))
                     // As wide as the three columns.
-                    .frame(width: 330, alignment: .leading)
+                    .frame(width: 356, alignment: .leading)
             }
             .font(.system(size: Look.small))
             .multilineTextAlignment(.leading)
@@ -155,9 +162,16 @@ struct SkyPills: View {
 
     private func moon(_ at: KotlinLong?, _ day: SkyDay) -> String { time(at, day.moon, tr("sky_moon_up"), tr("sky_moon_down")) }
 
+    private func phase(_ name: String, _ words: String) -> some View {
+        HStack(alignment: .top, spacing: 6) {
+            Text(name).bold().frame(width: 180, alignment: .leading)
+            Text(words).frame(width: 170, alignment: .leading)
+        }
+    }
+
     private func row(_ name: String, _ today: String, _ tomorrow: String, bold: Bool = false) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Text(name).bold().frame(width: 150, alignment: .leading)
+        HStack(alignment: .top, spacing: 6) {
+            Text(name).bold().frame(width: 180, alignment: .leading)
             Text(today).bold(bold).frame(width: 82, alignment: .leading)
             Text(tomorrow).bold(bold).frame(width: 82, alignment: .leading)
         }

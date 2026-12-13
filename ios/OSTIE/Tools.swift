@@ -298,7 +298,7 @@ struct DrawPanel: View {
         if let d = tools.draft {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text(d.area ? tr("wheel_area") : tr("wheel_line")).font(.system(size: Look.text, weight: .bold))
+                    panelTitle(d.area ? tr("wheel_area") : tr("wheel_line"))
                     Spacer()
                     Button { tools.finish() } label: {
                         Text("✕").font(.system(size: Look.text, weight: .bold)).frame(width: Look.header, height: Look.header).contentShape(Rectangle())

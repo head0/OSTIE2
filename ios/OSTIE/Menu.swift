@@ -60,7 +60,7 @@ struct PanelView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 4) {
                 if back != nil { button("‹", p) { panel = back } }
-                Text(title).font(.system(size: Look.text, weight: .bold)).lineLimit(1)
+                panelTitle(title)
                 Spacer()
                 button("✕", p) { panel = nil }
             }
@@ -71,6 +71,7 @@ struct PanelView: View {
                     .onChange(of: row) { list.scrollTo(row, anchor: .center) }
                     // The point's own symbol, when it is further down.
                     .onChange(of: pick) { list.scrollTo("symbol-\(pick)") }
+                    .scrollHint(p.muted)
             }
             // Out of the scrolled list, so that they are seen however long the list is, as on Android.
             if case let .maps(tab, path) = panel { mapButtons(browsing(tab, path), p) }
@@ -142,7 +143,7 @@ struct PanelView: View {
         case .settings: settings(p)
         case .about: about
         case .shown:
-            section(tr("under_the_position"))
+            section(tr("under_the_position"), first: true)
             ForEach(ReadoutItem.entries, id: \.name) { item in
                 line(Self.shownLabel(item), value: shown.on(item) ? tr("state_yes") : tr("state_no")) { shown.toggle(item) }
             }
@@ -176,7 +177,7 @@ struct PanelView: View {
 
     /// Android's Settings (block I4), less what the iPhone has not: the volume keys, the lock screen (D-89).
     @ViewBuilder private func settings(_ p: Palette) -> some View {
-        section(tr("menu_theme"))
+        section(tr("menu_theme"), first: true)
         ForEach(Self.themes, id: \.1) { label, value in
             line(label, value: themeName == value ? "✓" : nil) {
                 themeName = value
@@ -205,10 +206,22 @@ struct PanelView: View {
         line(tr("about"), value: "›") { panel = .about }
     }
 
+    /// "Build f0c88e5 · 13 Dec 2026", from `build.txt`, written into the app by the build (its script phase).
+    private static var build: String {
+        guard let url = Bundle.main.url(forResource: "build", withExtension: "txt"),
+              let lines = try? String(contentsOf: url, encoding: .utf8).components(separatedBy: "\n"), lines.count >= 3 else { return "" }
+        let day = DateFormatter()
+        day.locale = Locale(identifier: "en_US_POSIX")
+        day.dateFormat = "yyyy-MM-dd"
+        let date = day.date(from: lines[1]).map { DateFormatter.localizedString(from: $0, dateStyle: .medium, timeStyle: .none) }
+        let text = tr("ios_build", lines[0], date ?? lines[1])
+        return lines[2].isEmpty ? text : "\(text) (\(tr("ios_build_changed")))"
+    }
+
     private var about: some View {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         return Text([
-            tr("about_text", version),
+            tr("about_text", version) + "\n" + Self.build,
             tr("about_map_data"), Credits.shared.mapData.map(\.text).joined(separator: "\n"),
             tr("about_software"), Credits.shared.software.map(\.text).joined(separator: "\n"),
         ].joined(separator: "\n\n"))
@@ -254,9 +267,19 @@ struct PanelView: View {
         UIApplication.shared.isIdleTimerDisabled = ScreenMode.companion.read(saved: saved) == .staysOn
     }
 
-    func section(_ text: String) -> some View {
-        Text(text).font(.system(size: Look.small, weight: .bold)).foregroundStyle(Palette.of(theme).muted)
-            .padding(EdgeInsets(top: 12, leading: 14, bottom: 2, trailing: 14))
+    /// A section header (`docs/DESIGN.md`, *Panels*): a label that cannot be touched, small and muted, set out from the
+    /// rows, under a thin rule that the `first` of a panel does without. Empty, it is the rule alone.
+    @ViewBuilder func section(_ text: String, first: Bool = false) -> some View {
+        let p = Palette.of(theme)
+        if !first {
+            Rectangle().fill(p.line).frame(height: Look.rule).padding(.top, Look.sectionAbove)
+        }
+        if !text.isEmpty {
+            Text(text).font(.system(size: Look.small, weight: .bold)).foregroundStyle(p.muted)
+                .padding(EdgeInsets(top: Look.sectionUnderRule, leading: Look.sectionInset, bottom: Look.sectionBelow,
+                                    trailing: Look.padding))
+                .accessibilityAddTraits(.isHeader)
+        }
     }
 
     func line(_ text: String, sub: String? = nil, value: String? = nil, picked: Bool = false,

@@ -110,6 +110,9 @@ object Design {
 
 /** `docs/DESIGN.md`, *Type*: sp on Android, points on iPhone. */
 object TextSize {
+    /** The title of a panel, as prominent as the back and close buttons beside it. */
+    const val TITLE = 20
+
     /** The position, first line of the readout. */
     const val BIG = 20
 
@@ -170,6 +173,21 @@ object Size {
     /** Between and around what floats on the map; inside a panel. */
     const val GAP = 8
     const val PANEL_PADDING = 14
+
+    /**
+     * A section header of a panel: a rule [RULE] thick with [SECTION_ABOVE] above it (no rule above the first header),
+     * then the label [SECTION_UNDER_RULE] under it, set [SECTION_INSET] from the edge (the rows are at
+     * [PANEL_PADDING]), and [SECTION_BELOW] before its first row.
+     */
+    const val RULE = 1
+    const val SECTION_ABOVE = 14
+    const val SECTION_UNDER_RULE = 8
+    const val SECTION_INSET = 8
+    const val SECTION_BELOW = 2
+
+    /** The bar at the right of a panel whose content is longer than it: always there then, never when all is seen. */
+    const val SCROLL_BAR = 4
+    const val SCROLL_BAR_MIN = 24
 
     /** A side panel in landscape; in portrait, the most of the height a panel takes. */
     const val SIDE_PANEL = 360
