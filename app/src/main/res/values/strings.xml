@@ -146,6 +146,7 @@
     <string name="group_italy">Italy</string>
     <string name="open_group">Open</string>
     <string name="group_spain">Spain</string>
+    <string name="group_test">Test maps</string>
     <string name="look">Look: %1$s</string>
     <string name="look_complete">complete</string>
     <string name="look_lines_only">lines only</string>

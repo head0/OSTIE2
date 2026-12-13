@@ -65,14 +65,15 @@ sealed interface RegionNode {
 
 /**
  * What the list shows under `path` (empty for the top): the groups one level down, in the order of
- * the catalogue, then the regions placed exactly there.
+ * the catalogue but the test maps last, then the regions placed exactly there.
  */
 fun regionsUnder(
     regions: List<CatalogueEntry>,
     path: List<String>,
 ): List<RegionNode> {
     val groups = regions.filter { it.group.size > path.size && it.group.take(path.size) == path }
-    return groups.map { it.group[path.size] }.distinct().map(RegionNode::Group) +
+    val ids = groups.map { it.group[path.size] }.distinct()
+    return ids.sortedBy { it == "test" }.map(RegionNode::Group) +
         regions.filter { it.group == path }.map(RegionNode::Region)
 }
 
