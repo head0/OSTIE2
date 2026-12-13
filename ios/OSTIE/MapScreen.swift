@@ -101,17 +101,17 @@ struct MapScreen: View {
             // the larger Actions button in a column bottom right.
             if panel == nil && !covered && tools.draft == nil {
                 (landscape ? AnyLayout(HStackLayout(spacing: Look.gap)) : AnyLayout(VStackLayout(spacing: Look.gap))) {
-                    round("plus", tr("zoom_in"), palette) { zoom(1) }
-                    round("minus", tr("zoom_out"), palette) { zoom(-1) }
-                    round("location.fill", tr("my_position"), palette) { here.recenter() }
+                    round("ic_plus", tr("zoom_in"), palette) { zoom(1) }
+                    round("ic_minus", tr("zoom_out"), palette) { zoom(-1) }
+                    round("ic_locate", tr("my_position"), palette) { here.recenter() }
                 }
                 .padding(Look.gap)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 if !sheet {
                     VStack(spacing: Look.gap) {
-                        round("line.3.horizontal", tr("menu_button"), palette) { panel = .menu }
-                        round("magnifyingglass", tr("search_button"), palette) { openSearch() }
-                        round("map", tr("maps_button"), palette) { openMaps() }
+                        round("ic_menu", tr("menu_button"), palette) { panel = .menu }
+                        round("ic_search", tr("search_button"), palette) { openSearch() }
+                        round("ic_layers", tr("maps_button"), palette) { openMaps() }
                         ActionsButton(theme: theme) { openWheel() }
                     }
                     .padding(Look.gap)
@@ -344,11 +344,13 @@ extension MapScreen {
             }
         case "keep": choose(.keepMap)
         case "track": choose(.track)
-        // `symbols`: a row of points, each with another symbol, around the crosshair.
+        // `symbols`: a point of each symbol of the app, two units, a plain one and one's own letters, under the crosshair.
         case "symbols":
-            for (i, symbol) in ["danger", "rally", "water", "nato.friend.infantry", "nato.hostile.armour", "nato.unknown.medical",
-                                PointSymbols.shared.CUSTOM].enumerated() {
-                let at = map.convert(CGPoint(x: map.bounds.midX + CGFloat(i - 3) * 60, y: map.bounds.midY + 70), toCoordinateFrom: map)
+            let ids = (PointSymbols.shared.simple + PointSymbols.shared.hunt).map(\.id).filter { $0 != PointSymbols.shared.POINT }
+                + ["nato.friend.infantry", "nato.hostile.armour", PointSymbols.shared.POINT, PointSymbols.shared.CUSTOM]
+            for (i, symbol) in ids.enumerated() {
+                let at = map.convert(CGPoint(x: map.bounds.midX + CGFloat(i % 6 - 3) * 56 + 28,
+                                             y: map.bounds.midY + CGFloat(i / 6 - 1) * 56), toCoordinateFrom: map)
                 Notebook.shared.drop(at: LatLon(lat: at.latitude, lon: at.longitude),
                                      fields: PointSymbols.shared.fields(symbol: symbol, glyph: "CP", change: false), readout: nil)
             }

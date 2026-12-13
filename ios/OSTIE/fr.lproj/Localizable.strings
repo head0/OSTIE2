@@ -84,11 +84,15 @@
 "go_there" = "Y aller";
 "group_belgium" = "Belgique";
 "group_benelux" = "Benelux";
+"group_everyday" = "Courants";
 "group_france" = "France";
 "group_germany" = "Allemagne";
+"group_hunt" = "Chasse";
 "group_italy" = "Italie";
 "group_luxembourg" = "Luxembourg";
+"group_nato" = "Unités OTAN";
 "group_netherlands" = "Pays-Bas";
+"group_own" = "Le tien";
 "group_spain" = "Espagne";
 "group_switzerland" = "Suisse";
 "group_test" = "Cartes de test";

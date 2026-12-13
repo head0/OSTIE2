@@ -2,31 +2,45 @@ import MapLibre
 import OstieCore
 import SwiftUI
 
-/// Draws the symbol of a point (F-03, D-14), as Android's `SymbolIcons.kt`: a plain dot, an everyday symbol, a NATO
-/// unit frame (APP-6 shapes and colours) or the user's own emoji or letters. Drawn by the app itself: no image file.
+/// Draws the symbol of a point (F-03, D-14), as Android's `SymbolIcons.kt`: a plain dot, a symbol of the app, a NATO
+/// unit frame (APP-6 shapes and colours) or the user's own emoji or letters. Drawn by the app itself; the symbols of
+/// the app are the drawings of `drawings/symbols/` (U5), one colour, told by their shape.
 enum SymbolIcons {
     static let size = CGFloat(Size.shared.SYMBOL)
-
-    private static let emoji = [
-        "danger": "⚠️", "rally": "🚩", "resource": "📦", "vehicle": "🚗",
-        "person": "🚶", "water": "💧", "medical": "🏥", "observation": "👁️",
-    ]
 
     static func image(_ symbol: String, glyph: String?, theme: MapTheme) -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         format.scale = UIScreen.main.scale
+        let drawing = Drawings.paths("sym_" + symbol.replacingOccurrences(of: "-", with: "_"))
         let picture = UIGraphicsImageRenderer(size: CGSize(width: size, height: size), format: format).image { c in
             let parts = symbol.split(separator: ".").map(String.init)
-            let text = symbol == PointSymbols.shared.CUSTOM ? glyph : emoji[symbol]
-            if parts.count == 3, parts[0] == "nato" {
+            if let drawing {
+                drawn(c.cgContext, drawing, theme)
+            } else if parts.count == 3, parts[0] == "nato" {
                 unit(c.cgContext, parts[1], parts[2])
-            } else if let text, !text.trimmingCharacters(in: .whitespaces).isEmpty {
-                badge(c.cgContext, text)
+            } else if symbol == PointSymbols.shared.CUSTOM, let glyph, !glyph.trimmingCharacters(in: .whitespaces).isEmpty {
+                badge(c.cgContext, glyph)
             } else {
                 dot(c.cgContext)
             }
         }
-        return tinted(picture, theme)
+        // A drawing has the theme's colours already.
+        return drawing == nil ? tinted(picture, theme) : picture
+    }
+
+    /// A symbol of the app, as Android's `drawn`: its drawing in one dark colour on the light disc, both in the map's
+    /// colours of the theme (`MapNight.overlay`), so that in red night it is told by its shape.
+    private static func drawn(_ c: CGContext, _ drawing: [DrawingPath], _ theme: MapTheme) {
+        func ink(_ argb: Int64) -> UIColor { Grid.screenColour(String(format: "#%06x", argb & 0xFFFFFF), theme) }
+        let disc = CGRect(x: 2, y: 2, width: size - 4, height: size - 4)
+        c.setFillColor(ink(MapColours.shared.SYMBOL_GROUND).cgColor)
+        c.fillEllipse(in: disc)
+        c.setStrokeColor(ink(MapColours.shared.LETTERS).cgColor)
+        c.setLineWidth(1.5)
+        c.strokeEllipse(in: disc)
+        let inset = (size * 0.22).rounded(.down)
+        Drawings.draw(drawing, in: CGRect(x: inset, y: inset, width: size - 2 * inset, height: size - 2 * inset), c,
+                      ink(MapColours.shared.LETTERS))
     }
 
     /// The symbol in the colours of the theme (D-77), as on Android: a little dimmer at night, in one red in red night
@@ -155,51 +169,64 @@ enum SymbolIcons {
     }
 }
 
-/// The symbol panel (F-03), as Android's `SymbolPanel.kt`: the symbols six to a line, the text of a custom symbol,
-/// then *Drop* a new point under the crosshair, or *Change* and *Delete* the point it was opened on.
+/// The symbol panel (F-03), as Android's `SymbolPanel.kt`: the symbols in the core's groups, six to a line; under the
+/// scrolled list, the text of a custom symbol, then *Drop* a new point under the crosshair, or *Change* and *Delete*
+/// the point it was opened on.
 extension PanelView {
     @ViewBuilder func symbols(_ target: String?, _ p: Palette) -> some View {
+        let groups = PointSymbols.shared.groups
+        ForEach(Array(groups.enumerated()), id: \.offset) { g, group in
+            let start = groups.prefix(g).reduce(0) { $0 + $1.ids.count }
+            section(tr("group_\(group.name)"))
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(Look.button), spacing: 4), count: 6), alignment: .leading, spacing: 4) {
+                ForEach(Array(group.ids.enumerated()), id: \.offset) { n, symbol in
+                    let i = start + n
+                    // Letters until the user types their own: an emoji is never part of the interface (Never 12).
+                    let glyph = symbol == PointSymbols.shared.CUSTOM ? (glyph.isEmpty ? "Aa" : glyph) : nil
+                    Button { pick = i } label: {
+                        Image(uiImage: SymbolIcons.image(symbol, glyph: glyph, theme: theme))
+                            .frame(width: Look.button, height: Look.button)
+                            .background(i == pick ? p.ink : .clear, in: RoundedRectangle(cornerRadius: Look.corner))
+                    }
+                    .accessibilityLabel(SymbolIcons.label(symbol))
+                    .id("symbol-\(i)")
+                }
+            }
+            .padding(.horizontal, 10)
+        }
+        Color.clear.frame(height: 6)
+            .onAppear {
+                // On the point's own symbol; a new point starts plain (D-71: a symbol is always a conscious choice).
+                let o = target.flatMap(notebook.object)
+                // The launch argument `-pick 20` starts a new point there (screenshots on the simulator).
+                pick = PointSymbols.shared.choices.firstIndex(of: o?.fields[Fields.shared.SYMBOL] ?? "")
+                    ?? min(UserDefaults.standard.integer(forKey: "pick"), PointSymbols.shared.choices.count - 1)
+                glyph = o?.fields[Fields.shared.GLYPH] ?? ""
+            }
+    }
+
+    @ViewBuilder func symbolButtons(_ target: String?, _ p: Palette) -> some View {
         let choices = PointSymbols.shared.choices
-        let custom = choices[pick] == PointSymbols.shared.CUSTOM
-        Text(SymbolIcons.label(choices[pick])).font(.system(size: Look.text, weight: .bold))
-            .padding(EdgeInsets(top: 0, leading: 14, bottom: 6, trailing: 14))
-        LazyVGrid(columns: Array(repeating: GridItem(.fixed(52), spacing: 4), count: 6), alignment: .leading, spacing: 4) {
-            ForEach(choices.indices, id: \.self) { i in
-                let symbol = choices[i]
-                let glyph = symbol == PointSymbols.shared.CUSTOM ? (glyph.isEmpty ? "✎" : glyph) : nil
-                Button { pick = i } label: {
-                    Image(uiImage: SymbolIcons.image(symbol, glyph: glyph, theme: theme))
-                        .frame(width: 52, height: 52)
-                        .background(i == pick ? p.ink : .clear, in: RoundedRectangle(cornerRadius: Look.corner))
-                }
-                .accessibilityLabel(SymbolIcons.label(symbol))
+        VStack(alignment: .leading, spacing: 8) {
+            Text(SymbolIcons.label(choices[pick])).font(.system(size: Look.text, weight: .bold)).lineLimit(1)
+            if choices[pick] == PointSymbols.shared.CUSTOM {
+                TextField("", text: $glyph, prompt: Text(tr("custom_hint")).foregroundStyle(p.muted))
+                    .font(.system(size: Look.text)).padding(12).frame(minHeight: Look.button)
+                    .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
+                    .onChange(of: glyph) { if glyph.count > 8 { glyph = String(glyph.prefix(8)) } } // Android's MAX_GLYPH
             }
-        }
-        .padding(.horizontal, 10)
-        if custom {
-            TextField("", text: $glyph, prompt: Text(tr("custom_hint")).foregroundStyle(p.muted))
-                .font(.system(size: Look.text)).padding(12).frame(minHeight: Look.button)
-                .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
-                .onChange(of: glyph) { if glyph.count > 8 { glyph = String(glyph.prefix(8)) } } // Android's MAX_GLYPH
-                .padding(EdgeInsets(top: 8, leading: 14, bottom: 0, trailing: 14))
-        }
-        HStack(spacing: 8) {
-            wide(target == nil ? tr("drop") : tr("change"), p, filled: true) { choose(target) }
-            if let target, let o = notebook.object(target), notebook.session.mayDecide(id: o.id) {
-                wide(tr("delete"), p, filled: false, destroys: true) {
-                    notebook.points.delete(id: o.id)
-                    notebook.say(tr("point_deleted"))
-                    panel = nil
+            HStack(spacing: 8) {
+                wide(target == nil ? tr("drop") : tr("change"), p, filled: true) { choose(target) }
+                if let target, let o = notebook.object(target), notebook.session.mayDecide(id: o.id) {
+                    wide(tr("delete"), p, filled: false, destroys: true) {
+                        notebook.points.delete(id: o.id)
+                        notebook.say(tr("point_deleted"))
+                        panel = nil
+                    }
                 }
             }
         }
-        .padding(14)
-        .onAppear {
-            // On the point's own symbol; a new point starts plain (D-71: a symbol is always a conscious choice).
-            let o = target.flatMap(notebook.object)
-            pick = choices.firstIndex(of: o?.fields[Fields.shared.SYMBOL] ?? "") ?? 0
-            glyph = o?.fields[Fields.shared.GLYPH] ?? ""
-        }
+        .padding(EdgeInsets(top: 6, leading: 14, bottom: 14, trailing: 14))
     }
 
     /// Drops a point with the chosen symbol, or gives it to the point (Android's `chooseSymbol`).

@@ -67,6 +67,23 @@
 - a gamepad;
 - TalkBack.
 
+## Interface (D-93): U5 on iPhone, the same drawings (13/12/2026)
+
+**Done in code** (`ios/OSTIE`). The iPhone draws the files of `drawings/`: the icons of the map buttons, the wheel, the list's eye and the share buttons instead of Apple's system symbols, the eight everyday symbols instead of the emoji, the six hunting symbols instead of the plain dot. *Area* and *Keep the map* now look as on Android. The symbols panel has the core's four groups (*Everyday*, *Hunt*, *NATO units*, *Your own*), the empty tile says *Aa*, and the symbol's name, the text field and *Drop* stay under the list, always in sight. Screenshots and table: [`screenshots-u5-iphone/`](../screenshots-u5-iphone/README.md).
+
+- **No copy:** the Xcode project takes the folder `drawings/` into the app's bundle, as it takes `assets`: in `project.pbxproj`, one file reference (`../drawings`, a folder), its build file, one line in the main group and one in *Resources*. No build setting, no signing change. The SVG is read at run time by the core (`Drawing.parse`, tested on every file of the folder).
+- **Not used:** `PointSymbols.move` (up and down in the panel), as the iPhone takes no keys.
+- **Differs from Android:** six symbols a row in landscape too (the panel is narrower than Android's); the lists of points, lines and tracks still show no symbol at the start of a line.
+- **System symbols left:** none.
+
+**Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test`, simulator build; screenshots on the iPhone 16e simulator, landscape and one portrait; 0 red-night pixels with green or blue on the map with every symbol, the wheel and the panel. **Not checked:** a real iPhone; any touch (choosing a symbol, scrolling to the NATO units); VoiceOver; a point's own symbol scrolled into view from *Change the symbol*; the text field with the keyboard up.
+
+**For Hugo, on your iPhone** (after the merge, `git pull` in your copy, then ▶ in Xcode, landscape):
+
+1. On the map and in **Actions**: the icons are the Android ones; **Area** is a shape with five sides, **Keep the map** a frame with an arrow.
+2. **Actions** → **Point**: four groups; **Drop** stays at the bottom while the symbols scroll. Drop a **High seat**.
+3. **Red night**: the high seat is still a high seat, dark on a red disc.
+
 ## Field tools (D-91): F3 on Android, walking time, perimeter, rings around a point (13/12/2026)
 
 **Done in code on Android and in the core.** The rest of block F3 of [ADR 0009](adr/0009-field-tools.md) (its hunting symbols came with U5). Screenshots and a table: [`screenshots-f3/`](../screenshots-f3/README.md).
