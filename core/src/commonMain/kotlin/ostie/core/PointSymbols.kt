@@ -43,4 +43,34 @@ object PointSymbols {
 
     /** `null` for an id this version does not know: the point is then shown as a plain dot. */
     fun find(id: String?): PointSymbol? = all.firstOrNull { it.id == id }
+
+    /** What the symbol panel offers, in order: everyday symbols, NATO units, then the user's own. */
+    val choices: List<String> = all.map { it.id } + CUSTOM
+
+    /** The name of a point's image on the map: one per symbol, one per custom glyph, the plain dot otherwise. */
+    fun imageName(
+        symbol: String?,
+        glyph: String?,
+    ): String =
+        when {
+            symbol == CUSTOM && !glyph.isNullOrBlank() -> "custom:$glyph"
+            symbol != null && find(symbol) != null -> symbol
+            else -> POINT
+        }
+
+    /**
+     * The fields a chosen symbol writes: on a new point, nothing for a plain one; on a point that exists
+     * ([change]), both fields, so that a plain point clears the symbol it had.
+     */
+    fun fields(
+        symbol: String,
+        glyph: String,
+        change: Boolean,
+    ): Map<String, String> =
+        when {
+            change -> mapOf(Fields.SYMBOL to if (symbol == POINT) "" else symbol, Fields.GLYPH to glyph)
+            symbol == POINT -> emptyMap()
+            symbol == CUSTOM -> mapOf(Fields.SYMBOL to symbol, Fields.GLYPH to glyph)
+            else -> mapOf(Fields.SYMBOL to symbol)
+        }
 }

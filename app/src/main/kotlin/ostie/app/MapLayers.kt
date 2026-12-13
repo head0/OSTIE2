@@ -105,7 +105,7 @@ fun Style.pointFeatures(
             val lat = o.lat ?: return@mapNotNull null
             val lon = o.lon ?: return@mapNotNull null
             val glyph = o.fields[Fields.GLYPH]
-            val icon = SymbolIcons.imageName(o.fields[Fields.SYMBOL], glyph)
+            val icon = PointSymbols.imageName(o.fields[Fields.SYMBOL], glyph)
             if (getImage(icon) == null) addImage(icon, SymbolIcons.bitmap(PointSymbols.CUSTOM, glyph, density))
             Feature.fromGeometry(Point.fromLngLat(lon, lat)).also { it.addStringProperty(ICON, icon) }
         },

@@ -12,7 +12,7 @@ struct MapScreen: View {
     @StateObject private var finder = Finder()
     @State private var searching = false
     // The launch argument `-panel settings` (or `menu`, `about`, `formats`, `things`, `lines`) opens that panel (screenshots on the simulator).
-    @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "about": .about, "things": .things(.points),
+    @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "about": .about, "things": .things(.points), "exchange": .exchange,
                                                     "lines": .things(.shapes)][
         UserDefaults.standard.string(forKey: "panel") ?? ""] ?? nil
     @AppStorage("grid") private var grid = true
@@ -201,14 +201,13 @@ extension MapScreen {
     private func choose(_ action: WheelAction) {
         wheel = false
         guard let place = here.place else { return }
-        let readout = Readout.companion.at(here: place, seen: here.seen, format: ReadoutPanel.format(format))
         switch action {
-        // On a point, its sheet (D-64, point 8); elsewhere, a new point.
+        // On a point, its sheet (D-64, point 8); elsewhere, the symbols for a new point, plain first (D-71).
         case .point:
             if let point = here.map.flatMap(Notebook.shared.pointUnder) {
                 panel = .sheet("\(point.id)")
             } else {
-                Notebook.shared.drop(at: place, readout: readout)
+                panel = .symbols(nil)
             }
         case .copyPosition:
             let text = ReadoutPanel.format(format).format(p: place)
@@ -242,7 +241,7 @@ extension MapScreen {
         map.setVisibleCoordinates(&c, count: UInt(c.count), edgePadding: UIEdgeInsets(top: 48, left: 48, bottom: 48, right: 48), animated: true)
     }
 
-    /// The launch argument `-tool measure` (or `goThere`, `line`, `area`, `keep`) uses that action of the wheel; the map
+    /// The launch argument `-tool measure` (or `goThere`, `line`, `area`, `keep`, `symbols`) uses that action of the wheel; the map
     /// moves a little between steps, so that a measure or a drawing shows (screenshots on the simulator, which this
     /// session cannot touch). `-toolDone YES` then finishes the drawing.
     private func demo(_ tool: String?) {
@@ -271,6 +270,14 @@ extension MapScreen {
                 panel = .sheet("\(o.id)")
             }
         case "keep": choose(.keepMap)
+        // `symbols`: a row of points, each with another symbol, around the crosshair.
+        case "symbols":
+            for (i, symbol) in ["danger", "rally", "water", "nato.friend.infantry", "nato.hostile.armour", "nato.unknown.medical",
+                                PointSymbols.shared.CUSTOM].enumerated() {
+                let at = map.convert(CGPoint(x: map.bounds.midX + CGFloat(i - 3) * 60, y: map.bounds.midY + 70), toCoordinateFrom: map)
+                Notebook.shared.drop(at: LatLon(lat: at.latitude, lon: at.longitude),
+                                     fields: PointSymbols.shared.fields(symbol: symbol, glyph: "CP", change: false), readout: nil)
+            }
         default: break
         }
     }

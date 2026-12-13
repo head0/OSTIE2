@@ -1097,10 +1097,9 @@ class MainActivity : ComponentActivity() {
         lastSymbol = symbol
         lastGlyph = glyph
         if (state.target == null) {
-            dropPointAtCenter(symbolFields(symbol, glyph))
+            dropPointAtCenter(PointSymbols.fields(symbol, glyph, change = false))
         } else {
-            val plain = symbol == PointSymbols.POINT
-            points.update(state.target, mapOf(Fields.SYMBOL to if (plain) "" else symbol, Fields.GLYPH to glyph))
+            points.update(state.target, PointSymbols.fields(symbol, glyph, change = true))
             refreshPoints()
         }
     }
@@ -1368,17 +1367,6 @@ class MainActivity : ComponentActivity() {
         val text = listOfNotNull(where?.short, where?.full).joinToString(" · ")
         toast(getString(R.string.point_dropped, count, text))
     }
-
-    /** A symbol as the fields of a new point; nothing for a plain point. */
-    private fun symbolFields(
-        symbol: String,
-        glyph: String,
-    ): Map<String, String> =
-        when (symbol) {
-            PointSymbols.POINT -> emptyMap()
-            PointSymbols.CUSTOM -> mapOf(Fields.SYMBOL to symbol, Fields.GLYPH to glyph)
-            else -> mapOf(Fields.SYMBOL to symbol)
-        }
 
     // --- Position under the crosshair (F-03, F-15) ---
 

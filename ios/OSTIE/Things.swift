@@ -89,6 +89,7 @@ extension PanelView {
                     see(places)
                 }
             }
+            if point { line("Change the symbol", value: "›") { panel = .symbols(id) } }
             line("Rename", value: "›") {
                 name = o.name ?? ""
                 panel = .rename(id)

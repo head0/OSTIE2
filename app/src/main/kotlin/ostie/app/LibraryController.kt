@@ -13,7 +13,6 @@ import ostie.core.app.libraryItems
 import ostie.core.app.placesOf
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
-import ostie.core.paste.PasteFormat
 import ostie.core.paste.PasteObjects
 import ostie.core.paste.PasteReader
 import ostie.core.paste.PasteResult
@@ -573,10 +572,7 @@ class LibraryController(
         exchange: LibraryScreen.Exchange,
     ) {
         if (objects.isEmpty()) return
-        val pieces =
-            runCatching {
-                PasteFormat.write(objects.mapNotNull { PasteObjects.element(it) })
-            }.getOrDefault(emptyList())
+        val pieces = PasteObjects.text(objects)
         if (pieces.isNotEmpty()) host.copyMessages(pieces.joinToString("\n"))
         show(LibraryScreen.Sent(pieces, exchange))
     }

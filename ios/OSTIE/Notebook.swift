@@ -17,6 +17,9 @@ final class Notebook: ObservableObject {
     @Published private(set) var changes = 0
     /// Says a short line over the map (*Point 3 · …*, a save that failed).
     var say: (String) -> Void = { _ in }
+    /// The pieces of a text pasted so far (they can come one message at a time), and what the last paste gave.
+    let reader = PasteReader()
+    var pasted: (PasteResult, PasteObjects.Preview?)?
     /// How many newer files could not be read when OSTIE opened.
     let unreadable: Int
 
@@ -65,14 +68,15 @@ final class Notebook: ObservableObject {
         session.state().objects.values.first { "\($0.id)" == id }
     }
 
-    /// Drops a plain point under the crosshair and says where (Android's `dropPointAtCenter`).
-    func drop(at place: LatLon, readout: Readout?) {
+    /// Drops a point under the crosshair, plain unless `fields` give its symbol, and says where (Android's
+    /// `dropPointAtCenter`).
+    func drop(at place: LatLon, fields: [String: String] = [:], readout: Readout?) {
         let number = LibraryKt.nextPointNumber(session: session)
         _ = points.drop(fields: [
             Fields.shared.NAME: "Point \(number)",
             Fields.shared.LAT: "\(place.lat)",
             Fields.shared.LON: "\(place.lon)",
-        ])
+        ].merging(fields) { $1 })
         say((["Point \(number)"] + [readout?.shortRef, readout?.full].compactMap { $0 }).joined(separator: " · "))
     }
 
@@ -97,25 +101,32 @@ final class Notebook: ObservableObject {
         }
     }
 
-    /// The points on the map, a red dot each as Android's plain point (`SymbolIcons.dot`), in the theme's colours.
+    /// The points on the map, each with its symbol in the theme's colours, as Android's `addPoints`.
     static func addLayer(_ style: MLNStyle, _ theme: MapTheme) -> MLNShapeSource {
+        for symbol in PointSymbols.shared.all { style.setImage(SymbolIcons.image(symbol.id, glyph: nil, theme: theme), forName: symbol.id) }
         let source = MLNShapeSource(identifier: "ostie-points", shape: nil)
         style.addSource(source)
-        let dot = MLNCircleStyleLayer(identifier: "ostie-points-layer", source: source)
-        dot.circleRadius = NSExpression(forConstantValue: 7)
-        dot.circleColor = NSExpression(forConstantValue: Grid.colour("#E5484D", theme))
-        dot.circleStrokeWidth = NSExpression(forConstantValue: 2)
-        // No white light in red night (D-74): the ring takes the theme's ink.
-        dot.circleStrokeColor = NSExpression(forConstantValue: theme == .day ? UIColor.white : UIColor(Palette.of(theme).ink))
-        style.addLayer(dot)
+        let layer = MLNSymbolStyleLayer(identifier: "ostie-points-layer", source: source)
+        layer.iconImageName = NSExpression(forKeyPath: "icon")
+        // Points are the user's own marks: never hidden to make room for another.
+        layer.iconAllowsOverlap = NSExpression(forConstantValue: true)
+        layer.iconIgnoresPlacement = NSExpression(forConstantValue: true)
+        style.addLayer(layer)
         return source
     }
 
-    func features() -> MLNShapeCollectionFeature {
+    /// The points with the name of their image; the image of a custom symbol is drawn when first met.
+    func features(_ style: MLNStyle?, _ theme: MapTheme) -> MLNShapeCollectionFeature {
         MLNShapeCollectionFeature(shapes: shownPoints.compactMap { o in
             guard let at = LibraryKt.placesOf(o: o).first else { return nil }
+            let glyph = o.fields[Fields.shared.GLYPH]
+            let icon = PointSymbols.shared.imageName(symbol: o.fields[Fields.shared.SYMBOL], glyph: glyph)
+            if let style, style.image(forName: icon) == nil {
+                style.setImage(SymbolIcons.image(PointSymbols.shared.CUSTOM, glyph: glyph, theme: theme), forName: icon)
+            }
             let point = MLNPointFeature()
             point.coordinate = CLLocationCoordinate2D(latitude: at.lat, longitude: at.lon)
+            point.attributes = ["icon": icon]
             return point
         })
     }
