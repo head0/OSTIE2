@@ -106,7 +106,7 @@ struct SearchPanel: View {
         let landscape = height == .compact
         let text = Binding(get: { finder.query }, set: { finder.type($0, near: near) })
         let field = HStack(spacing: 8) {
-            TextField("", text: text, prompt: Text("MGRS, 47 12-7, lat lon, a place, an address").foregroundStyle(p.muted))
+            TextField("", text: text, prompt: Text(tr("search_hint")).foregroundStyle(p.muted))
                 .font(.system(size: Look.text)).monospacedDigit().foregroundStyle(p.ink).tint(p.ink)
                 .autocorrectionDisabled().textInputAutocapitalization(.never).submitLabel(.search)
                 .focused($typing)
@@ -120,7 +120,7 @@ struct SearchPanel: View {
         .padding(.horizontal, 10).padding(.vertical, 6)
         let results = VStack(alignment: .leading, spacing: 0) {
             if finder.hits.isEmpty && !finder.query.trimmingCharacters(in: .whitespaces).isEmpty {
-                Text("Nothing found").font(.system(size: Look.small)).foregroundStyle(p.muted).padding(Look.padding)
+                Text(tr("search_nothing")).font(.system(size: Look.small)).foregroundStyle(p.muted).padding(Look.padding)
             }
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -142,7 +142,7 @@ struct SearchPanel: View {
         VStack(spacing: 0) {
             if !landscape {
                 HStack {
-                    Text("Search").font(.system(size: Look.text, weight: .bold)).foregroundStyle(p.ink)
+                    Text(tr("search_title")).font(.system(size: Look.text, weight: .bold)).foregroundStyle(p.ink)
                     Spacer()
                     button("✕", p, onClose)
                 }

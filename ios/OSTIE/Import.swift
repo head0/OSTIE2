@@ -6,7 +6,7 @@ import SQLite3
 /// map is installed on top, an MBTiles file converted to one (C7b), a map source file added to the sources (C7a).
 enum Import {
     static func open(_ url: URL) {
-        Downloads.shared.message = "Opening \(url.lastPathComponent)…"
+        Downloads.shared.message = tr("ios_opening", url.lastPathComponent)
         DispatchQueue.global(qos: .userInitiated).async {
             let scoped = url.startAccessingSecurityScopedResource()
             let said = read(url)
@@ -20,7 +20,7 @@ enum Import {
     /// Does the work off the main thread; what it gives back runs on the main thread and says what happened.
     private static func read(_ url: URL) -> () -> String {
         let base = url.deletingPathExtension().lastPathComponent
-        guard let start = MapFolder.start(url, Int(SourceFile.shared.MAX_BYTES) + 1) else { return { "The map could not be copied." } }
+        guard let start = MapFolder.start(url, Int(SourceFile.shared.MAX_BYTES) + 1) else { return { tr("map_copy_failed") } }
         switch MapFile.shared.opened(start: start.kotlin) {
         case .source:
             let read = SourceFile.shared.read(bytes: start.kotlin)
@@ -37,20 +37,20 @@ enum Import {
                 guard MapFolder.fault(target) == nil else { return { mbtilesProblem(.damaged) } }
                 let kept = MapFolder.folder.appendingPathComponent("incoming.map")
                 MapFolder.move(target, to: kept)
-                return { MapFolder.add(kept, name: name ?? base) ? "Map installed." : "The map could not be copied." }
+                return { MapFolder.add(kept, name: name ?? base) ? tr("map_installed") : tr("map_copy_failed") }
             }
         default:
             let part = MapFolder.folder.appendingPathComponent("incoming.part")
             try? FileManager.default.removeItem(at: part)
-            guard (try? FileManager.default.copyItem(at: url, to: part)) != nil else { return { "The map could not be copied." } }
+            guard (try? FileManager.default.copyItem(at: url, to: part)) != nil else { return { tr("map_copy_failed") } }
             switch MapFolder.fault(part) {
-            case nil: return { MapFolder.add(part, name: base) ? "Map installed." : "The map could not be copied." }
+            case nil: return { MapFolder.add(part, name: base) ? tr("map_installed") : tr("map_copy_failed") }
             case .notPmtiles:
                 try? FileManager.default.removeItem(at: part)
-                return { "This file is not a map, a map source or an MBTiles file." }
+                return { tr("not_a_map") }
             default:
                 try? FileManager.default.removeItem(at: part)
-                return { "This map file is damaged or incomplete: it was not installed." }
+                return { tr("map_damaged") }
             }
         }
     }
@@ -137,28 +137,28 @@ enum Import {
 
     private static func mbtilesProblem(_ problem: MbTiles.Problem) -> String {
         switch problem {
-        case .notMbtiles: "This database is not an MBTiles file: it lacks the tiles and metadata tables. Nothing was added."
-        case .noTiles: "This MBTiles file holds no tiles. Nothing was added."
-        case .vector: "This MBTiles file holds vector tiles, which OSTIE cannot draw with its style: make it with images (PNG, JPEG or WebP). Nothing was added."
-        case .unknownType: "The tiles of this MBTiles file are not PNG, JPEG or WebP images. Nothing was added."
-        case .mixedTypes: "This MBTiles file mixes kinds of images: OSTIE takes one kind per map. Nothing was added."
-        case .badZooms: "This MBTiles file has a zoom outside 0 to 22. Nothing was added."
-        case .badBounds: "This MBTiles file has a tile or an area outside the world. Nothing was added."
-        case .tooMany: "This MBTiles file holds more than 500,000 tiles: make it smaller or with less detail. Nothing was added."
-        case .noSpace: "Not enough free space: converting needs about twice the size of the file. Nothing was added."
-        default: "This MBTiles file is damaged or cut short. Nothing was added."
+        case .notMbtiles: tr("mbtiles_not_mbtiles")
+        case .noTiles: tr("mbtiles_no_tiles")
+        case .vector: tr("mbtiles_vector")
+        case .unknownType: tr("mbtiles_unknown_type")
+        case .mixedTypes: tr("mbtiles_mixed_types")
+        case .badZooms: tr("mbtiles_bad_zooms")
+        case .badBounds: tr("mbtiles_bad_bounds")
+        case .tooMany: tr("mbtiles_too_many")
+        case .noSpace: tr("mbtiles_no_space")
+        default: tr("mbtiles_damaged")
         }
     }
 
     private static func sourceProblem(_ problem: SourceFile.Problem?) -> String {
         switch problem {
-        case .tooLarge: "This file is too large to be a map source file. Nothing was added."
-        case .forbidden: "This file declares a DOCTYPE or entities: OSTIE does not read it. Nothing was added."
-        case .noName: "This source file has no name. Nothing was added."
-        case .noAddress: "This source file has no tile address. Nothing was added."
-        case .badAddress: "OSTIE cannot use the address of this source: it must start with http:// or https:// and number the tiles with {$z}, {$x} and {$y}. Nothing was added."
-        case .badZooms: "The zooms of this source file are missing, reversed or outside 0 to 22. Nothing was added."
-        default: "This file is not a map source of Mobile Atlas Creator or ATAK (customMapSource). Nothing was added."
+        case .tooLarge: tr("source_file_too_large")
+        case .forbidden: tr("source_file_forbidden")
+        case .noName: tr("source_file_no_name")
+        case .noAddress: tr("source_file_no_address")
+        case .badAddress: tr("source_file_bad_address")
+        case .badZooms: tr("source_file_bad_zooms")
+        default: tr("source_file_not_a_source")
         }
     }
 }
@@ -200,7 +200,7 @@ enum Sources {
             UserDefaults.standard.set(String(data: data, encoding: .utf8), forKey: key)
         }
         return replaced
-            ? "Source \(source.name) replaced by the one in the file, zooms \(source.minZoom) to \(source.maxZoom)."
-            : "Source \(source.name) added, zooms \(source.minZoom) to \(source.maxZoom). Check the provider's terms of use."
+            ? tr("source_file_replaced", source.name, Int(source.minZoom), Int(source.maxZoom))
+            : tr("source_file_added", source.name, Int(source.minZoom), Int(source.maxZoom))
     }
 }

@@ -12,7 +12,11 @@ class IphoneOneLookTest {
     @Test
     fun U3_noLabelIsWrittenInCapitalsOnIphone() {
         val capitals = Regex("""\.uppercased\(|\.textCase\(\s*\.uppercase|\.tracking\(|\.kerning\(""")
-        val found = sources.filter { capitals.containsMatchIn(it.readText()) }.map { it.name }
+        // `prefix(1).uppercased()` makes a sentence, as Android's `replaceFirstChar`: it stays.
+        val found =
+            sources
+                .filter { capitals.containsMatchIn(it.readText().replace("prefix(1).uppercased()", "")) }
+                .map { it.name }
         assertTrue(found.isEmpty(), "written in capitals or spaced out: $found")
     }
 

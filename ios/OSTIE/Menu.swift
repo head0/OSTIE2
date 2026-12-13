@@ -99,22 +99,22 @@ struct PanelView: View {
 
     private var title: String {
         switch panel {
-        case .settings: "Settings"
-        case .about: "About, licences"
-        case .shown: "What is shown on the map"
-        case .formats: "Position formats"
-        case .things: "My points and tracks"
+        case .settings: tr("settings")
+        case .about: tr("about")
+        case .shown: tr("shown_on_map")
+        case .formats: tr("position_formats")
+        case .things: tr("my_things")
         case let .sheet(id): notebook.object(id)?.name ?? ""
-        case .rename: "Rename"
-        case .delete: "Delete for good?"
-        case let .symbols(id): id.flatMap { notebook.object($0)?.name } ?? "New point"
-        case .exchange, .choose, .sent: "Send or paste"
-        case .pasted, .added: "Paste a text"
-        case let .maps(_, path) where !path.isEmpty: (["Download"] + path.map(Self.groupName)).joined(separator: " › ")
-        case .maps: "Maps"
-        case .deleteMap: "Delete the map?"
-        case let .cut(source, _): "Cut out of \(source.name)"
-        case .addSource: "Add a map source"
+        case .rename: tr("rename")
+        case .delete: tr("delete_for_good")
+        case let .symbols(id): id.flatMap { notebook.object($0)?.name } ?? tr("new_point")
+        case .exchange, .choose, .sent: tr("send_paste")
+        case .pasted, .added: tr("paste_a_text")
+        case let .maps(_, path) where !path.isEmpty: ([tr("download")] + path.map(Self.groupName)).joined(separator: " › ")
+        case .maps: tr("maps_button")
+        case .deleteMap: tr("ios_delete_map_title")
+        case let .cut(source, _): tr("cut_title", source.name)
+        case .addSource: tr("ios_add_source_title")
         default: "OSTIE"
         }
     }
@@ -139,15 +139,15 @@ struct PanelView: View {
         case .settings: settings(p)
         case .about: about
         case .shown:
-            section("Under the position")
+            section(tr("under_the_position"))
             ForEach(ReadoutItem.entries, id: \.name) { item in
-                line(Self.shownLabel(item), value: shown.on(item) ? "yes" : "no") { shown.toggle(item) }
+                line(Self.shownLabel(item), value: shown.on(item) ? tr("state_yes") : tr("state_no")) { shown.toggle(item) }
             }
-            section("Status pills")
+            section(tr("status_pills"))
             ForEach(SkyPill.entries, id: \.name) { pill in
-                line(SkyPills.label(pill), value: sky.on(pill) ? "yes" : "no") { sky.toggle(pill) }
+                line(SkyPills.label(pill), value: sky.on(pill) ? tr("state_yes") : tr("state_no")) { sky.toggle(pill) }
             }
-            line("Light for hunting: offset", value: SkyKt.offsetText(minutes: Int32(sky.offset))) { sky.nextOffset() }
+            line(tr("sky_hunting_offset"), value: SkyKt.offsetText(minutes: Int32(sky.offset))) { sky.nextOffset() }
         case let .formats(at): formats(at, p)
         case let .things(tab): things(tab, p)
         case let .sheet(id): sheet(id, p)
@@ -164,34 +164,34 @@ struct PanelView: View {
         case let .cut(source, area): cut(source, area, p)
         case .addSource: addSource(p)
         default:
-            line("My points and tracks", value: "›") { panel = .things(.points) }
-            line("Send or paste", value: "›") { panel = .exchange }
-            line("My maps", value: "›") { panel = .maps(MapTab.mine, []) }
-            line("Settings", value: "›") { panel = .settings }
+            line(tr("my_things"), value: "›") { panel = .things(.points) }
+            line(tr("send_paste"), value: "›") { panel = .exchange }
+            line(tr("my_maps"), value: "›") { panel = .maps(MapTab.mine, []) }
+            line(tr("settings"), value: "›") { panel = .settings }
         }
     }
 
     /// Android's Settings (block I4), less what the iPhone has not: the volume keys, the lock screen (D-89).
     @ViewBuilder private func settings(_ p: Palette) -> some View {
-        section("Theme")
+        section(tr("menu_theme"))
         ForEach(Self.themes, id: \.1) { label, value in
             line(label, value: themeName == value ? "✓" : nil) {
                 themeName = value
                 NotificationCenter.default.post(name: .mapsChanged, object: nil) // the style is built again in it
             }
         }
-        section("Position format")
+        section(tr("position_format"))
         ForEach(ReadoutPanel.formats, id: \.1) { f, label in
             line(label, sub: place.map { f.format(p: $0) }, value: format == f.name ? "✓" : nil) { format = f.name }
         }
-        section("Angles")
-        ForEach([(AngleUnit.degrees, "Degrees"), (.mils, "Mils (6400)")], id: \.1) { unit, label in
+        section(tr("angles"))
+        ForEach([(AngleUnit.degrees, tr("angles_degrees")), (.mils, tr("angles_mils"))], id: \.1) { unit, label in
             line(label, value: angles == unit ? "✓" : nil) { anglesName = unit.name }
         }
-        section("On the map")
-        line("Grid", value: grid ? "Yes" : "No") { grid.toggle() }
-        line("What is shown on the map", value: "›") { panel = .shown }
-        section("Screen")
+        section(tr("on_the_map"))
+        line(tr("menu_grid"), value: grid ? tr("state_yes") : tr("state_no")) { grid.toggle() }
+        line(tr("shown_on_map"), value: "›") { panel = .shown }
+        section(tr("ios_screen"))
         ForEach(ScreenMode.companion.choices(overLockScreen: false), id: \.name) { mode in
             line(Self.screenLabel(mode), value: screen == mode.name ? "✓" : nil) {
                 screen = mode.name
@@ -199,15 +199,15 @@ struct PanelView: View {
             }
         }
         section("")
-        line("About, licences", value: "›") { panel = .about }
+        line(tr("about"), value: "›") { panel = .about }
     }
 
     private var about: some View {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         return Text([
-            "OSTIE \(version)\nFree software under the GNU GPL, version 3.",
-            "Map data", Credits.shared.mapData.map(\.text).joined(separator: "\n"),
-            "Software", Credits.shared.software.map(\.text).joined(separator: "\n"),
+            tr("about_text", version),
+            tr("about_map_data"), Credits.shared.mapData.map(\.text).joined(separator: "\n"),
+            tr("about_software"), Credits.shared.software.map(\.text).joined(separator: "\n"),
         ].joined(separator: "\n\n"))
         .font(.system(size: Look.text)).padding(Look.padding).frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -219,8 +219,8 @@ struct PanelView: View {
             line(f.format(p: at), sub: label, value: format == f.name ? "✓" : nil, picked: i == picked) { picked = i }
         }
         HStack(spacing: 8) {
-            wide("Copy", p, filled: true) { UIPasteboard.general.string = ReadoutPanel.formats[picked].0.format(p: at) }
-            wide("Show", p, filled: false) { format = ReadoutPanel.formats[picked].0.name }
+            wide(tr("copy"), p, filled: true) { UIPasteboard.general.string = ReadoutPanel.formats[picked].0.format(p: at) }
+            wide(tr("show"), p, filled: false) { format = ReadoutPanel.formats[picked].0.name }
         }
         .padding(14)
         .onAppear { picked = ReadoutPanel.formats.firstIndex { $0.0.name == format } ?? 0 }
@@ -230,17 +230,19 @@ struct PanelView: View {
 
     static func shownLabel(_ item: ReadoutItem) -> String {
         switch item {
-        case .altitude: "Ground altitude"
-        case .fromMe: "Distance and bearing"
-        case .backBearing: "Back bearing"
-        default: "Slope and facing"
+        case .altitude: tr("shown_altitude")
+        case .fromMe: tr("shown_from_me")
+        case .backBearing: tr("shown_back_bearing")
+        default: tr("shown_slope")
         }
     }
 
-    static let themes = [("Day", "DAY"), ("Night", "NIGHT"), ("Red night", "RED_NIGHT")]
+    /// The theme names are written for *Theme: day*; on a line of their own they take a capital, as on Android.
+    static let themes = [("theme_day", "DAY"), ("theme_night", "NIGHT"), ("theme_red_night", "RED_NIGHT")]
+        .map { (tr($0.0).prefix(1).uppercased() + tr($0.0).dropFirst(), $0.1) }
 
     static func screenLabel(_ mode: ScreenMode) -> String {
-        mode == .staysOn ? "Stays on while OSTIE is in front" : "Switches off normally"
+        mode == .staysOn ? tr("ios_screen_stays_on") : tr("ios_screen_off")
     }
 
     /// The *Screen* setting (D-89), applied at launch and when it changes.
@@ -298,7 +300,8 @@ struct PanelView: View {
     func wide(_ label: String, _ p: Palette, filled: Bool, destroys: Bool = false,
               _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(label).font(.system(size: Look.text, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+            // Never shrunk nor cut: a row too narrow for its words is broken (`mapButtons`).
+            Text(label).font(.system(size: Look.text, weight: .bold)).lineLimit(1).fixedSize()
                 .foregroundStyle(destroys ? p.error : filled ? p.accentInk : p.ink)
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, minHeight: Look.line)

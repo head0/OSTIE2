@@ -101,17 +101,17 @@ struct MapScreen: View {
             // the larger Actions button in a column bottom right.
             if panel == nil && !covered && tools.draft == nil {
                 (landscape ? AnyLayout(HStackLayout(spacing: Look.gap)) : AnyLayout(VStackLayout(spacing: Look.gap))) {
-                    round("plus", "Zoom in", palette) { zoom(1) }
-                    round("minus", "Zoom out", palette) { zoom(-1) }
-                    round("location.fill", "My position", palette) { here.recenter() }
+                    round("plus", tr("zoom_in"), palette) { zoom(1) }
+                    round("minus", tr("zoom_out"), palette) { zoom(-1) }
+                    round("location.fill", tr("my_position"), palette) { here.recenter() }
                 }
                 .padding(Look.gap)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 if !sheet {
                     VStack(spacing: Look.gap) {
-                        round("line.3.horizontal", "Menu", palette) { panel = .menu }
-                        round("magnifyingglass", "Search", palette) { openSearch() }
-                        round("map", "Maps", palette) { openMaps() }
+                        round("line.3.horizontal", tr("menu_button"), palette) { panel = .menu }
+                        round("magnifyingglass", tr("search_button"), palette) { openSearch() }
+                        round("map", tr("maps_button"), palette) { openMaps() }
                         ActionsButton(theme: theme) { openWheel() }
                     }
                     .padding(Look.gap)
@@ -166,7 +166,7 @@ struct MapScreen: View {
             Notebook.shared.say = { here.show($0) }
             Track.shared.say = { here.show($0) }
             if Notebook.shared.unreadable > 0 {
-                here.show("The last saved session could not be read. It stays on the phone; the newest readable one was opened, if any.")
+                here.show(tr("session_unreadable"))
             }
             // Once the map is up, the launch argument `-wheel YES` opens the action wheel, `-point YES` chooses its
             // *Point*: a new point, or the sheet of the point under the crosshair (screenshots on the simulator).
@@ -273,7 +273,7 @@ extension MapScreen {
         case .copyPosition:
             let text = ReadoutPanel.format(format).format(p: place)
             UIPasteboard.general.string = text
-            here.show("Position copied · \(text)")
+            here.show(tr("position_copied", text))
         case .goThere: tools.guide(tools.target == nil ? place : nil, here)
         case .measure: tools.measureFrom = tools.measureFrom == nil ? place : nil
         case .line:
@@ -285,7 +285,7 @@ extension MapScreen {
             if sources.count == 1, let area = PanelView.view(sources[0], here) {
                 panel = .cut(sources[0], area)
             } else {
-                mapsNotice = "Keep the map: pick a map source below, then Cut this view. No source yet? Add a map source… at the bottom of the list."
+                mapsNotice = tr("keep_map_notice")
                 panel = .maps(MapTab.download, [])
             }
         case .track: Track.shared.toggle(here.me)

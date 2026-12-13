@@ -7,9 +7,9 @@ import SwiftUI
 extension PanelView {
     @ViewBuilder func exchange(_ p: Palette) -> some View {
         let count = sendable.count
-        line("Send everything", sub: Self.counted(count, "element"), value: "›") { send(sendable) }
-        line("Choose what to send", value: "›") { panel = .choose([]) }
-        line("Paste a text", sub: "A message copied", value: "›") { paste() }
+        line(tr("send_everything"), sub: trN("n_elements", count), value: "›") { send(sendable) }
+        line(tr("choose_what_to_send"), value: "›") { panel = .choose([]) }
+        line(tr("paste_a_text"), sub: tr("ios_paste_sub"), value: "›") { paste() }
             .onAppear {
                 // The launch argument `-exchange send` (or `paste`, with `-pasteText <text>` put on the clipboard first)
                 // touches that line once (screenshots on the simulator, which this session cannot touch).
@@ -26,30 +26,30 @@ extension PanelView {
         let all = sendable
         ForEach(all, id: \.self) { o in
             let id = "\(o.id)"
-            line(o.name ?? "", sub: Self.kindName(o.kind), value: ticked.contains(id) ? "✓" : "○") {
+            line(o.name ?? "", sub: tr("ios_kind_\(Self.kindKey(o.kind))"), value: ticked.contains(id) ? "✓" : "○") {
                 panel = .choose(ticked.symmetricDifference([id]))
             }
         }
-        line("Send the \(ticked.count) ticked", value: "›") { send(all.filter { ticked.contains("\($0.id)") }) }
+        line(tr("send_ticked", ticked.count), value: "›") { send(all.filter { ticked.contains("\($0.id)") }) }
     }
 
     @ViewBuilder func sent(_ pieces: [String], _ p: Palette) -> some View {
         if pieces.isEmpty {
-            note("Too long for 99 messages: choose fewer elements")
+            note(tr("too_long"))
         } else {
             let all = pieces.joined(separator: "\n")
-            note("Copied · \(Self.counted(pieces.count, "message"))", bold: true)
-            ShareLink(item: all) { label("Share in a message", "square.and.arrow.up") }
-            line("Copy again") { UIPasteboard.general.string = all }
+            note(tr("copied_messages", trN("messages", pieces.count)), bold: true)
+            ShareLink(item: all) { label(tr("share_in_a_message"), "square.and.arrow.up") }
+            line(tr("copy_again")) { UIPasteboard.general.string = all }
             if pieces.count > 1 {
-                section("One by one, for a radio")
+                section(tr("one_by_one"))
                 ForEach(pieces.indices, id: \.self) { k in
                     HStack(spacing: 0) {
-                        line("Message \(k + 1) of \(pieces.count)", sub: pieces[k]) { UIPasteboard.general.string = pieces[k] }
+                        line(tr("message_k_of_n", k + 1, pieces.count), sub: pieces[k]) { UIPasteboard.general.string = pieces[k] }
                         ShareLink(item: pieces[k]) {
                             Image(systemName: "square.and.arrow.up").font(.system(size: Look.big)).frame(width: Look.eyeWidth, height: Look.line)
                         }
-                        .accessibilityLabel("Share in a message")
+                        .accessibilityLabel(tr("share_in_a_message"))
                     }
                 }
             }
@@ -61,55 +61,55 @@ extension PanelView {
             if let preview {
                 let unreadable = (result as? PasteResultComplete)?.unreadable ?? 0
                 if preview.toAdd.isEmpty {
-                    note("Nothing new: everything is already on the phone.", bold: true)
+                    note(tr("nothing_new"), bold: true)
                 } else {
                     let counts = [Kinds.shared.POI, Kinds.shared.LINE, Kinds.shared.AREA, Kinds.shared.TRACK].compactMap { kind in
                         let n = preview.toAdd.filter { $0.kind == kind }.count
-                        return n == 0 ? nil : Self.counted(n, Self.kindName(kind))
+                        return n == 0 ? nil : trN("n_\(Self.kindKey(kind))s", n)
                     }
-                    note("To add: \(counts.joined(separator: ", "))", bold: true)
+                    note(tr("to_add", counts.joined(separator: ", ")), bold: true)
                 }
-                if !preview.already.isEmpty { note("Already on the phone, skipped: \(preview.already.count)") }
-                if unreadable > 0 { note("Cannot be drawn, skipped: \(unreadable)") }
+                if !preview.already.isEmpty { note(tr("already_here", preview.already.count)) }
+                if unreadable > 0 { note(tr("cannot_draw", Int(unreadable))) }
                 if preview.toAdd.isEmpty {
-                    line("Close") { panel = nil }
+                    line(tr("close")) { panel = nil }
                 } else {
-                    line("Add", value: "\(preview.toAdd.count)") {
+                    line(tr("add"), value: "\(preview.toAdd.count)") {
                         let ids = PasteObjects.shared.add(session: notebook.session, elements: preview.toAdd)
                         notebook.save()
                         notebook.pasted = nil
                         panel = .added(ids.map { "\($0)" })
                     }
-                    line("See them on the map") { see(preview.toAdd.flatMap(\.points)) }
-                    line("Cancel") { panel = .exchange }
+                    line(tr("see_them_on_map")) { see(preview.toAdd.flatMap(\.points)) }
+                    line(tr("cancel")) { panel = .exchange }
                 }
             } else {
                 switch result {
                 case let r as PasteResultWaiting:
-                    note("\(Int(r.pieces) - r.missing.count - r.damaged.count) of \(r.pieces) messages here", bold: true)
-                    if !r.missing.isEmpty { note("Missing: message \(r.missing.map { "\($0)" }.joined(separator: ", "))") }
+                    note(tr("messages_here", Int(r.pieces) - r.missing.count - r.damaged.count, Int(r.pieces)), bold: true)
+                    if !r.missing.isEmpty { note(tr("messages_missing", r.missing.map { "\($0)" }.joined(separator: ", "))) }
                     if !r.damaged.isEmpty {
-                        note("Damaged, ask for it again: message \(r.damaged.map { "\($0)" }.joined(separator: ", "))",
+                        note(tr("messages_damaged", r.damaged.map { "\($0)" }.joined(separator: ", ")),
                              colour: Palette.of(theme).error)
                     }
-                case is PasteResultNewerVersion: note("Made by a newer OSTIE: update the app.")
-                case is PasteResultDamaged: note("The text is damaged: ask for it again.", colour: Palette.of(theme).error)
-                default: note("No OSTIE text in what was pasted. Copy the message, then Paste again.")
+                case is PasteResultNewerVersion: note(tr("newer_version"))
+                case is PasteResultDamaged: note(tr("text_damaged"), colour: Palette.of(theme).error)
+                default: note(tr("nothing_found"))
                 }
-                line("Paste again") { paste() }
-                line("Cancel") { panel = .exchange }
+                line(tr("paste_again")) { paste() }
+                line(tr("cancel")) { panel = .exchange }
             }
         }
     }
 
     @ViewBuilder func added(_ ids: [String], _ p: Palette) -> some View {
-        note("Added: \(ids.count)", bold: true)
-        line("Undo") {
+        note(tr("added_n", ids.count), bold: true)
+        line(tr("draw_undo")) {
             for id in ids { if let o = notebook.object(id) { notebook.session.delete(id: o.id) } }
             notebook.save()
             panel = nil
         }
-        line("Close") { panel = nil }
+        line(tr("close")) { panel = nil }
     }
 
     /// What can be sent, in the order of the lists (points, lines and areas, tracks), as Android's `sendable`.
@@ -156,7 +156,7 @@ extension PanelView {
         .padding(.horizontal, Look.padding).frame(minHeight: Look.line).contentShape(Rectangle())
     }
 
-    static func kindName(_ kind: String) -> String {
+    static func kindKey(_ kind: String) -> String {
         switch kind {
         case Kinds.shared.LINE: "line"
         case Kinds.shared.AREA: "area"
@@ -164,7 +164,4 @@ extension PanelView {
         default: "point"
         }
     }
-
-    /// "1 message", "3 messages".
-    static func counted(_ n: Int, _ word: String) -> String { "\(n) \(word)\(n == 1 ? "" : "s")" }
 }

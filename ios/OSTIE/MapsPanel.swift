@@ -26,7 +26,7 @@ extension PanelView {
         if path.isEmpty {
             HStack(spacing: 6) {
                 ForEach([MapTab.mine, .download], id: \.self) { t in
-                    setTab(t == .mine ? "My maps" : "Download", chosen: t == state.shown, p) { panel = .maps(t, []) }
+                    setTab(t == .mine ? tr("my_maps") : tr("download"), chosen: t == state.shown, p) { panel = .maps(t, []) }
                 }
             }
             .padding(EdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10))
@@ -34,10 +34,10 @@ extension PanelView {
         // Why the list of regions is not there is read first, as on Android.
         if state.shown == .download {
             if downloads.catalogue == nil, downloads.offline {
-                note("No connection: the ready-made regions cannot be listed. A map file can still be imported.", p)
-                line("Try again") { downloads.readCatalogue() }
+                note(tr("no_connection"), p)
+                line(tr("retry")) { downloads.readCatalogue() }
             } else if downloads.catalogue == nil {
-                note("Looking for the maps…", p)
+                note(tr("choose_map_loading"), p)
             }
         }
         ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
@@ -55,9 +55,9 @@ extension PanelView {
             }
         }
         if state.shown == .download, downloads.catalogue != nil {
-            note("Downloaded once, then it works offline. Wi-Fi recommended.", p)
+            note(tr("choose_map_wifi"), p)
         }
-        note("Free space on the phone: \(Self.size(state.freeBytes))", p)
+        note(tr("free_space", Self.size(state.freeBytes)), p)
     }
 
     /// Opened by *Keep the map*: on the first source, past the regions, as Android's `open`.
@@ -72,26 +72,26 @@ extension PanelView {
         let current = state.current
         if let entry = entryOf(current), downloads.progress[entry.id] != nil {
             // While its region comes, the line's button stops it.
-            list.append(("Cancel", true, { downloads.cancel(entry.id) }))
+            list.append((tr("cancel"), true, { downloads.cancel(entry.id) }))
         } else if let action = state.action {
             list.append((Self.actionText(action), true, { act(action, current, state) }))
         }
         if let source = current as? MapRowSource {
-            list.append(("Forget", false, { Sources.forget(source.source.name) }))
+            list.append((tr("source_forget"), false, { Sources.forget(source.source.name) }))
         }
         if let map = current as? MapRowInstalled {
             if let fix = map.fix, let entry = map.entry, downloads.progress[entry.id] == nil {
                 // shortcut: the iPhone downloads the whole region again where Android fetches only the missing files;
                 // fetch the parts alone when Downloads learns to add files to an installed map.
-                let label = fix == .update ? "Update" : "Get what is missing"
-                list.append(("\(label) · \(Self.size(entry.downloadBytes))", false, { downloads.start(entry) }))
+                let key = fix == .update ? "map_update_action" : "map_fetch_action"
+                list.append((tr(key, Int(entry.downloadBytes / 1_000_000)), false, { downloads.start(entry) }))
             }
-            list.append(("Delete", false, { panel = .deleteMap(map.map.stem) }))
+            list.append((tr("delete"), false, { panel = .deleteMap(map.map.stem) }))
         }
         if state.path.isEmpty {
-            list.append(("Close", false, { panel = nil }))
+            list.append((tr("close"), false, { panel = nil }))
         } else {
-            list.append(("Back", false, { panel = .maps(MapTab.download, Array(state.path.dropLast())) }))
+            list.append((tr("back"), false, { panel = .maps(MapTab.download, Array(state.path.dropLast())) }))
         }
         return VStack(alignment: .leading, spacing: 8) {
             // Out of the scrolled list, so that they are seen however long the list is, as on Android (C7a).
@@ -99,14 +99,27 @@ extension PanelView {
                 Text($0).font(.system(size: Look.small)).foregroundStyle(p.muted).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(Array(stride(from: 0, to: list.count, by: 3)), id: \.self) { i in
-                HStack(spacing: 8) {
-                    ForEach(i ..< min(i + 3, list.count), id: \.self) { j in
-                        wide(list[j].0, p, filled: list[j].1, destroys: list[j].0 == "Delete", list[j].2)
+                // Three to a line where the words fit (they do in English); else the first alone, or each alone.
+                let row = Array(list[i ..< min(i + 3, list.count)])
+                ViewThatFits(in: .horizontal) {
+                    buttonRow(row, p)
+                    VStack(spacing: 8) {
+                        buttonRow(Array(row.prefix(1)), p)
+                        buttonRow(Array(row.dropFirst()), p)
                     }
+                    VStack(spacing: 8) { ForEach(row.indices, id: \.self) { buttonRow([row[$0]], p) } }
                 }
             }
         }
         .padding(EdgeInsets(top: 8, leading: 14, bottom: 14, trailing: 14))
+    }
+
+    private func buttonRow(_ row: [(String, Bool, () -> Void)], _ p: Palette) -> some View {
+        HStack(spacing: 8) {
+            ForEach(row.indices, id: \.self) { j in
+                wide(row[j].0, p, filled: row[j].1, destroys: row[j].0 == tr("delete"), row[j].2)
+            }
+        }
     }
 
     private func act(_ action: MapAction, _ current: MapRow?, _ state: ChooserStateBrowsing) {
@@ -120,7 +133,7 @@ extension PanelView {
             if let area = Self.view(source.source, here) {
                 panel = .cut(source.source, area)
             } else {
-                mapsMessage = "The download did not work. Try again."
+                mapsMessage = tr("map_download_failed")
             }
         default:
             sourceName = ""
@@ -152,7 +165,7 @@ extension PanelView {
             } else {
                 panel = .maps(MapTab.download, [])
                 // After the panel's change, which clears the last message.
-                DispatchQueue.main.async { mapsMessage = "This source gave no map image for this area. Check its address." }
+                DispatchQueue.main.async { mapsMessage = tr("source_no_answer") }
             }
         }
     }
@@ -164,68 +177,68 @@ extension PanelView {
             case let .installed(missing, total):
                 panel = nil
                 // A cut with holes says so (D-63, audit finding 6).
-                here.show(missing > 0 ? "Map installed with holes: \(missing) of its \(total) tiles are missing." : "Map installed")
-            case .nothing: mapsMessage = "This source gave no map image for this area. Check its address."
-            case .failed: mapsMessage = "The download did not work. Try again."
+                here.show(missing > 0 ? tr("map_cut_missing", Int(missing), Int(total)) : tr("map_installed"))
+            case .nothing: mapsMessage = tr("source_no_answer")
+            case .failed: mapsMessage = tr("map_download_failed")
             }
         }
     }
 
     @ViewBuilder private func cutContent(_ source: TileSource, _ area: TileArea, _ p: Palette) -> some View {
         if let running = cutter.running {
-            Text("Downloading \(running.name)… \(Int(running.progress * 100)) %").font(.system(size: Look.text))
+            Text(tr("map_downloading", running.name, Int(running.progress * 100))).font(.system(size: Look.text))
                 .padding(EdgeInsets(top: 8, leading: 14, bottom: 4, trailing: 14))
             bar(running.progress, p)
-            note("Keep OSTIE on the screen: the cut waits while OSTIE is away, and goes on when you come back.", p)
-            wide("Cancel", p, filled: false) { cutter.cancel() }.padding(14)
+            note(tr("ios_cut_keep_open"), p)
+            wide(tr("cancel"), p, filled: false) { cutter.cancel() }.padding(14)
         } else {
             let tiles = area.count()
             let tooMany = CutPlan.shared.tooMany(area: area)
             let latitude = (area.southWest.lat + area.northEast.lat) / 2
-            note("The area is what the map shows now.", p)
+            note(tr("cut_area"), p)
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("From: \(Self.detail(area.minZoom, latitude))")
-                    Text("To: \(Self.detail(area.maxZoom, latitude))")
+                    Text(Self.detail("cut_detail_from", area.minZoom, latitude))
+                    Text(Self.detail("cut_detail_to", area.maxZoom, latitude))
                 }
                 .font(.system(size: Look.text)).frame(maxWidth: .infinity, alignment: .leading)
                 wide("▲", p, filled: false) { panel = .cut(source, CutPlan.shared.detail(area: area, source: source, by: 1)) }.frame(width: 64)
                 wide("▼", p, filled: false) { panel = .cut(source, CutPlan.shared.detail(area: area, source: source, by: -1)) }.frame(width: 64)
             }
             .padding(EdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14))
-            Text(tileBytes.map { "\(tiles) tiles, about \(max(1, $0 * tiles / 1_000_000)) MB" } ?? "\(tiles) tiles, measuring…")
+            Text(tileBytes.map { tr("cut_size", Int(tiles), Int(max(1, $0 * tiles / 1_000_000))) } ?? tr("cut_measuring", Int(tiles)))
                 .font(.system(size: Look.text)).padding(.horizontal, 14)
-            if tooMany { note("Too much: ask for less detail, or zoom the map in first.", p) }
-            note("Check the provider's terms of use.", p)
+            if tooMany { note(tr("cut_too_many"), p) }
+            note(tr("source_terms"), p)
             if let mapsMessage { note(mapsMessage, p) }
             HStack(spacing: 8) {
                 if !tooMany {
-                    wide("Download", p, filled: true) { startCut(source, area) }
+                    wide(tr("download"), p, filled: true) { startCut(source, area) }
                 }
-                wide("Back", p, filled: false) { panel = .maps(MapTab.download, []) }
+                wide(tr("back"), p, filled: false) { panel = .maps(MapTab.download, []) }
             }
             .padding(14)
         }
     }
 
     /// One end of a cut's detail, in words and in ground metres per point (D-62), as on Android.
-    static func detail(_ zoom: Int32, _ latitude: Double) -> String {
+    static func detail(_ key: String, _ zoom: Int32, _ latitude: Double) -> String {
         let words = switch CutDetail.companion.of(zoom: zoom) {
-        case .wide: "wide view, towns and main roads"
-        case .area: "area, villages and roads"
-        case .ground: "terrain, tracks and buildings"
-        case .fine: "fine, houses and footpaths"
-        default: "very fine, single trees and cars"
+        case .wide: tr("cut_level_wide")
+        case .area: tr("cut_level_area")
+        case .ground: tr("cut_level_ground")
+        case .fine: tr("cut_level_fine")
+        default: tr("cut_level_very_fine")
         }
         let metres = CutDetail.companion.metresPerPoint(zoom: zoom, latitude: latitude)
-        return "\(words) (\(NumberFormatter.localizedString(from: NSNumber(value: metres), number: .decimal)) m per point)"
+        return tr(key, words, NumberFormatter.localizedString(from: NSNumber(value: metres), number: .decimal))
     }
 
     /// Typing a source in (F-24), as Android's form: a name and an https address with {z}, {x} and {y}.
     @ViewBuilder func addSource(_ p: Palette) -> some View {
-        note("A map server, by its address, with {z}, {x} and {y} where the numbers of a tile go.", p)
+        note(tr("source_explain"), p)
         VStack(spacing: 10) {
-            TextField("", text: $sourceName, prompt: Text("Name").foregroundStyle(p.muted)).frame(minHeight: Look.button)
+            TextField("", text: $sourceName, prompt: Text(tr("source_name")).foregroundStyle(p.muted)).frame(minHeight: Look.button)
             TextField("", text: $sourceAddress, prompt: Text("https://…/{z}/{x}/{y}.png").foregroundStyle(p.muted))
                 .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 .frame(minHeight: Look.button)
@@ -233,21 +246,21 @@ extension PanelView {
         .font(.system(size: Look.text)).textFieldStyle(.plain)
         .padding(EdgeInsets(top: 6, leading: 14, bottom: 0, trailing: 14))
         .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner)).padding(.horizontal, 10)
-        note("Check the provider's terms of use.", p)
+        note(tr("source_terms"), p)
         if let mapsMessage { note(mapsMessage, p) }
         HStack(spacing: 8) {
-            wide("Add", p, filled: true) {
+            wide(tr("source_add_confirm"), p, filled: true) {
                 let source = TileSource(name: sourceName.trimmingCharacters(in: .whitespaces),
                                         template: sourceAddress.trimmingCharacters(in: .whitespaces),
                                         minZoom: 0, maxZoom: TileSource.companion.MAX_ZOOM)
                 guard source.isValid else {
-                    mapsMessage = "It takes a name, and an address that starts with https:// and contains {z}, {x} and {y}."
+                    mapsMessage = tr("source_invalid")
                     return
                 }
                 _ = Sources.add(source)
                 panel = .maps(MapTab.download, [])
             }
-            wide("Back", p, filled: false) { panel = .maps(MapTab.download, []) }
+            wide(tr("back"), p, filled: false) { panel = .maps(MapTab.download, []) }
         }
         .padding(14)
     }
@@ -255,14 +268,14 @@ extension PanelView {
     /// Asked before a map is deleted, as on Android.
     @ViewBuilder func deleteMap(_ stem: String, _ p: Palette) -> some View {
         let name = mapIndex.maps.first { $0.stem == stem }?.name ?? ""
-        Text("Delete the map \(name)?").font(.system(size: Look.text)).padding(EdgeInsets(top: 8, leading: 14, bottom: 4, trailing: 14))
-        note("Its names, relief and contour lines go with it. A ready-made region can be downloaded again.", p)
+        Text(tr("map_delete_ask", name)).font(.system(size: Look.text)).padding(EdgeInsets(top: 8, leading: 14, bottom: 4, trailing: 14))
+        note(tr("map_delete_note"), p)
         HStack(spacing: 8) {
-            wide("Delete", p, filled: false, destroys: true) {
+            wide(tr("delete"), p, filled: false, destroys: true) {
                 MapFolder.delete(stem)
                 panel = .maps(MapTab.mine, [])
             }
-            wide("Cancel", p, filled: false) { panel = .maps(MapTab.mine, []) }
+            wide(tr("cancel"), p, filled: false) { panel = .maps(MapTab.mine, []) }
         }
         .padding(14)
     }
@@ -291,12 +304,12 @@ extension PanelView {
     private func rowText(_ row: MapRow) -> (String, [String]) {
         switch row {
         case let map as MapRowInstalled:
-            let downloading = map.entry.flatMap { downloads.progress[$0.id] }.map { "Downloading \(Int(($0 ?? 0) * 100)) %" }
+            let downloading = map.entry.flatMap { downloads.progress[$0.id] }.map { tr("ios_downloading_percent", Int(($0 ?? 0) * 100)) }
             return (map.map.name, [
-                map.top ? "Shown first" : nil,
-                map.missing.isEmpty ? nil : "Missing: \(map.missing.map(Self.partText).joined(separator: ", "))",
-                map.update ? "Update available" : nil,
-                map.photo ? "Photo" : nil,
+                map.top ? tr("map_on_top") : nil,
+                map.missing.isEmpty ? nil : tr("map_missing", map.missing.map(Self.partText).joined(separator: ", ")),
+                map.update ? tr("map_update_available") : nil,
+                map.photo ? tr("map_photo_mark") : nil,
                 downloading,
                 Self.size(map.bytes),
                 map.map.addedAt.map { DateFormatter.localizedString(from: Date(timeIntervalSince1970: Double($0.int64Value) / 1000), dateStyle: .medium, timeStyle: .none) },
@@ -305,58 +318,57 @@ extension PanelView {
             return ("\(Self.groupName(group.id))  ›", [])
         case let region as MapRowRegion:
             let entry = region.entry
-            let downloading = downloads.progress[entry.id].map { "Downloading \(Int(($0 ?? 0) * 100)) %" }
+            let downloading = downloads.progress[entry.id].map { tr("ios_downloading_percent", Int(($0 ?? 0) * 100)) }
             return (entry.name, [
-                mapIndex.maps.contains { $0.regionId == entry.id } ? "Installed" : nil,
-                downloading ?? "\(entry.downloadBytes / 1_000_000) MB",
+                mapIndex.maps.contains { $0.regionId == entry.id } ? tr("map_installed_mark") : nil,
+                downloading ?? tr("size_mb", Int(entry.downloadBytes / 1_000_000)),
             ].compactMap { $0 })
         case let source as MapRowSource:
             let s = source.source
             // The zooms a source file gave (C7a); a typed source serves them all.
-            let zooms = s.minZoom > 0 || s.maxZoom < TileSource.companion.MAX_ZOOM ? "zooms \(s.minZoom) to \(s.maxZoom)" : nil
-            return (s.name, ["Cut this view", zooms].compactMap { $0 })
-        case is MapRowImport: return ("Import a map file…", [])
-        default: return ("Add a map source…", [])
+            let zooms = s.minZoom > 0 || s.maxZoom < TileSource.companion.MAX_ZOOM ? tr("source_zooms", Int(s.minZoom), Int(s.maxZoom)) : nil
+            return (s.name, [tr("source_cut_here"), zooms].compactMap { $0 })
+        case is MapRowImport: return (tr("import_file"), [])
+        default: return (tr("source_add"), [])
         }
     }
 
     static func headingText(_ heading: MapHeading) -> String {
         switch heading {
-        case .official: "Official maps"
-        case .own: "My own maps"
-        case .available: "Ready-made regions"
-        default: "From a map source"
+        case .official: tr("maps_official")
+        case .own: tr("maps_own")
+        case .available: tr("maps_available")
+        default: tr("maps_sources")
         }
     }
 
     static func actionText(_ action: MapAction) -> String {
         switch action {
-        case .putOnTop: "Show first"
-        case .openGroup: "Open"
-        case .download: "Download"
-        case .cut: "Cut"
-        default: "Choose"
+        case .putOnTop: tr("put_on_top")
+        case .openGroup: tr("open_group")
+        case .download: tr("download")
+        case .cut: tr("source_cut")
+        default: tr("choose")
         }
     }
 
     static func partText(_ part: String) -> String {
         switch part {
-        case MapPart.shared.NAMES: "names"
-        case MapPart.shared.RELIEF: "relief"
-        case MapPart.shared.CONTOURS: "contours"
-        default: "map"
+        case MapPart.shared.NAMES: tr("part_names")
+        case MapPart.shared.RELIEF: tr("part_relief")
+        case MapPart.shared.CONTOURS: tr("part_contours")
+        default: tr("part_map")
         }
     }
 
     /// A weight in megabytes, or in gigabytes from 1 GB, as on Android.
     static func size(_ bytes: Int64) -> String {
-        bytes >= 1_000_000_000 ? "\(bytes / 1_000_000_000) GB" : "\((bytes + 999_999) / 1_000_000) MB"
+        bytes >= 1_000_000_000 ? tr("size_gb", Int(bytes / 1_000_000_000)) : tr("size_mb", Int((bytes + 999_999) / 1_000_000))
     }
 
     /// The name of a group of the list of regions (D-82), as on Android; an id the app does not know, as written.
-    // shortcut: English only, a copy of Android's names, until the iPhone app is translated.
     static func groupName(_ id: String) -> String {
-        ["france": "France", "benelux": "Benelux", "belgium": "Belgium", "netherlands": "Netherlands", "luxembourg": "Luxembourg",
-         "germany": "Germany", "switzerland": "Switzerland", "italy": "Italy", "spain": "Spain", "test": "Test maps"][id] ?? id
+        let words = tr("group_\(id)")
+        return words == "group_\(id)" ? id : words
     }
 }

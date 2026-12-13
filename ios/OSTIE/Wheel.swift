@@ -10,14 +10,14 @@ enum WheelAction: CaseIterable {
     /// while measuring, *Line* keeps the measure as a line (block L1).
     func label(_ s: WheelState) -> String {
         switch self {
-        case .point: s.onPoint ? "Open the point" : "Point"
-        case .goThere: s.navigating ? "Stop guiding" : "Go there"
-        case .measure: s.measuring ? "End measure" : "Measure"
-        case .line: s.measuring ? "Keep as a line" : "Line"
-        case .keepMap: "Keep the map"
-        case .area: "Area"
-        case .track: s.tracking ? "Stop track" : "Track"
-        case .copyPosition: "Copy position"
+        case .point: s.onPoint ? tr("wheel_open") : tr("wheel_point")
+        case .goThere: s.navigating ? tr("wheel_stop_guiding") : tr("wheel_go_there")
+        case .measure: s.measuring ? tr("wheel_end_measure") : tr("wheel_measure")
+        case .line: s.measuring ? tr("wheel_keep_as_line") : tr("wheel_line")
+        case .keepMap: tr("wheel_keep")
+        case .area: tr("wheel_area")
+        case .track: s.tracking ? tr("wheel_stop_track") : tr("wheel_track")
+        case .copyPosition: tr("wheel_copy")
         }
     }
 
@@ -95,7 +95,7 @@ struct ActionsButton: View {
                 // A rim in the panel's colour: orange alone fades into an orange road (audit 3).
                 .overlay(Circle().strokeBorder(p.panel, lineWidth: Look.actionsRim))
         }
-        .accessibilityLabel("Actions")
+        .accessibilityLabel(tr("actions_button"))
     }
 }
 

@@ -50,7 +50,7 @@ final class Track: NSObject, ObservableObject, CLLocationManagerDelegate {
             waitingForPermission = .some(here)
             manager.requestWhenInUseAuthorization()
         case .denied, .restricted:
-            say("Location is off for OSTIE: iPhone Settings → OSTIE → Location")
+            say(tr("ios_location_off"))
         default:
             start(here)
         }
@@ -69,7 +69,7 @@ final class Track: NSObject, ObservableObject, CLLocationManagerDelegate {
         recorder.stop()
         recording = false
         changes += 1
-        if saying { say("Track saved") }
+        if saying { say(tr("track_stopped")) }
     }
 
     /// Every track of the session as a line, the one being recorded up to its last point; not those whose eye is shut.
@@ -79,7 +79,7 @@ final class Track: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     private func start(_ here: LatLon?) {
         let count = Notebook.shared.session.state().objects.values.filter { $0.kind == Kinds.shared.TRACK }.count + 1
-        recorder.start(name: "Track \(count)", here: here)
+        recorder.start(name: tr("track_name", count), here: here)
         since = Date()
         // Goes on in the background: OSTIE keeps running and iOS shows the blue indicator (`location` background mode).
         manager.allowsBackgroundLocationUpdates = true
@@ -87,7 +87,7 @@ final class Track: NSObject, ObservableObject, CLLocationManagerDelegate {
         manager.startUpdatingLocation()
         recording = true
         changes += 1
-        say("Track started")
+        say(tr("track_started"))
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
@@ -95,7 +95,7 @@ final class Track: NSObject, ObservableObject, CLLocationManagerDelegate {
         switch manager.authorizationStatus {
         case .notDetermined: return
         case .authorizedWhenInUse, .authorizedAlways: start(here)
-        default: say("Location is off for OSTIE: iPhone Settings → OSTIE → Location")
+        default: say(tr("ios_location_off"))
         }
         waitingForPermission = nil
     }
