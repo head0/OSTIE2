@@ -3,6 +3,23 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## Interface (D-93): U5 on iPhone, the same drawings (13/12/2026)
+
+**Done in code** (`ios/OSTIE`). The iPhone draws the files of `drawings/`: the icons of the map buttons, the wheel, the list's eye and the share buttons instead of Apple's system symbols, the eight everyday symbols instead of the emoji, the six hunting symbols instead of the plain dot. *Area* and *Keep the map* now look as on Android. The symbols panel has the core's four groups (*Everyday*, *Hunt*, *NATO units*, *Your own*), the empty tile says *Aa*, and the symbol's name, the text field and *Drop* stay under the list, always in sight. Screenshots and table: [`screenshots-u5-iphone/`](../screenshots-u5-iphone/README.md).
+
+- **No copy:** the Xcode project takes the folder `drawings/` into the app's bundle, as it takes `assets`: in `project.pbxproj`, one file reference (`../drawings`, a folder), its build file, one line in the main group and one in *Resources*. No build setting, no signing change. The SVG is read at run time by the core (`Drawing.parse`, tested on every file of the folder).
+- **Not used:** `PointSymbols.move` (up and down in the panel), as the iPhone takes no keys.
+- **Differs from Android:** six symbols a row in landscape too (the panel is narrower than Android's); the lists of points, lines and tracks still show no symbol at the start of a line.
+- **System symbols left:** none.
+
+**Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test`, simulator build; screenshots on the iPhone 16e simulator, landscape and one portrait; 0 red-night pixels with green or blue on the map with every symbol, the wheel and the panel. **Not checked:** a real iPhone; any touch (choosing a symbol, scrolling to the NATO units); VoiceOver; a point's own symbol scrolled into view from *Change the symbol*; the text field with the keyboard up.
+
+**For Hugo, on your iPhone** (after the merge, `git pull` in your copy, then ▶ in Xcode, landscape):
+
+1. On the map and in **Actions**: the icons are the Android ones; **Area** is a shape with five sides, **Keep the map** a frame with an arrow.
+2. **Actions** → **Point**: four groups; **Drop** stays at the bottom while the symbols scroll. Drop a **High seat**.
+3. **Red night**: the high seat is still a high seat, dark on a red disc.
+
 ## iPhone in French (13/12/2026)
 
 **Done in code.** The iPhone follows the phone's language, French or English, as Android does. Every word it shows is in `ios/OSTIE/en.lproj` and `fr.lproj` (`Localizable.strings`, and `InfoPlist.strings` for the location question and the file types), under Android's key and with Android's words wherever Android has the text. Numbers take the French comma (*1,9 km*); the text to paste, coordinates and the short reference keep their point. A line or an area made now is named *Ligne …*, *Zone …*; what was made before keeps its name. `IphoneWordsTest` (core, `jvmTest`) fails on a key missing in one language, on a word that is not Android's under Android's key, and on a text typed in a Swift view. Screenshots: [`screenshots-iphone-fr/`](../screenshots-iphone-fr/README.md).

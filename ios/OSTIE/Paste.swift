@@ -39,7 +39,7 @@ extension PanelView {
         } else {
             let all = pieces.joined(separator: "\n")
             note(tr("copied_messages", trN("messages", pieces.count)), bold: true)
-            ShareLink(item: all) { label(tr("share_in_a_message"), "square.and.arrow.up") }
+            ShareLink(item: all) { label(tr("share_in_a_message"), "ic_share") }
             line(tr("copy_again")) { UIPasteboard.general.string = all }
             if pieces.count > 1 {
                 section(tr("one_by_one"))
@@ -47,7 +47,7 @@ extension PanelView {
                     HStack(spacing: 0) {
                         line(tr("message_k_of_n", k + 1, pieces.count), sub: pieces[k]) { UIPasteboard.general.string = pieces[k] }
                         ShareLink(item: pieces[k]) {
-                            Image(systemName: "square.and.arrow.up").font(.system(size: Look.big)).frame(width: Look.eyeWidth, height: Look.line)
+                            Icon(name: "ic_share").frame(width: Look.eyeWidth, height: Look.line)
                         }
                         .accessibilityLabel(tr("share_in_a_message"))
                     }
@@ -147,11 +147,11 @@ extension PanelView {
             .padding(EdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14))
     }
 
-    private func label(_ text: String, _ symbol: String) -> some View {
+    private func label(_ text: String, _ icon: String) -> some View {
         HStack {
             Text(text).font(.system(size: Look.text))
             Spacer()
-            Image(systemName: symbol).font(.system(size: Look.big))
+            Icon(name: icon)
         }
         .padding(.horizontal, Look.padding).frame(minHeight: Look.line).contentShape(Rectangle())
     }

@@ -42,7 +42,7 @@ struct Icon: View {
     var box = Look.icon
 
     var body: some View {
-        Image(systemName: name).resizable().scaledToFit().padding(box / 12).frame(width: box, height: box)
+        Image(uiImage: Drawings.icon(name, box: box))
     }
 }
 

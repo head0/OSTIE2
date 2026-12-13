@@ -38,4 +38,12 @@ class IphoneOneLookTest {
                 .filterValues { it > 0 }
         assertEquals(allowed, found)
     }
+
+    @Test
+    fun U5_noSystemSymbolIsDrawn() {
+        // D-93, pick 5: the icons and symbols are the drawings of `drawings/`, on both phones. No exception today.
+        val system = Regex("""\bsystem(?:Name|Image):""")
+        val found = sources.filter { system.containsMatchIn(it.readText()) }.map { it.name }
+        assertTrue(found.isEmpty(), "Apple's system symbols: $found")
+    }
 }
