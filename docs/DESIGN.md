@@ -42,10 +42,11 @@ Each has its reason. A screen that breaks one is not finished.
 
 **6. Plain words** (manifesto, 1).
 - A name says what the thing does: *Keep the map*, *Go there*. The same thing has the same name on every screen and on both phones.
-- A number always has its unit. Two numbers side by side each say what they are. A bearing has three digits (*096° mag*; the mock-up).
-- ***Open*** *(audit 7): titles and section labels are in capitals on Android; the audit proposes sentence case everywhere.*
+- A number always has its unit. Two numbers side by side each say what they are (*Surface 1.7 km² · perimeter 6.4 km*). A bearing has three digits (*096° mag*; mils keep four), written in one place, the core's `AngleUnit.format`.
+- A decimal is written as the phone's language writes it: *1.9 km* in English, *1,9 km* in French (the core's `Numbers`, set by each phone from the language of its words). Text that is read back (the text to paste, coordinates, the short reference) keeps its point.
+- Sentence case everywhere: titles, section labels, headings, in both languages (D-93, pick 3). No capitals, no spaced letters.
 
-**7. One accent, for what is active** (the mock-up): the Actions button, the action chosen on the wheel, the main button of a panel, the chosen tab, the frame of what will be kept. ***Open*** *(audit 3): it also decorates, as an edge under each action of the wheel and beside the headings of the Maps screen; the audit proposes that it never does, the edge of the position readout excepted.*
+**7. One accent, for what is active** (the mock-up): the Actions button, the action chosen on the wheel, the main button of a panel, the chosen tab, the frame of what will be kept. It never decorates (D-93, pick 2): the edge of the position readout is its one edge, because on the night map the readout's panel and the map's ground are the same black. `OneLookTest` lists every file that draws with it, and why. Actions has a 3 dp rim in the panel's colour, so that its orange keeps an edge over an orange road (`Size.ACTIONS_RIM`).
 
 ## Colours of the panels
 
@@ -141,11 +142,11 @@ Use these. A new kind of line, button or heading is a change to this page first.
 - **Layers**, from the bottom: the map; what is drawn on it; the crosshair; the readout, the banners and the map buttons; one panel at most; the wheel on its veil.
 - **Readout.** Top left, 8 from the edges, 48 high or more. The position in the chosen format, then the short reference and the altitude, then the distance and bearing from me. Touching it opens the position formats. Taken away while the search or the wheel is open, never left half hidden (audit 5). Its 4 dp accent edge is the one mark of that kind in the app.
 - **Banner.** One per running activity (guiding, measure), under the readout, side by side; `FIGURE` then `READOUT`. Taken away while a panel is open (D-76).
-- **Map buttons.** Bottom left: zoom in, zoom out, My position (a row in landscape, a column in portrait). Bottom right, in a column: Menu, Search, Map, then Actions. While a gamepad is connected, each carries the letter of its button (D-59). On iPhone they are taken away while a panel, the search or the wheel is open, or a line is drawn.
-- **Wheel.** Eight actions, clockwise from the top: Point, Go there, Measure, Line, Keep the map, Area, Track, Copy position (D-71, D-74). Opened by Actions, a long press on the map, a long press on Volume + or the centre of the pad. An arrow selects the action on its side. Spread a little wider than high. An action already running says how to stop it.
+- **Map buttons.** Bottom left: zoom in, zoom out, My position (a row in landscape, a column in portrait). Bottom right, in a column: Menu, Search, Map, then Actions, with a 3 dp rim in the panel's colour. While a gamepad is connected, each carries the letter of its button (D-59). On iPhone they are taken away while a panel, the search or the wheel is open, or a line is drawn.
+- **Wheel.** Eight actions, clockwise from the top: Point, Go there, Measure, Line, Keep the map, Area, Track, Copy position (D-71, D-74). Opened by Actions, a long press on the map, a long press on Volume + or the centre of the pad. An arrow selects the action on its side. Spread a little wider than high. An action already running says how to stop it. The chosen action is filled with the accent; the others have no accent mark (audit 3).
 - **Panel.** Header (back ‹, title, close ✕), then lines; buttons that act on the selected line sit under the list, outside the scroll.
-- **Line.** Label; under it at most one line of secondary text; at its right a value in bold, a word, ✓ or ›. A rule under it.
-- **Section label.** `SMALL`, bold, `muted`, above a group of lines. It is not a line: never selected, does nothing.
+- **Line.** Label; under it at most one line of secondary text; at its right a value in bold, a word, ✓ or ›. A rule under it. In a list of things on the map, what the thing measures is under its name, each value named (*Length 3.7 km*); where it is, distance and bearing from the crosshair, is at its right (*3.9 km · 289° mag*), as in the search results.
+- **Section label.** `SMALL`, bold, `muted`, in sentence case, above a group of lines. It is not a line: never selected, does nothing. It is the one kind of heading inside a panel: the headings of the Maps screen and the group titles of the older menu are section labels too (`Section`).
 - **Tabs.** A row of two or three. The tab of a list says how many it holds (*Points 9*).
 - **Step buttons.** − and + instead of a slider, in fixed steps (see-through: 10 %).
 - **Digit pad.** Ten digits, dot, space, rub out, for a reference typed with gloves; *ABC* brings the phone's keyboard back.
@@ -161,7 +162,7 @@ Each of these is what a model, or a designer in a hurry, does by default. Here i
 4. A colour taken from a stock palette by habit. It has not been looked at against the map.
 5. The accent as decoration: an edge, an underline, a stripe, a dot (rule 7).
 6. More than two values joined by a middle dot; two values in the same unit with no word to tell them apart (rule 6).
-7. A whole label in capitals, or letters spaced out. ***Open*** *(audit 7).*
+7. A whole label in capitals, or letters spaced out (rule 6).
 8. A monospace font, a font shipped for the interface, a third weight, a new size (*Type*).
 9. Gradients, glows, blur, glass, see-through panels, a shadow as the only separation: decoration indoors, nothing outdoors (rules 1 and 2).
 10. Animation for its own sake (D-18).

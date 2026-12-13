@@ -141,6 +141,9 @@ object Size {
     /** Buttons that float on the map, and Actions; their icons. */
     const val MAP_BUTTON = 56
     const val ACTIONS_BUTTON = 68
+
+    /** A rim in the panel's colour around Actions: orange alone fades into an orange road (audit 3). */
+    const val ACTIONS_RIM = 3
     const val ICON = 26
     const val ACTIONS_ICON = 34
 

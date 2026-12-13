@@ -1,5 +1,6 @@
 package ostie.core.search
 
+import ostie.core.app.Numbers
 import ostie.core.grid.LatLon
 import ostie.core.grid.Mgrs
 import ostie.core.grid.ShortRef
@@ -72,11 +73,11 @@ object Search {
 
     private const val SAME_PLACE_METERS = 1000.0
 
-    /** "350 m", "4.2 km", "128 km". */
+    /** "350 m", "4.2 km" (or "4,2 km", see [Numbers]), "128 km". */
     fun distanceText(meters: Double): String =
         when {
             meters < 1000 -> "${meters.roundToInt()} m"
-            meters < 10_000 -> "${(meters / 100).roundToInt() / 10.0} km"
+            meters < 10_000 -> Numbers.mark("${(meters / 100).roundToInt() / 10.0} km")
             else -> "${(meters / 1000).roundToInt()} km"
         }
 

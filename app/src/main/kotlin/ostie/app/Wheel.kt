@@ -22,10 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -183,11 +180,8 @@ fun ActionWheel(
                     // A light ring sets each action off the darkened map (D-76).
                     .border(2.dp, p.ink.copy(alpha = Design.WHEEL_RING_ALPHA), ITEM_SHAPE)
                     .background(if (chosen) p.accent else p.button)
-                    .drawBehind {
-                        // The *Instrument* edge under each action.
-                        val edge = 3.dp.toPx()
-                        drawRect(p.accent, Offset(0f, size.height - edge), Size(size.width, edge))
-                    }.clickable { onChoose(action) }
+                    // No accent edge under each action: the accent marks the chosen one only (audit 3).
+                    .clickable { onChoose(action) }
                     .padding(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,

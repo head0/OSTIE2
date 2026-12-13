@@ -48,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ostie.core.Kinds
 import ostie.core.PointSymbols
@@ -210,7 +211,8 @@ private fun ColumnScope.ListScreen(
         return
     }
     val density = LocalDensity.current.density
-    val far = stringResource(R.string.distance_bearing)
+    // Distance over bearing at the right of a line: narrow, so that the measure under the name has room.
+    val far = stringResource(R.string.distance_over_bearing)
     val angles = lib.settings().angles
     Lines(lib.selected) {
         items.forEachIndexed { i, it ->
@@ -232,12 +234,12 @@ private fun ColumnScope.ListScreen(
                         on,
                         { lib.choose(i) },
                         it.name,
+                        // What it measures under its name, where it is at its right, as in the search (audit 7). One
+                        // value fits beside the distance: an area's surface, a line's length; the sheet gives both.
                         sub =
-                            listOfNotNull(
-                                it.surface?.let(::formatSurface),
-                                it.length?.let(::formatDistance),
-                                where,
-                            ).joinToString(" · "),
+                            it.surface?.let { s -> measures(formatSurface(s), null) }
+                                ?: measures(null, it.length?.let(::formatDistance)),
+                        value = where,
                         modifier = Modifier.weight(1f),
                         below = false,
                     ) {
@@ -298,15 +300,15 @@ private fun ColumnScope.SheetScreen(
     val big =
         when (LibraryTab.of(o.kind)) {
             LibraryTab.POINTS -> places.firstOrNull()?.let(position)
-            LibraryTab.TRACKS -> formatDistance(length(places))
+            LibraryTab.TRACKS -> measures(null, formatDistance(length(places)))
             LibraryTab.SHAPES ->
-                listOfNotNull(
+                measures(
                     ostie.core.Shapes
                         .surface(places)
                         .takeIf { area }
                         ?.let(::formatSurface),
                     formatDistance(ostie.core.Shapes.length(places, closed = area)),
-                ).joinToString(" · ")
+                )
         }
     big?.let {
         BasicText(
@@ -353,11 +355,7 @@ private fun ColumnScope.LayersScreen(lib: LibraryController) {
     val l = lib.layers()
     val yes = stringResource(R.string.state_yes)
     val no = stringResource(R.string.state_no)
-    BasicText(
-        stringResource(R.string.what_i_see).uppercase(),
-        style = smallStyle().copy(fontWeight = FontWeight.Bold),
-        modifier = Modifier.padding(start = Dimension.PANEL_PADDING.dp, top = 8.dp, bottom = 2.dp),
-    )
+    Section(stringResource(R.string.what_i_see))
     Lines(lib.selected) {
         layerLines(l).forEachIndexed { i, line ->
             item {
@@ -756,11 +754,30 @@ private fun Note(
 @Composable
 private fun Section(
     @StringRes title: Int,
-) = BasicText(
-    stringResource(title).uppercase(),
-    style = smallStyle().copy(fontWeight = FontWeight.Bold),
-    modifier = Modifier.padding(start = Dimension.PANEL_PADDING.dp, top = 10.dp, bottom = 2.dp),
-)
+) = Section(stringResource(title))
+
+/**
+ * The one kind of heading inside a panel: small, bold, `muted`, above its lines, in sentence case (audit 3 and 7).
+ * It is not a line: never selected, does nothing.
+ */
+@Composable
+internal fun Section(
+    title: String,
+    modifier: Modifier = Modifier.padding(start = Dimension.PANEL_PADDING.dp, top = 10.dp, bottom = 2.dp),
+) = BasicText(title, style = smallStyle().copy(fontWeight = FontWeight.Bold), maxLines = 1, modifier = modifier)
+
+/** What a line, a track or an area measures, each value with its name: never two bare numbers side by side. */
+@Composable
+internal fun measures(
+    surface: String?,
+    length: String?,
+): String? =
+    when {
+        surface != null && length != null -> stringResource(R.string.measure_area, surface, length)
+        length != null -> stringResource(R.string.measure_length, length)
+        surface != null -> stringResource(R.string.measure_surface, surface)
+        else -> null
+    }
 
 @Composable
 private fun RenameScreen(
@@ -812,7 +829,7 @@ internal fun Header(
     ) {
         if (back != null) Square("‹", back) else Box(Modifier.width(Dimension.PANEL_PADDING.dp))
         BasicText(
-            title.uppercase(),
+            title,
             style = lineStyle().copy(fontWeight = FontWeight.Bold),
             maxLines = 1,
             modifier = Modifier.weight(1f),
@@ -885,7 +902,12 @@ internal fun Line(
             value?.let {
                 BasicText(
                     it,
-                    style = lineStyle().copy(color = ink ?: Look.TEXT, fontWeight = FontWeight.Bold),
+                    style =
+                        lineStyle().copy(
+                            color = ink ?: Look.TEXT,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.End,
+                        ),
                 )
             }
         }

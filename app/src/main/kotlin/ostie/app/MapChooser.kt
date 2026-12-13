@@ -10,13 +10,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -104,7 +100,7 @@ private fun Where(
 ) {
     if (state.path.isNotEmpty()) {
         val path = listOf(stringResource(R.string.download)) + state.path.map { groupName(it) }
-        BasicText(path.joinToString(" › ").uppercase(), style = TEXT.copy(fontWeight = FontWeight.Bold))
+        BasicText(path.joinToString(" › "), style = TEXT.copy(fontWeight = FontWeight.Bold))
         return
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -114,17 +110,9 @@ private fun Where(
     }
 }
 
-/** A heading that reads as one, not as a line of the list: capitals behind an accent edge, the one of the readouts. */
+/** A heading of the Maps screen: the panels' one kind of heading, with no accent edge (audit 3). */
 @Composable
-private fun Heading(title: Int) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(Modifier.width(4.dp).fillMaxHeight().background(Look.ACCENT))
-        BasicText(stringResource(title).uppercase(), style = TEXT.copy(fontWeight = FontWeight.Bold))
-    }
-}
+private fun Heading(title: Int) = Section(stringResource(title), Modifier.padding(top = 10.dp, bottom = 2.dp))
 
 /** The words of a heading of the Maps screen. */
 private fun headingText(heading: MapHeading) =

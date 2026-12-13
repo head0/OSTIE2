@@ -16,11 +16,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ostie.core.app.colourHex
+import ostie.core.app.formatLength
 import ostie.core.app.formatSurface
 import ostie.core.map.MapNight
 import ostie.core.design.Size as Dimension
@@ -43,12 +45,15 @@ fun DrawPanel(
             back = null,
             onClose = draw::finish,
         )
+        // How many points, then what it measures with each value named (audit 7).
         val measured =
             listOfNotNull(
-                stringResource(R.string.draw_points, d.points.size),
-                d.surface.takeIf { d.area && it > 0 }?.let(::formatSurface),
-                d.length.takeIf { it > 0 }?.let(::formatLength),
-            ).joinToString(" · ")
+                pluralStringResource(R.plurals.n_points, d.points.size, d.points.size),
+                measures(
+                    d.surface.takeIf { d.area && it > 0 }?.let(::formatSurface),
+                    d.length.takeIf { it > 0 }?.let(::formatLength),
+                ),
+            ).joinToString("\n")
         BasicText(
             measured,
             style = text,
