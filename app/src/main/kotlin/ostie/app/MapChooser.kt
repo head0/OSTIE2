@@ -293,6 +293,7 @@ private fun groupName(id: String): String =
         "switzerland" -> R.string.group_switzerland
         "italy" -> R.string.group_italy
         "spain" -> R.string.group_spain
+        "test" -> R.string.group_test
         else -> null
     }?.let { stringResource(it) } ?: id
 

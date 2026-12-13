@@ -364,6 +364,6 @@ extension PanelView {
     // shortcut: English only, a copy of Android's names, until the iPhone app is translated.
     static func groupName(_ id: String) -> String {
         ["france": "France", "benelux": "Benelux", "belgium": "Belgium", "netherlands": "Netherlands", "luxembourg": "Luxembourg",
-         "germany": "Germany", "switzerland": "Switzerland", "italy": "Italy", "spain": "Spain"][id] ?? id
+         "germany": "Germany", "switzerland": "Switzerland", "italy": "Italy", "spain": "Spain", "test": "Test maps"][id] ?? id
     }
 }

@@ -145,6 +145,7 @@
     <string name="group_italy">Italie</string>
     <string name="open_group">Ouvrir</string>
     <string name="group_spain">Espagne</string>
+    <string name="group_test">Cartes de test</string>
     <string name="look">Aspect : %1$s</string>
     <string name="look_complete">complet</string>
     <string name="look_lines_only">traits seuls</string>

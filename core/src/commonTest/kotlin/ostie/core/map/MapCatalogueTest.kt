@@ -138,6 +138,12 @@ class MapCatalogueTest {
     }
 
     @Test
+    fun D82_theGroupOfTestMapsComesLast() {
+        val regions = tree(placed("metz", "test"), placed("provence", "france"), placed("luxembourg", "benelux"))
+        assertEquals(listOf("group france", "group benelux", "group test"), shown(regions))
+    }
+
+    @Test
     fun D82_aRegionWithNoPlaceInTheTreeStaysAtTheTop() {
         // Today's published catalogue has no group: its regions all show, as a flat list.
         val flat = MapCatalogue.parse(catalogue("luxembourg", "provence")).regions
