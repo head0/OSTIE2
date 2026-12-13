@@ -353,4 +353,38 @@
         <item>O</item>
         <item>NO</item>
     </string-array>
+
+    <!-- Field tools, block F2: sun and moon. -->
+    <string name="status_pills">Pastilles d\'état</string>
+    <string name="sky_sunrise">Lever du soleil</string>
+    <string name="sky_sunset">Coucher du soleil</string>
+    <string name="sky_dusk">Fin du jour</string>
+    <string name="sky_hunting">Lumière pour chasser</string>
+    <string name="sky_moon">Lune</string>
+    <string name="sky_hunting_offset">Lumière pour chasser : marge</string>
+    <string name="sky_dusk_short">Fin %1$s</string>
+    <string name="sky_hunting_value">Lumière pour chasser %1$s</string>
+    <string name="sky_today">Aujourd\'hui</string>
+    <string name="sky_tomorrow">Demain</string>
+    <string name="sky_moonrise">Lever de la lune</string>
+    <string name="sky_moonset">Coucher de la lune</string>
+    <string name="sky_none">—</string>
+    <string name="sky_polar_day">jour polaire</string>
+    <string name="sky_polar_night">nuit polaire</string>
+    <string name="sky_no_night">pas de nuit</string>
+    <string name="sky_no_daylight">pas de jour</string>
+    <string name="sky_moon_up">levée toute la journée</string>
+    <string name="sky_moon_down">pas levée</string>
+    <string name="sky_at_me">Environ : calculé pour votre position, à l\'heure du téléphone.</string>
+    <string name="sky_at_crosshair">Environ : calculé pour le réticule, à l\'heure du téléphone.</string>
+    <string-array name="moon_phases">
+        <item>Nouvelle lune</item>
+        <item>Premier croissant</item>
+        <item>Premier quartier</item>
+        <item>Gibbeuse croissante</item>
+        <item>Pleine lune</item>
+        <item>Gibbeuse décroissante</item>
+        <item>Dernier quartier</item>
+        <item>Dernier croissant</item>
+    </string-array>
 </resources>

@@ -26,6 +26,25 @@
 4. On a steep side you know, compare **Slope** with the **Measure**'s profile drawn straight down it.
 
 
+## Field tools (D-91): F2, sun and moon (13/12/2026)
+
+**Done in code on Android and in the core; the iPhone is to do.** *Settings* → *What is shown on the map* has **Status pills**: sunrise, sunset, end of daylight (civil dusk), light for hunting, moon, all off at first, and the margin of the light for hunting (±1 h; 0, 15, 30, 45 min, 1 h, 1 h 30, 2 h). Pills top right, left of the compass (under the position in portrait); touching one opens today and tomorrow. All computed in the core (`ostie.core.sky`, the Astronomical Almanac's low-precision formulas, no library, no network). Choices made where ADR 0009 left it open: the place is the phone's position once it has one, the crosshair before; one margin for both ends; where there is no time the pill says *polar day* or *polar night* (*no night* / *no daylight* for the end of daylight), or "—" on a day with no rise or no set; the moon pill gives the lit part, the sheet the phase, rise and set.
+
+**Checked:** core tests against the US Naval Observatory (Luxembourg at the solstices, equinoxes and today, Singapore, Cape Town, Tromsø and Longyearbyen in polar day and night): sun and moon within 1 minute on these values, moon lit part within 1 point; the tests allow 2 minutes for the sun and 3 for the moon, and near the poles the error can be larger. Android unit tests, `ktlintCheck`, debug APK (the two `MapStyleSameAsAndroidTest` tests still fail on this Windows PC only). On the emulator (S7 screen, landscape, Android 12): Settings, pills, sheet, day, night, red night (`screenshots-f2/`). **Not checked:** the Galaxy S7, French on screen, a day change with the app left open, a gamepad (the pills are touch only). Known: the pills can hide a grid number at the top right.
+
+**For Hugo, on the Galaxy S7 in airplane mode** (APK of the pull request):
+
+1. **Menu** → **Settings** → **What is shown on the map**, under *Status pills* the five lines *yes*.
+2. Turn the location on and wait for a fix in Luxembourg (or move the crosshair there before any fix).
+3. For Sunday 13/12/2026 the almanac gives: sunrise 08:24, sunset 16:35, end of daylight 17:13, moonrise 11:31, moonset 20:43, 17 % lit. Another day, compare with a weather site or an almanac: 2 minutes at most for the sun.
+4. Touch a pill: tomorrow is in the second column. Try the margin on the last line of the page, then check the pill in red night.
+
+**For the iPhone session** (nothing of this is in `ios/` yet):
+
+- Core, `ostie.core.sky`: `skyDay(place, dayStart, dayEnd)` with the local midnights in milliseconds since 1970 (`Calendar.current`, today and tomorrow) gives `sun`, `twilight` (`sets` is the end of daylight), `moon` (`rises`, `sets`, `noTime`), `moonLit`, `moonPhase`; `day.huntingLight(offsetMinutes)`; `clockText(at, utcOffsetSeconds)` with `TimeZone.current.secondsFromGMT(for:)` of that instant; `offsetText`, `nextHuntingOffset`, `DEFAULT_HUNTING_OFFSET`. In `ostie.core.app`: `SkyPill.entries`, all off until saved.
+- Strings and layout: the `sky_*`, `status_pills` and `moon_phases` entries of `app/src/main/res/values/strings.xml`; what each pill and sheet line writes is `app/src/main/kotlin/ostie/app/SkyPills.kt`.
+
+
 **To check on the Galaxy S7 after the night of 10/12/2026** (about ten minutes, in this order; install the APK of the last pull request):
 
 1. **I1.** The orange **Actions** button opens the wheel; a long press on **Volume +** opens it too, a short press still drops a point. Try the round buttons with gloves.

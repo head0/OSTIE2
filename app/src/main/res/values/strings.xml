@@ -355,4 +355,38 @@
         <item>W</item>
         <item>NW</item>
     </string-array>
+
+    <!-- Field tools, block F2: sun and moon. -->
+    <string name="status_pills">Status pills</string>
+    <string name="sky_sunrise">Sunrise</string>
+    <string name="sky_sunset">Sunset</string>
+    <string name="sky_dusk">End of daylight</string>
+    <string name="sky_hunting">Light for hunting</string>
+    <string name="sky_moon">Moon</string>
+    <string name="sky_hunting_offset">Light for hunting: offset</string>
+    <string name="sky_dusk_short">Dusk %1$s</string>
+    <string name="sky_hunting_value">Light for hunting %1$s</string>
+    <string name="sky_today">Today</string>
+    <string name="sky_tomorrow">Tomorrow</string>
+    <string name="sky_moonrise">Moonrise</string>
+    <string name="sky_moonset">Moonset</string>
+    <string name="sky_none">—</string>
+    <string name="sky_polar_day">polar day</string>
+    <string name="sky_polar_night">polar night</string>
+    <string name="sky_no_night">no night</string>
+    <string name="sky_no_daylight">no daylight</string>
+    <string name="sky_moon_up">up all day</string>
+    <string name="sky_moon_down">not up</string>
+    <string name="sky_at_me">About: computed for your position, in the phone\'s time zone.</string>
+    <string name="sky_at_crosshair">About: computed for the crosshair, in the phone\'s time zone.</string>
+    <string-array name="moon_phases">
+        <item>New moon</item>
+        <item>Waxing crescent</item>
+        <item>First quarter</item>
+        <item>Waxing gibbous</item>
+        <item>Full moon</item>
+        <item>Waning gibbous</item>
+        <item>Last quarter</item>
+        <item>Waning crescent</item>
+    </string-array>
 </resources>

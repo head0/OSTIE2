@@ -24,6 +24,9 @@ enum class ScreenMode {
     }
 }
 
+/** The pills of the sun and the moon on the map (block F2). All off until chosen. */
+enum class SkyPill { SUNRISE, SUNSET, END_OF_DAYLIGHT, HUNTING_LIGHT, MOON }
+
 /**
  * What the readout under the position can show (D-76), top to bottom: the lines of *What is shown on the
  * map*. What was always there stays on; the field tools are off until chosen.

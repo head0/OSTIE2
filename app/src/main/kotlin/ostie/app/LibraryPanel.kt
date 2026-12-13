@@ -54,6 +54,7 @@ import ostie.core.app.Credit
 import ostie.core.app.Credits
 import ostie.core.app.LibraryTab
 import ostie.core.app.ReadoutItem
+import ostie.core.app.SkyPill
 import ostie.core.app.colourHex
 import ostie.core.app.formatSurface
 import ostie.core.app.length
@@ -61,6 +62,7 @@ import ostie.core.app.placesOf
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
 import ostie.core.paste.PasteResult
+import ostie.core.sky.offsetText
 
 /** A line of the mock-up: 54 dp, for gloves (D-64, point 9). The eye button beside a line is 60 dp wide. */
 private val ROW = 54.dp
@@ -469,10 +471,11 @@ private fun ColumnScope.SettingsScreen(
     }
 }
 
-/** *What is shown on the map* (D-76): yes or no for each part of the readout under the position. */
+/** *What is shown on the map* (D-76): the readout under the position, then the pills of the sun and moon. */
 @Composable
 private fun ColumnScope.ShownScreen(lib: LibraryController) {
-    val shown = lib.settings().readout
+    val settings = lib.settings()
+    val shown = settings.readout
     val yes = stringResource(R.string.state_yes)
     val no = stringResource(R.string.state_no)
     Lines(lib.selected) {
@@ -486,6 +489,27 @@ private fun ColumnScope.ShownScreen(lib: LibraryController) {
                     value = if (readout in shown) yes else no,
                 )
             }
+        }
+        val pills = ReadoutItem.entries.size
+        SkyPill.entries.forEachIndexed { i, pill ->
+            item {
+                if (i == 0) Section(R.string.status_pills)
+                Line(
+                    pills + i == lib.selected,
+                    { lib.choose(pills + i) },
+                    stringResource(pillLabel(pill)),
+                    value = if (pill in settings.pills) yes else no,
+                )
+            }
+        }
+        val offset = pills + SkyPill.entries.size
+        item {
+            Line(
+                offset == lib.selected,
+                { lib.choose(offset) },
+                stringResource(R.string.sky_hunting_offset),
+                value = offsetText(settings.huntingOffset),
+            )
         }
     }
 }
@@ -886,7 +910,7 @@ private fun Modifier.lineBelow() =
 
 private fun lineStyle() = TextStyle(color = Look.TEXT, fontSize = Look.LINE, fontFeatureSettings = Look.DIGITS)
 
-private fun smallStyle() = TextStyle(color = Look.MUTED, fontSize = Look.SMALL, fontFeatureSettings = Look.DIGITS)
+internal fun smallStyle() = TextStyle(color = Look.MUTED, fontSize = Look.SMALL, fontFeatureSettings = Look.DIGITS)
 
 /** A line or an area in its own colour, filtered like the map at night. */
 @Composable
