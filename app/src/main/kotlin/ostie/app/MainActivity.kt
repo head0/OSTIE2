@@ -63,6 +63,7 @@ import ostie.core.grid.LatLon
 import ostie.core.grid.RangeRings
 import ostie.core.grid.Readout
 import ostie.core.grid.UtmProjection
+import ostie.core.map.ChooserState
 import ostie.core.map.MapFile
 import ostie.core.map.MapInfo
 import ostie.core.map.MapStyle
