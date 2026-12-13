@@ -140,12 +140,12 @@ final class Downloads: NSObject, ObservableObject, URLSessionDownloadDelegate {
                     for part in right where part != MapPart.shared.MAP { beside[MapFolder.ending(part)] = Self.file(region, part) }
                     MapFolder.add(map, name: entry.name, entry: entry, beside: beside)
                     let missing = Set(parts.keys).subtracting(right)
-                    self.message = missing.isEmpty ? "\(entry.name) is on the phone."
-                        : "\(entry.name) is on the phone, without its \(missing.sorted().joined(separator: ", "))."
+                    self.message = missing.isEmpty ? tr("ios_region_here", entry.name)
+                        : tr("ios_region_here_without", entry.name, missing.sorted().map(PanelView.partText).joined(separator: ", "))
                 } else {
                     self.message = arrived.contains(MapPart.shared.MAP)
-                        ? "\(entry.name): the map arrived damaged. Try again."
-                        : "\(entry.name) could not be downloaded. Try again."
+                        ? tr("ios_region_damaged", entry.name)
+                        : tr("ios_region_failed", entry.name)
                 }
                 self.forget(region)
             }

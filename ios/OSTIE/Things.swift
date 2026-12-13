@@ -16,13 +16,13 @@ extension PanelView {
         }
         let items = lists[Int(tab.ordinal)]
         HStack(spacing: 6) {
-            ForEach(Array(zip(["Points", "Tracks", "Lines"], [LibraryTab.points, .tracks, .shapes])), id: \.0) { label, t in
-                setTab("\(label) \(lists[Int(t.ordinal)].count)", chosen: t == tab, p) { panel = .things(t) }
+            ForEach(Array(zip(["tab_points", "tab_tracks", "tab_shapes"], [LibraryTab.points, .tracks, .shapes])), id: \.0) { key, t in
+                setTab(tr(key, lists[Int(t.ordinal)].count), chosen: t == tab, p) { panel = .things(t) }
             }
         }
         .padding(EdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10))
         if items.isEmpty {
-            Text("Nothing here yet").font(.system(size: Look.small)).foregroundStyle(p.muted).padding(Look.padding)
+            Text(tr("nothing_yet")).font(.system(size: Look.small)).foregroundStyle(p.muted).padding(Look.padding)
         } else {
             ForEach(items, id: \.self) { item in
                 HStack(spacing: 0) {
@@ -32,10 +32,10 @@ extension PanelView {
                             .opacity(item.shown ? 1 : Double(Design.shared.HIDDEN_ALPHA))
                             .frame(width: Look.eyeWidth, height: Look.line).contentShape(Rectangle())
                     }
-                    .accessibilityLabel("On the map")
+                    .accessibilityLabel(tr("on_the_map"))
                 }
             }
-            line(items.contains { $0.shown } ? "Hide all" : "Show all") {
+            line(items.contains { $0.shown } ? tr("hide_all") : tr("show_all")) {
                 let ids = items.map { $0.id as! AnyHashable }
                 if items.contains(where: \.shown) { notebook.hidden.formUnion(ids) } else { notebook.hidden.subtract(ids) }
             }
@@ -54,7 +54,7 @@ extension PanelView {
     private func whereIs(_ item: OstieCore.LibraryItem) -> String? {
         guard let d = item.distance.map({ Search.shared.distanceText(meters: $0.doubleValue) }) else { return nil }
         guard here.declination != nil, let b = item.bearingDegrees?.doubleValue else { return d }
-        return "\(d)\n\(angles.format(degrees: b)) mag"
+        return tr("distance_over_bearing", d, angles.format(degrees: b))
     }
 
     /// An object's sheet: where it is in large, then the lines of Android's mock-up the iPhone has so far.
@@ -70,46 +70,46 @@ extension PanelView {
             if point, let at = places.first, let me = here.map?.userLocation?.location, me.horizontalAccuracy >= 0 {
                 let mine = LatLon(lat: me.coordinate.latitude, lon: me.coordinate.longitude)
                 let d = Search.shared.distanceText(meters: UtmProjection.shared.distanceMeters(a: mine, b: at))
-                Text(here.magnetic(mine, at).map { "From me: \(d) · \(angles.format(degrees: $0)) mag" } ?? "From me: \(d)")
+                Text(here.magnetic(mine, at).map { tr("from_me", d, angles.format(degrees: $0)) } ?? tr("ios_from_me_no_bearing", d))
                     .font(.system(size: Look.small)).foregroundStyle(p.muted)
                     .padding(EdgeInsets(top: 2, leading: Look.padding, bottom: 2, trailing: Look.padding))
             }
             let track = o.kind == Kinds.shared.TRACK
             if point, let at = places.first {
-                line("Go there") {
+                line(tr("go_there")) {
                     panel = nil
                     Tools.shared.guide(at, here)
                 }
             }
-            if track { line("On the map", value: shown(o) ? "yes" : "no") { notebook.eye(o.id) } }
+            if track { line(tr("on_the_map"), value: shown(o) ? tr("state_yes") : tr("state_no")) { notebook.eye(o.id) } }
             if !places.isEmpty {
-                line("See on the map") {
+                line(tr("see_on_map")) {
                     panel = nil
                     see(places)
                 }
             }
-            if point { line("Change the symbol", value: "›") { panel = .symbols(id) } }
-            line("Rename", value: "›") {
+            if point { line(tr("change_symbol"), value: "›") { panel = .symbols(id) } }
+            line(tr("rename"), value: "›") {
                 name = o.name ?? ""
                 panel = .rename(id)
             }
             // A line or an area: each touch, the next of the format's colours (Android's `SheetAction.COLOUR`).
             if o.kind == Kinds.shared.LINE || area {
                 let colour = Colours.shared.from(code: o.fields[Fields.shared.COLOUR])
-                line("Colour", value: colour) { notebook.points.update(id: o.id, fields: [Fields.shared.COLOUR: Tools.next(colour)]) }
+                line(tr("draw_colour"), value: tr("colour_\(colour)")) { notebook.points.update(id: o.id, fields: [Fields.shared.COLOUR: Tools.next(colour)]) }
             }
             if point, let at = places.first {
-                line("Copy the position") {
+                line(tr("copy_the_position")) {
                     let text = ReadoutPanel.format(format).format(p: at)
                     UIPasteboard.general.string = text
-                    notebook.say("Position copied · \(text)")
+                    notebook.say(tr("position_copied", text))
                 }
             }
-            if !track { line("On the map", value: shown(o) ? "yes" : "no") { notebook.eye(o.id) } }
+            if !track { line(tr("on_the_map"), value: shown(o) ? tr("state_yes") : tr("state_no")) { notebook.eye(o.id) } }
             // Only its creator deletes an object (D-42): for the others there is no Delete line.
             if notebook.session.mayDecide(id: o.id) {
                 Button { panel = .delete(id) } label: {
-                    Text("Delete").font(.system(size: Look.text)).foregroundStyle(p.error)
+                    Text(tr("delete")).font(.system(size: Look.text)).foregroundStyle(p.error)
                         .padding(.horizontal, Look.padding).frame(maxWidth: .infinity, minHeight: Look.line, alignment: .leading)
                         .contentShape(Rectangle())
                 }
@@ -126,8 +126,8 @@ extension PanelView {
                 .submitLabel(.done).onSubmit { renamed(id) }
                 .focused($typing).onAppear { typing = true } // the keyboard comes up at once, as on Android (D-27)
             HStack(spacing: 8) {
-                wide("OK", p, filled: true) { renamed(id) }
-                wide("Cancel", p, filled: false) { panel = .sheet(id) }
+                wide(tr("ok"), p, filled: true) { renamed(id) }
+                wide(tr("cancel"), p, filled: false) { panel = .sheet(id) }
             }
         }
         .padding(14)
@@ -144,13 +144,13 @@ extension PanelView {
         return VStack(alignment: .leading, spacing: 10) {
             Text(o?.name ?? "").font(.system(size: Look.text))
             HStack(spacing: 8) {
-                wide("Delete", p, filled: false, destroys: true) {
+                wide(tr("delete"), p, filled: false, destroys: true) {
                     // A track deleted while it records stops first, as on Android.
                     if let o, Track.shared.isRecording(o.id) { Track.shared.stop(saying: false) }
                     if let o { notebook.points.delete(id: o.id) }
                     panel = .things(o.map { LibraryTab.companion.of(kind: $0.kind) } ?? .points)
                 }
-                wide("Cancel", p, filled: false) { panel = .sheet(id) }
+                wide(tr("cancel"), p, filled: false) { panel = .sheet(id) }
             }
         }
         .padding(14)
@@ -160,9 +160,9 @@ extension PanelView {
 /// The measures of a line or an area, each named, as Android's `measures`: two numbers side by side say what they are.
 func measures(_ surface: String?, _ length: String?) -> String? {
     switch (surface, length) {
-    case let (s?, l?): "Surface \(s) · perimeter \(l)"
-    case let (nil, l?): "Length \(l)"
-    case let (s?, nil): "Surface \(s)"
+    case let (s?, l?): tr("measure_area", s, l)
+    case let (nil, l?): tr("measure_length", l)
+    case let (s?, nil): tr("measure_surface", s)
     default: nil
     }
 }

@@ -3,6 +3,49 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## iPhone in French (13/12/2026)
+
+**Done in code.** The iPhone follows the phone's language, French or English, as Android does. Every word it shows is in `ios/OSTIE/en.lproj` and `fr.lproj` (`Localizable.strings`, and `InfoPlist.strings` for the location question and the file types), under Android's key and with Android's words wherever Android has the text. Numbers take the French comma (*1,9 km*); the text to paste, coordinates and the short reference keep their point. A line or an area made now is named *Ligne …*, *Zone …*; what was made before keeps its name. `IphoneWordsTest` (core, `jvmTest`) fails on a key missing in one language, on a word that is not Android's under Android's key, and on a text typed in a Swift view. Screenshots: [`screenshots-iphone-fr/`](../screenshots-iphone-fr/README.md).
+
+- **Words from the core:** colours and the facing letters are names in the core; the iPhone translates them with Android's words, as Android does from its own resources. The credits of *About, licences* stay in English on both phones.
+- **The hunting symbols of U5** are offered by the iPhone's panel since the merge: they have Android's names, and are still drawn as a plain dot until the iPhone's own U5.
+- **Changed in English too**, to take Android's words: *Retry* (was *Try again*), *yes*/*no* for the grid, *Update*/*Get what is missing* give megabytes only, the parts of a map are *the map*, *the names*…, a few messages lost their full stop.
+- **Differs from Android:** *A message copied* (nothing can be shared into OSTIE on iPhone yet); the messages at the end of a region's download name the region; the *Screen* setting, the location refused and the cut left in the background are the iPhone's own.
+- **A row of buttons too narrow for its words is broken in two** instead of shrinking them: on the Maps screen in landscape, *Montrer en premier* takes its own line, so the list above shows one map less.
+- **Does not fit on one line (D-59):** in the sheet of the sun and moon, *Lumière pour chasser ±1 h* and *Premier croissant* (the other long phases too, by their length) go on two lines.
+- **For Hugo to read:** Android's own French says *votre position* in the sheet of the sun and moon (*vous*, where the rest says *tu*); copied as it is. And the iPhone's own texts:
+
+| English | French |
+| --- | --- |
+| Add a map source | Ajouter une source de carte |
+| Keep OSTIE on the screen: the cut waits while OSTIE is away, and goes on when you come back. | Garde OSTIE à l'écran : la découpe attend quand tu quittes OSTIE, et reprend quand tu reviens. |
+| Delete the map? | Supprimer la carte ? |
+| Downloading … % | Téléchargement … % |
+| From me: … | De moi : … |
+| area | zone |
+| line | ligne |
+| point | point |
+| track | trace |
+| Location is off for OSTIE: iPhone Settings → OSTIE → Location | La localisation est coupée pour OSTIE : Réglages de l'iPhone → OSTIE → Position |
+| Opening …… | Ouverture de …… |
+| A message copied | Un message copié |
+| …: the map arrived damaged. Try again. | … : la carte est arrivée abîmée. Réessaie. |
+| … could not be downloaded. Try again. | … n'a pas pu être téléchargée. Réessaie. |
+| … is on the phone. | … est sur le téléphone. |
+| … is on the phone, without its …. | … est sur le téléphone, mais sans …. |
+| Screen | Écran |
+| Switches off normally | S'éteint normalement |
+| Stays on while OSTIE is in front | Reste allumé tant qu'OSTIE est devant |
+
+**Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test`, simulator build; screenshots on the iPhone 16e simulator with the app launched in French (the Mac's language untouched), landscape and portrait; 0 red-night pixels with green or blue on the shot taken. **Not checked:** a real iPhone; any touch; VoiceOver; the location question and the file types in French; on screen, the messages (import, download, cut, paste), the cut and add-a-source screens, the symbols panel, mils, and English after the change.
+
+**For Hugo, on your iPhone set to French** (after the merge, `git pull` in your copy, then ▶ in Xcode, landscape):
+
+1. Everything reads in French: the map, **Actions**, the menu, **Réglages**, **Mes points et traces**, **Cartes**, **Envoyer ou coller**.
+2. A distance reads *1,9 km*; the coordinates keep their point.
+3. Read the French table above, and say which texts to change.
+4. Set the iPhone (or OSTIE alone, in the iPhone's Settings) to English: everything is in English again.
+
 ## Interface (D-93): U5 on Android, one set of drawings, with the symbols of F3 (13/12/2026)
 
 **Done in code on Android and in the core.** Fix 5 of [`DESIGN-AUDIT-2026-12.md`](DESIGN-AUDIT-2026-12.md) (pick 5 of D-93, finding 8), with the hunting symbols of F3 ([ADR 0009](adr/0009-field-tools.md)); the rest of F3 (walking time, perimeter, rings around a point) is the next pull request. Screenshots and a table of what changed and why: [`screenshots-u5/`](../screenshots-u5/README.md).
@@ -21,6 +64,7 @@
 **For Hugo, on the Galaxy S7** (APK of the pull request): **Actions** → **Point**: the panel shows *Everyday*, *Hunt*, *NATO units*, *Your own*, and its buttons stay at the bottom in landscape; drop a *High seat*; switch to red night (**Menu** → **Settings**): the high seat is still a high seat, dark on a red disc. On the iPhone, the same drawings come with its own U5.
 
 **Not verified:** the Galaxy S7; a gamepad (up and down in the panel are covered by a core test, not pressed); TalkBack; the point sheet and the lists of points with the new symbols (the same `SymbolIcons`); a new line named in French (reasoned from the code, not shot); the iPhone, which still draws system symbols and emoji.
+
 
 ## Interface (D-93): U3, words and numbers, the accent's edges (13/12/2026)
 
@@ -41,7 +85,7 @@
 
 **iPhone, 13/12/2026, done in code** (`ios/OSTIE`). Section labels and Maps headings in sentence case, one kind of heading; no accent edge on the wheel or beside the headings; Actions has its rim; the lists name the measure under the name, with distance over bearing at the right; the sheet says *Surface … · perimeter …*; the drawing panel says *1 point* / *4 points* and the named measures on the next line, its length now written by the core's `formatLength`. `IphoneOneLookTest` (core, `jvmTest`) fails on capitals or a new use of the accent in `ios/OSTIE`. Screenshots and table: [`screenshots-u3-iphone/`](../screenshots-u3-iphone/README.md).
 
-- **French decimals: the point stays on iPhone, to be confirmed.** The app's words are English only. Following the phone's language would have given a French comma among English words (*Length 3,7 km*), which reads as a mistake and contradicts the rule of `DESIGN.md` (the mark of the language of the words). The iPhone therefore sets `Numbers.decimalMark` from the language its words are shown in: a point today, a comma by itself when a French translation is added. If Hugo wants the comma now on a French phone, it is one line in `OstieApp.swift`.
+- **French decimals:** a point while the iPhone's words were English only; a comma in French since the iPhone is in French (above).
 
 **Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test`, simulator build, 12 screenshots on the iPhone 16e simulator, landscape, day and red night; 0 red-night pixels with green or blue. **Not checked:** a real iPhone; any touch; VoiceOver; portrait; a French phone (judged from the code, not shot); *1 point* and the older Settings screens on screen.
 
@@ -50,7 +94,6 @@
 1. **Menu** → **My points and tracks** → **Lines**: each line says what it measures (*Length …*, *Surface …*) under its name, and how far it is and in which direction at its right.
 2. **Actions**: no orange line under the choices; the orange button has a dark rim.
 3. **Maps**: the headings are small grey words, with no orange bar and no capitals.
-4. Say whether numbers should stay *1.9 km* while the app is in English, even with your iPhone in French.
 
 ## Interface (D-93): U2, states, red night, targets, nothing half hidden (13/12/2026)
 

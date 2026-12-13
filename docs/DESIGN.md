@@ -38,7 +38,7 @@ Each has its reason. A screen that breaks one is not finished.
 - No slider, no drag, no small target, no fine gesture (D-64 point 9). A pinch is never required: the map has zoom buttons (the mock-up).
 - A label fits on one line, in English and in French, in landscape and in portrait (D-59). Landscape first.
 
-**5. One design, two phones** (D-70, D-88). Same layout, same words, same icons, same colours and sizes. A phone keeps only its safe areas, its back gesture and its font. A value is written once and named on this page. ***Open*** *(audit 1): the iPhone still uses system symbols for icons; since U5 the drawings it is to read are in `drawings/` (see* Icons*). Its colours, sizes and corners are the core's since block U1; its zoom buttons, the places of its map buttons and its states are Android's since U2.*
+**5. One design, two phones** (D-70, D-88). Same layout, same words, same icons, same colours and sizes. A phone keeps only its safe areas, its back gesture and its font. A value is written once and named on this page. ***Open*** *(audit 1): the iPhone still uses system symbols for icons; since U5 the drawings it is to read are in `drawings/` (see* Icons*). Its colours, sizes and corners are the core's since block U1; its zoom buttons, the places of its map buttons and its states are Android's since U2.* Both phones speak French or English, after the phone: the iPhone keeps Android's keys and words (`ios/OSTIE/*.lproj`, checked by `IphoneWordsTest`).
 
 **6. Plain words** (manifesto, 1).
 - A name says what the thing does: *Keep the map*, *Go there*. The same thing has the same name on every screen and on both phones.
@@ -193,6 +193,6 @@ Each of these is what a model, or a designer in a hurry, does by default. Here i
 | Night and red night | — | — | `core/…/map/MapNight.kt`, `assets/map/night.json` |
 | The map's own style | — | — | `assets/map/style.json`, `contours-layers.json`, `core/…/map/MapStyle.kt` |
 | Icons and point symbols | Made at build time from `drawings/` (`app/build.gradle.kts`); the symbols drawn by `SymbolIcons.kt` | Names of system symbols in each view; `WheelIcon`; emoji in `Symbols.swift` (until its block reads `drawings/`) | `drawings/icons/*.svg`, `drawings/symbols/*.svg`; the symbols, their groups and order in `core/…/PointSymbols.kt` |
-| Words | `res/values/strings.xml`, `values-fr/` | Typed in English in each view | — |
+| Words | `res/values/strings.xml`, `values-fr/` | `ios/OSTIE/en.lproj`, `fr.lproj`, with Android's keys and words (`IphoneWordsTest`) | — |
 
 Since block U1 (fix 1 of the audit, D-93) every colour of both phones, and every size this page names, is in `Design.kt` (spacings it does not name, such as 4, 10 or 12 between parts, stay in the screens), and `ColoursOnlyInTheCoreTest` (core, `jvmTest`) fails on a colour typed in `app/src/main` or `ios/OSTIE`: a hex colour, `Color(0x…)`, `Color.rgb(…)`, `Color(red:…)` or a named colour. Its allow-list is empty since U5: Android's drawn icons are made from `drawings/` at build time, outside the folders it reads. On the iPhone, red night lays a filter that keeps only red over the system's own sheets. The test does not see a text size or a corner typed in a view.
