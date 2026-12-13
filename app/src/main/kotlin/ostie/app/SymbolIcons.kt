@@ -40,17 +40,6 @@ object SymbolIcons {
             "unknown" to Color.rgb(255, 255, 128),
         )
 
-    /** The name of the image on the map: one per symbol, one per custom glyph. */
-    fun imageName(
-        symbol: String?,
-        glyph: String?,
-    ): String =
-        when {
-            symbol == PointSymbols.CUSTOM && !glyph.isNullOrBlank() -> "custom:$glyph"
-            symbol != null && PointSymbols.find(symbol) != null -> symbol
-            else -> PointSymbols.POINT
-        }
-
     fun bitmap(
         symbol: String,
         glyph: String?,

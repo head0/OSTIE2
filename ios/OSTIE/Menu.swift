@@ -8,6 +8,8 @@ enum Panel: Equatable {
     case formats(LatLon)
     /// *My points and tracks*, one tab; an object's sheet, its new name, the question before deleting it (block I2).
     case things(LibraryTab), sheet(String), rename(String), delete(String)
+    /// The symbol panel: for a new point under the crosshair, or for this point (F-03).
+    case symbols(String?)
 }
 
 /// The panel of the mock-up, as Android's `LibraryPanel.kt`: a side panel in landscape, from the bottom in portrait;
@@ -27,6 +29,8 @@ struct PanelView: View {
     @AppStorage("screen") private var screen = ScreenMode.companion.DEFAULT.name
     @State private var picked = 0
     @State var name = ""
+    @State var pick = 0
+    @State var glyph = ""
     @FocusState var typing: Bool
 
     var body: some View {
@@ -55,6 +59,7 @@ struct PanelView: View {
         case let .sheet(id): notebook.object(id)?.name ?? ""
         case .rename: "Rename"
         case .delete: "Delete for good?"
+        case let .symbols(id): id.flatMap { notebook.object($0)?.name } ?? "New point"
         default: "OSTIE"
         }
     }
@@ -65,7 +70,7 @@ struct PanelView: View {
         case .about: .settings
         case .things: .menu
         case let .sheet(id): .things(notebook.object(id).map { LibraryTab.companion.of(kind: $0.kind) } ?? .points)
-        case let .rename(id), let .delete(id): .sheet(id)
+        case let .rename(id), let .delete(id), let .symbols(id?): .sheet(id)
         default: nil
         }
     }
@@ -79,6 +84,7 @@ struct PanelView: View {
         case let .sheet(id): sheet(id, p)
         case let .rename(id): rename(id, p)
         case let .delete(id): delete(id, p)
+        case let .symbols(id): symbols(id, p)
         default:
             line("My points and tracks", value: "›") { panel = .things(.points) }
             line("My maps", value: "›") { panel = nil; openMaps() }

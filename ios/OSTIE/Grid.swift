@@ -22,8 +22,9 @@ final class Grid: NSObject, MLNMapViewDelegate {
         // My points are drawn again at each change, and when an eye opens or closes.
         let notebook = Notebook.shared
         watch = notebook.$changes.combineLatest(notebook.$hidden).receive(on: DispatchQueue.main).sink { [weak self] _ in
-            self?.points?.shape = notebook.features()
-            self?.tools.drawShapes()
+            guard let self else { return }
+            points?.shape = notebook.features(view?.style, theme)
+            tools.drawShapes()
         }
         // The drawing, the measure and the target, at each change of a tool (after it, hence `DispatchQueue.main`).
         let t = Tools.shared
@@ -76,7 +77,7 @@ final class Grid: NSObject, MLNMapViewDelegate {
         style.addLayer(text)
         tools.addShapes(style, theme) // the lines and areas under my points, as on Android
         points = Notebook.addLayer(style, theme) // over the grid
-        points?.shape = Notebook.shared.features()
+        points?.shape = Notebook.shared.features(style, theme)
         tools.addMarks(style)
         self.view = view
         tools.drawShapes()

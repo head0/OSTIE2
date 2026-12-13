@@ -29,8 +29,8 @@ import androidx.compose.ui.unit.dp
 import ostie.core.ObjectId
 import ostie.core.PointSymbols
 
-/** What the symbol panel offers, in order: everyday symbols, NATO units, then the user's own. */
-val SYMBOL_CHOICES: List<String> = PointSymbols.all.map { it.id } + PointSymbols.CUSTOM
+/** What the symbol panel offers, in order (the core's). */
+val SYMBOL_CHOICES: List<String> = PointSymbols.choices
 
 /** Symbols per line: up and down move by this much. */
 const val SYMBOL_COLUMNS = 6
