@@ -5,6 +5,7 @@ import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
@@ -17,10 +18,13 @@ import ostie.core.Fields
 import ostie.core.Kinds
 import ostie.core.LinePath
 import ostie.core.MapObject
+import ostie.core.PointRings
 import ostie.core.PointSymbols
 import ostie.core.app.colourHex
 import ostie.core.design.MapColours
 import ostie.core.grid.LatLon
+import ostie.core.grid.RangeRings
+import ostie.core.grid.UtmProjection
 import ostie.core.map.MapNight
 
 // What OSTIE draws on top of the map: each thing is a source named `id` and a layer `id-layer`.
@@ -113,6 +117,68 @@ fun Style.pointFeatures(
 
 private const val COLOUR = "colour"
 private const val HALO = "halo"
+private const val RING_LABEL = "label"
+
+/** The rings kept on the points (F3, D-91 point 6): each circle, and its distance at its top. */
+fun ringFeatures(points: List<MapObject>): FeatureCollection =
+    FeatureCollection.fromFeatures(
+        points.flatMap { o ->
+            val lat = o.lat ?: return@flatMap emptyList()
+            val lon = o.lon ?: return@flatMap emptyList()
+            val centre = runCatching { LatLon(lat, lon) }.getOrNull() ?: return@flatMap emptyList()
+            PointRings.read(o.fields[Fields.RINGS]).flatMap { r ->
+                val top = UtmProjection.destination(centre, 0.0, r.toDouble())
+                listOf(
+                    Feature.fromGeometry(
+                        LineString.fromLngLats(
+                            RangeRings.ring(centre, r.toDouble()).map { Point.fromLngLat(it.lon, it.lat) },
+                        ),
+                    ),
+                    Feature.fromGeometry(Point.fromLngLat(top.lon, top.lat)).apply {
+                        addStringProperty(RING_LABEL, PointRings.text(listOf(r)))
+                    },
+                )
+            }
+        },
+    )
+
+/** Under the points: a white casing, the dashed ring, its distance with a white halo; through `MapNight.overlay`. */
+fun Style.addPointRings(
+    id: String,
+    rings: FeatureCollection,
+) {
+    addSource(GeoJsonSource(id, rings))
+    val line = Expression.eq(Expression.geometryType(), Expression.literal("LineString"))
+    addLayer(
+        LineLayer("$id-casing", id)
+            .withProperties(
+                PropertyFactory.lineColor(ink(MapColours.WHITE)),
+                PropertyFactory.lineWidth(MapColours.POINT_RING_CASING),
+            ).withFilter(line),
+    )
+    addLayer(
+        LineLayer("$id-layer", id)
+            .withProperties(
+                PropertyFactory.lineColor(ink(MapColours.POINT_RING)),
+                PropertyFactory.lineWidth(MapColours.POINT_RING_WIDTH),
+                PropertyFactory.lineDasharray(arrayOf(MapColours.POINT_RING_DASH, MapColours.POINT_RING_GAP)),
+            ).withFilter(line),
+    )
+    addLayer(
+        SymbolLayer("$id-labels", id)
+            .withProperties(
+                PropertyFactory.textField(Expression.get(RING_LABEL)),
+                // The only fonts shipped with the app.
+                PropertyFactory.textFont(arrayOf("NotoSans-Regular")),
+                PropertyFactory.textSize(MapColours.POINT_RING_TEXT_SIZE),
+                PropertyFactory.textColor(ink(MapColours.POINT_RING)),
+                PropertyFactory.textHaloColor(ink(MapColours.WHITE)),
+                PropertyFactory.textHaloWidth(MapColours.GRID_NUMBER_HALO),
+                PropertyFactory.textAnchor(Property.TEXT_ANCHOR_BOTTOM),
+                PropertyFactory.textAllowOverlap(true),
+            ).withFilter(Expression.eq(Expression.geometryType(), Expression.literal("Point"))),
+    )
+}
 
 private fun shapeFeature(
     points: List<LatLon>,

@@ -128,6 +128,7 @@ What OSTIE draws over it today: the values are in `MapColours` (`core/…/design
 | A line or an area | One of eight (`MapColours.DRAWING`): red `#E53935`, orange `#FB8C00`, yellow `#FDD835`, green `#43A047`, blue `#1E88E5`, purple `#8E24AA`, black `#212121`, white `#FAFAFA` | Line 3 px over a casing of 6 px at 50 %, white under black, blue and purple, black under the others; an area filled at 18 % |
 | A plain point | `#E5484D` | Disc of radius 7, white ring |
 | A symbol of the app (eight everyday, six of the hunt) | Its drawing in `#222222`, one colour | On a white disc of 36 dp with a ring in `#222222`; the drawing 20 dp across; all three through `MapNight.overlay`, so in red night a dark red drawing on a bright red disc, told by its shape (rule 3, U5) |
+| Rings around a point (F3) | `#222222` over a white casing | Dashed line 1.5 px (3 on, 2 off) over a white line of 4 px, under the points; its distance (*100 m*) at its top, 13 px with a white halo; all through `MapNight.overlay`. Told from the measure's rings by the dashes, the casing and the colour (rule 3) |
 | One's own symbol | Letters or an emoji in `#222222` | On the same disc; the user's own, so the one place an emoji may be drawn |
 | A NATO unit | The standard's fills: friend `#80E0FF`, hostile `#FF8080`, neutral `#AAFFAA`, unknown `#FFFF80` | The standard's frames, black line of 2 dp (D-14) |
 

@@ -132,6 +132,8 @@ fun MapScreen(
     draw: DrawController,
     formatPlace: (LatLon) -> String,
     fromMeTo: (LatLon) -> Pair<Double, Double>?,
+    /** Minutes to walk along places, one place being the way from me (F3); `null` when not known. */
+    walk: (List<LatLon>) -> Int?,
 ) {
     val chooser = maps.state
     val gap = with(LocalDensity.current) { PANELS_GAP.toPx() }
@@ -264,6 +266,7 @@ fun MapScreen(
                     library,
                     formatPlace,
                     fromMeTo,
+                    walk,
                     if (landscape) {
                         Modifier.align(Alignment.CenterEnd).width(LIBRARY_WIDTH).padding(Dimension.GAP.dp)
                     } else {

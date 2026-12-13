@@ -90,8 +90,11 @@ message Paste {
   repeated uint32 count = 4; // one per element that is not a point: its number of points
   repeated sint32 coord = 5; // latitude then longitude of every point, in 1/100000 degree, each minus the previous one of its axis (the first minus 0)
   repeated string glyph = 6; // one per point whose symbol is custom, in order
+  repeated uint32 rings = 7; // per point, in order: its number of rings, then each radius in metres; left out when no point has rings
 }
 ```
+
+**Rings around a point** (field 7, F3, December 2026). Written only when at least one point of the text has rings, so a text without rings is byte for byte what it was. A version that knows field 7 reads, for each point, a count then that many radii (whole metres, 1 to 20 000, at most four: what `PointRings` keeps); a column cut short leaves the points after it without rings. An older version skips the unknown field (a decoder must skip any field number it does not know): the points, their names and symbols arrive, the rings alone are lost. Worked example and its reading by an older version: `rings` in `tools/paste/vectors.json`.
 
 A kind the reader does not know is skipped with its points (every kind but a point has a count, so the rest still reads). Which Kotlin library writes it is chosen with the code; the wire format is small enough to write by hand, as the script does.
 

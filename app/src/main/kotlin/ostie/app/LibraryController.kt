@@ -4,8 +4,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import ostie.core.Colours
+import ostie.core.Fields
 import ostie.core.MapObject
 import ostie.core.ObjectId
+import ostie.core.PointRings
 import ostie.core.Session
 import ostie.core.app.LibraryItem
 import ostie.core.app.LibraryTab
@@ -136,6 +138,12 @@ class LibraryController(
         fun recolour(
             o: MapObject,
             colour: String,
+        )
+
+        /** The rings kept on a point (F3): radii in metres, none when empty. */
+        fun setRings(
+            o: MapObject,
+            rings: List<Int>,
         )
 
         /** The eye of an object changed: draw the map again. */
@@ -514,6 +522,11 @@ class LibraryController(
                 changes++
             }
             SheetAction.COPY_POSITION -> places.firstOrNull()?.let(host::copy)
+            SheetAction.RINGS -> {
+                val now = PointRings.choices.indexOf(PointRings.read(o.fields[Fields.RINGS]))
+                host.setRings(o, PointRings.choices[(now + 1) % PointRings.choices.size])
+                changes++
+            }
             SheetAction.ON_MAP -> {
                 hidden = toggled(hidden, o.id)
                 host.hiddenChanged()

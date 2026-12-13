@@ -83,6 +83,7 @@ fun LibraryPanel(
     lib: LibraryController,
     position: (LatLon) -> String,
     fromMe: (LatLon) -> Pair<Double, Double>?,
+    walk: (List<LatLon>) -> Int?,
     modifier: Modifier = Modifier,
 ) {
     val s = lib.screen ?: return
@@ -125,7 +126,7 @@ fun LibraryPanel(
                     }
                 }
             is LibraryScreen.Lists -> ListScreen(lib, s.tab)
-            is LibraryScreen.Sheet -> if (o != null) SheetScreen(lib, o, position, fromMe)
+            is LibraryScreen.Sheet -> if (o != null) SheetScreen(lib, o, position, fromMe, walk)
             is LibraryScreen.Rename -> RenameScreen(lib, s.text)
             LibraryScreen.Layers -> LayersScreen(lib)
             LibraryScreen.Settings -> SettingsScreen(lib, position)
@@ -235,7 +236,8 @@ private fun ColumnScope.ListScreen(
                         { lib.choose(i) },
                         it.name,
                         // What it measures under its name, where it is at its right, as in the search (audit 7). One
-                        // value fits beside the distance: an area's surface, a line's length; the sheet gives both.
+                        // value fits beside the distance: an area's surface, a line's length; the sheet gives both, the
+                        // perimeter too (F3: tried here, it was cut on a 1440 px wide screen in English).
                         sub =
                             it.surface?.let { s -> measures(formatSurface(s), null) }
                                 ?: measures(null, it.length?.let(::formatDistance)),
@@ -294,6 +296,7 @@ private fun ColumnScope.SheetScreen(
     o: ostie.core.MapObject,
     position: (LatLon) -> String,
     fromMe: (LatLon) -> Pair<Double, Double>?,
+    walk: (List<LatLon>) -> Int?,
 ) {
     val places = placesOf(o)
     val area = o.kind == ostie.core.Kinds.AREA
@@ -326,6 +329,21 @@ private fun ColumnScope.SheetScreen(
             )
         }
     }
+    // The walking time (F3): from me to a point; along a line; around an area. None outside the relief.
+    if (o.kind != ostie.core.Kinds.TRACK && places.isNotEmpty()) {
+        val path = if (area) places + places.first() else places
+        walk(path)?.let {
+            BasicText(
+                stringResource(
+                    R.string.walk,
+                    ostie.core.app.Walking
+                        .text(it),
+                ),
+                style = smallStyle(),
+                modifier = Modifier.padding(horizontal = Dimension.PANEL_PADDING.dp, vertical = 2.dp),
+            )
+        }
+    }
     val yes = stringResource(R.string.state_yes)
     val no = stringResource(R.string.state_no)
     Lines(lib.selected) {
@@ -340,6 +358,12 @@ private fun ColumnScope.SheetScreen(
                             SheetAction.ON_MAP -> if (o.id in lib.hidden) no else yes
                             SheetAction.SYMBOL, SheetAction.RENAME -> "›"
                             SheetAction.COLOUR -> stringResource(colourLabel(o.colour))
+                            SheetAction.RINGS ->
+                                ostie.core.PointRings
+                                    .read(o.fields[ostie.core.Fields.RINGS])
+                                    .takeIf { it.isNotEmpty() }
+                                    ?.let(ostie.core.PointRings::text)
+                                    ?: no
                             else -> null
                         },
                     colour = if (action == SheetAction.DELETE) Look.ERROR else Look.TEXT,

@@ -34,8 +34,11 @@ class PasteVectorsTest {
         from: JsonObject = vectors,
     ): List<String> = from.getValue(key).jsonArray.map { it.jsonPrimitive.content }
 
-    private fun elements(key: String): List<PasteElement> =
-        example.getValue(key).jsonArray.map { e ->
+    private fun elements(
+        key: String,
+        from: JsonObject = example,
+    ): List<PasteElement> =
+        from.getValue(key).jsonArray.map { e ->
             val o = e.jsonObject
 
             fun text(k: String) = o[k]?.jsonPrimitive?.content
@@ -56,6 +59,7 @@ class PasteVectorsTest {
                 symbol = text("symbol") ?: PointSymbols.POINT,
                 colour = text("colour") ?: Colours.DEFAULT,
                 glyph = text("glyph"),
+                rings = o["rings"]?.jsonArray?.map { it.jsonPrimitive.content.toInt() }.orEmpty(),
             )
         }
 
@@ -86,5 +90,22 @@ class PasteVectorsTest {
             val result = PasteReader().paste(pieces.joinToString("\n"))
             assertEquals(PasteResult.Complete(expected, unreadable = 0), result)
         }
+    }
+
+    @Test
+    fun F3_ringsTravelInTheirOwnFieldAndAnOlderReaderDropsOnlyThem() {
+        val rings = vectors.getValue("rings").jsonObject
+        val payload = PasteFormat.encode(elements("elements", rings))
+        assertEquals(
+            rings.getValue("payload_hex").jsonPrimitive.content,
+            payload.joinToString("") { "%02x".format(it) },
+        )
+        assertEquals(elements("decoded", rings), PasteFormat.decode(payload).elements)
+        // What a version before F3 reads: the same points, without their rings.
+        assertEquals(
+            elements("decoded_by_a_version_before_rings", rings),
+            PasteFormat.decode(payload).elements.map { it.copy(rings = emptyList()) },
+        )
+        assertEquals(strings("pieces", rings), PasteFormat.cut(payload))
     }
 }

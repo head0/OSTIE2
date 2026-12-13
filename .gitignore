@@ -12,3 +12,5 @@ captures/
 !core/src/jvmTest/resources/*.pmtiles
 # Code graph report (graphify): a local reading aid, rebuilt on demand.
 graphify-out/
+# Python bytecode, made when a script imports another (tools/paste).
+__pycache__/
