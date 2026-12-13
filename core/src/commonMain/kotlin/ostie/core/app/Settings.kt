@@ -70,3 +70,27 @@ object Credits {
             Credit("Noto Sans fonts", "SIL Open Font License 1.1"),
         )
 }
+
+/**
+ * Where the map was left: OSTIE opens there again, at the same zoom and bearing (Hugo, 13/12/2026). Saved under
+ * [KEY] as `lat lon zoom bearing`, the same on both phones.
+ */
+data class LastView(
+    val lat: Double,
+    val lon: Double,
+    val zoom: Double,
+    val bearing: Double,
+) {
+    fun write(): String = "$lat $lon $zoom $bearing"
+
+    companion object {
+        const val KEY = "last-view"
+
+        /** Null when nothing was saved or it is damaged: the map then frames the upper map, as before. */
+        fun read(saved: String?): LastView? {
+            val n = saved?.split(' ')?.map { it.toDoubleOrNull() ?: return null } ?: return null
+            if (n.size != 4 || n[0] !in -90.0..90.0 || n[1] !in -180.0..180.0) return null
+            return LastView(n[0], n[1], n[2], n[3])
+        }
+    }
+}

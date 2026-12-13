@@ -38,6 +38,9 @@ enum class SheetAction(
     SYMBOL(R.string.change_symbol),
     RENAME(R.string.rename),
 
+    /** A point: put again at the crosshair, the map first taken to it. */
+    MOVE(R.string.move_point),
+
     /** A line or an area: each press, the next of the format's colours. */
     COLOUR(R.string.draw_colour),
     COPY_POSITION(R.string.copy_the_position),
@@ -66,6 +69,7 @@ fun sheetActions(
                     SheetAction.RINGS,
                     SheetAction.SECTOR,
                     SheetAction.RENAME,
+                    SheetAction.MOVE,
                     SheetAction.COPY_POSITION,
                     SheetAction.ON_MAP,
                     SheetAction.DELETE,

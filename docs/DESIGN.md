@@ -113,7 +113,7 @@ Three kinds of lines are told apart at a glance (D-64): an action has nothing at
 
 ## On the map
 
-What the map already uses, by day (`assets/map/style.json`, `contours-layers.json`): black for paths, railways and buildings; blue for water; green for woods; brown for contours; yellow, orange and salmon for roads; a greyed purple for boundaries. At night the same in darker values (`night.json`, D-77).
+What the map already uses, by day (`assets/map/style.json`, `contours-layers.json`): dark grey for paths (`#4A4A4A`, dashed, 0.6 to 1.6 px), near black for railways, mid grey for buildings (`#8A8A8A` to `#A8A8A8`); one blue for all water, rivers, streams, lakes and the sea alike (`#7CBCEB`, lakes edged `#5AA5DC`); green for woods; brown for contours; yellow, orange and salmon for roads; a greyed purple for boundaries; the relief shading at 0.75 (0.55 at night). At night the same in darker values (`night.json`, D-77). Hugo's remarks of 13/12/2026 set the paths, the water, the buildings and the shading as they are now. Around the map: the phone's status and navigation bars take the panels' colour in each theme, and the map's compass (shown once the map is turned; a touch turns it back to north) is drawn in the theme's colours: panel ground, `ink` north half, `muted` south half. A drawn area shows its name inside it, in its colour on its casing.
 
 What OSTIE draws over it today: the values are in `MapColours` (`core/…/design/Design.kt`), drawn on Android by `MainActivity.kt`, `GridOverlay.kt`, `MapLayers.kt`, `SymbolIcons.kt`; the iPhone reads the same ones in `ios/OSTIE/Tools.swift`, `Position.swift`, `Grid.swift` and `Symbols.swift`. Widths are in the map library's pixels, which follow the screen's density:
 

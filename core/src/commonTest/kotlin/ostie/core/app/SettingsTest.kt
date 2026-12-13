@@ -20,6 +20,18 @@ class SettingsTest {
         assertEquals(ScreenMode.DEFAULT, ScreenMode.read("bogus"))
     }
 
+    // Hugo, 13/12/2026: OSTIE opens where it was left, at the same zoom and bearing.
+    @Test
+    fun theLastViewIsKeptAndADamagedOneIsNone() {
+        val v = LastView(49.21, 6.17, 14.5, 32.0)
+        assertEquals(v, LastView.read(v.write()))
+        assertEquals("49.21 6.17 14.5 32.0", v.write())
+        assertEquals(null, LastView.read(null))
+        assertEquals(null, LastView.read("49.2 6.1"))
+        assertEquals(null, LastView.read("95 6.1 14 0"))
+        assertEquals(null, LastView.read("49.2 6.1 x 0"))
+    }
+
     // D-90: everyone is credited in About, the map data and every library shipped in the app.
     @Test
     fun creditsNameTheMapDataAndTheLibraries() {

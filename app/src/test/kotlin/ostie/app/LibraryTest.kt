@@ -73,6 +73,7 @@ class LibraryTest {
                 "Rings",
                 "Sector",
                 "Rename",
+                "Move",
                 "Copy the position",
                 "On the map",
                 "Delete",
@@ -190,6 +191,10 @@ class LibraryTest {
 
                 override fun drawSector(point: MapObject) {
                     did += "sector"
+                }
+
+                override fun movePoint(point: MapObject) {
+                    did += "move"
                 }
 
                 override fun hiddenChanged() {

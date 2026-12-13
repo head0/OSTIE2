@@ -64,7 +64,7 @@
 "draw_colour" = "Couleur";
 "draw_done" = "Terminé";
 "draw_line_needs" = "Une ligne demande 2 points";
-"draw_undo" = "Annuler";
+"draw_undo" = "Revenir";
 "drop" = "Poser";
 "facing_E" = "E";
 "facing_N" = "N";
@@ -223,10 +223,10 @@
 "sector" = "Secteur";
 "sector_aim" = "Depuis le point : %1$@ · %2$@ mag";
 "sector_cancel" = "Annuler";
-"sector_first_edge" = "Déplacez la carte sur le premier bord, puis posez-le.";
+"sector_first_edge" = "Déplace la carte sur le premier bord, puis pose-le.";
 "sector_none" = "Pas de secteur";
 "sector_not_safety" = "Un dessin, pas un dispositif de sécurité.";
-"sector_second_edge" = "Déplacez la carte sur le second bord, à la portée, puis posez-le.";
+"sector_second_edge" = "Déplace la carte sur le second bord, à la portée, puis pose-le.";
 "sector_set_edge" = "Poser ce bord";
 "sector_value" = "%1$@ – %2$@ mag · %3$@";
 "see_on_map" = "Voir sur la carte";
@@ -243,14 +243,14 @@
 "shown_altitude" = "Altitude du sol";
 "shown_back_bearing" = "Contre-azimut";
 "shown_from_me" = "Distance et azimut";
-"shown_on_map" = "Ce qui s'affiche sur la carte";
+"shown_on_map" = "Position, soleil et lune";
 "shown_slope" = "Pente et orientation";
 "sight_blocked" = "Masqué à %@";
 "sight_clear" = "En vue";
 "size_gb" = "%1$ld Go";
 "size_mb" = "%1$ld Mo";
 "sky_at_crosshair" = "Environ : calculé pour le réticule, à l'heure du téléphone.";
-"sky_at_me" = "Environ : calculé pour votre position, à l'heure du téléphone.";
+"sky_at_me" = "Environ : calculé pour ta position, à l'heure du téléphone.";
 "sky_dusk" = "Fin du jour";
 "sky_dusk_short" = "Fin %1$@";
 "sky_hunting" = "Lumière pour chasser";
@@ -292,7 +292,7 @@
 "source_zooms" = "zooms %1$ld à %2$ld";
 "state_no" = "non";
 "state_yes" = "oui";
-"status_pills" = "Pastilles d'état";
+"status_pills" = "Soleil et lune";
 "sym_blood" = "Sang";
 "sym_custom" = "Symbole perso";
 "sym_danger" = "Danger";

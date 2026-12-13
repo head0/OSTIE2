@@ -243,7 +243,7 @@
 "shown_altitude" = "Ground altitude";
 "shown_back_bearing" = "Back bearing";
 "shown_from_me" = "Distance and bearing";
-"shown_on_map" = "What is shown on the map";
+"shown_on_map" = "Position, sun and moon";
 "shown_slope" = "Slope and facing";
 "sight_blocked" = "Hidden at %@";
 "sight_clear" = "In sight";
@@ -292,7 +292,7 @@
 "source_zooms" = "zooms %1$ld to %2$ld";
 "state_no" = "no";
 "state_yes" = "yes";
-"status_pills" = "Status pills";
+"status_pills" = "Sun and moon";
 "sym_blood" = "Blood";
 "sym_custom" = "Custom symbol";
 "sym_danger" = "Danger";
