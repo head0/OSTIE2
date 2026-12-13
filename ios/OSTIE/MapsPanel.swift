@@ -184,6 +184,7 @@ extension PanelView {
             Text("Downloading \(running.name)… \(Int(running.progress * 100)) %").font(.system(size: 18))
                 .padding(EdgeInsets(top: 8, leading: 14, bottom: 4, trailing: 14))
             bar(running.progress, p)
+            note("Keep OSTIE on the screen: the cut waits while OSTIE is away, and goes on when you come back.", p)
             wide("Cancel", p, filled: false) { cutter.cancel() }.padding(14)
         } else {
             let tiles = area.count()

@@ -47,9 +47,13 @@ final class Cutter: ObservableObject {
     func cut(_ source: TileSource, _ area: TileArea, done: @escaping (Result) -> Void) {
         cancel()
         running = (source.name, 0)
+        // Unlike Android, iOS stops an app soon after it leaves the screen: OSTIE asks for the short grace iOS gives,
+        // then the cut waits and goes on when OSTIE comes back, the tiles cut off meanwhile tried again at the end.
+        grace = UIApplication.shared.beginBackgroundTask(withName: "Cut") { [weak self] in self?.endGrace() }
         task = Task {
             let result = await work(source, area)
             running = nil
+            endGrace()
             if !Task.isCancelled { done(result) }
         }
     }
@@ -59,6 +63,15 @@ final class Cutter: ObservableObject {
         task?.cancel()
         task = nil
         running = nil
+        endGrace()
+    }
+
+    private var grace = UIBackgroundTaskIdentifier.invalid
+
+    private func endGrace() {
+        guard grace != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(grace)
+        grace = .invalid
     }
 
     private func work(_ source: TileSource, _ area: TileArea) async -> Result {
