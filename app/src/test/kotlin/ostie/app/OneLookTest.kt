@@ -81,7 +81,7 @@ class OneLookTest {
     }
 
     @Test
-    fun D59_theMenuAndThePanelsUseTwoFontSizes() {
+    fun D59_theMenuAndThePanelsUseTwoFontSizesAndTheTitle() {
         val sizes =
             Regex("""val (\w+) = TextSize\.\w+\.sp""")
                 .findAll(File(dir, "Look.kt").readText())
@@ -94,7 +94,8 @@ class OneLookTest {
                 .flatMap { text -> Regex("""Look\.(\w+)""").findAll(text).map { it.groupValues[1] }.toList() }
                 .filter { it in sizes }
                 .toSet()
-        assertEquals(setOf("LINE", "SMALL"), used)
+        // The panel title came with the clearer panels (DESIGN.md, *Panel*, 13/12/2026).
+        assertEquals(setOf("LINE", "SMALL", "TITLE"), used)
         assertTrue(Look.LINE != Look.SMALL)
     }
 

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -81,17 +80,17 @@ fun SymbolPanel(
         val title = state.targetName ?: stringResource(R.string.new_point)
         BasicText(
             title + " · " + symbolLabel(SYMBOL_CHOICES[state.selected]),
-            style = text.copy(fontWeight = FontWeight.Bold),
-            maxLines = 1,
+            style = text.copy(fontSize = Look.TITLE, fontWeight = FontWeight.Bold),
+            maxLines = 2,
         )
         val columns = symbolColumns(LocalConfiguration.current.screenWidthDp)
         Column(
-            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            Modifier.weight(1f, fill = false).panelScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             var first = 0
             for (group in PointSymbols.groups) {
-                Section(stringResource(groupName(group.name)), Modifier.padding(top = 4.dp))
+                Section(stringResource(groupName(group.name)), first = first == 0)
                 val start = first
                 group.ids.withIndex().chunked(columns).forEach { line ->
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -132,7 +132,7 @@ fun SearchPanel(
                 modifier = Modifier.padding(Dimension.PANEL_PADDING.dp),
             )
         }
-        LazyColumn(state = list, modifier = Modifier.weight(1f, fill = false)) {
+        LazyColumn(state = list, modifier = Modifier.weight(1f, fill = false).scrollHint(list)) {
             itemsIndexed(state.hits) { i, hit ->
                 Line(i == state.selected, { onGo(i) }, hit.title, value = formatDistance(hit.distanceMeters))
             }
