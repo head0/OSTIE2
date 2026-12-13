@@ -3,6 +3,23 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## Field tools (D-91): F3 on iPhone, walking time and rings around a point (13/12/2026)
+
+**Done in code on iPhone.** Screenshots: [`screenshots-f3-iphone/`](../screenshots-f3-iphone/README.md).
+
+- **Walking time** (core `Walking`, the climb from the relief as on Android): under the measure's climb, under the distance of *Go there*, and on the sheet of a point (from me), a line (along it) and an area (around it). None for a track, without a fix for what starts from me, or where the relief does not cover the whole way. *Walk ≈ …* / *Marche ≈ …*.
+- **Rings** (core `PointRings`): the *Rings* line of a point's sheet; each touch, the next of the core's choices. Drawn under the points with the core's `MapColours.POINT_RING*`: short dashes, the distance at the top, told from the measure's long dashes. Saved on the point; read and written in a text to paste by the core.
+- **Perimeter** was already on the sheet (U3). **One rule for a length:** every length on iPhone is written by the core (`Search.distanceText`); none is formatted in Swift.
+- **For screenshots only:** the launch argument `-tool rings` (with `-toolSheet YES`).
+
+**Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test`, simulator build; screenshots on the iPhone 16e simulator, landscape and one portrait, day, night, red night, one in French; 0 red-night pixels with green or blue. **Not checked:** a real iPhone; any touch (the *Rings* line); a walk against a real walk; rings in a text pasted from Android onto this iPhone (the core's tests cover the format); a way outside the relief.
+
+**For Hugo, on your iPhone** (after the merge, `git pull` in your copy, then ▶ in Xcode, landscape; a map with relief):
+
+1. **Actions** → **Point** → *High seat*; open its sheet (**Menu** → **My points and tracks**), touch **Rings** until *100 · 200 m*: two dashed circles. Close and reopen the app: they are still there.
+2. On that sheet: **Walk ≈ …** from where you are.
+3. **Actions** → **Line**, **Done**, open its sheet: **Walk ≈ …** along it, against your own time.
+
 ## Interface (D-93): U4 on iPhone, on the map as the mock-up drew it (13/12/2026)
 
 **Done in code on iPhone**; kept, like Android's, once Hugo has judged it on the phone by day and in red night. Screenshots: [`screenshots-u4-iphone/`](../screenshots-u4-iphone/README.md). Every value is the core's (`MapColours`).

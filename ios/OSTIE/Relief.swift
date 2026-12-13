@@ -22,9 +22,7 @@ enum ReliefFiles {
     /// The ground from `from` to `to`, from the uppermost map that has relief under the whole line; `nil` without.
     static func ground(_ from: LatLon, _ to: LatLon) -> Ground? {
         if let last, last.from == from, last.to == to { return last.ground }
-        let elevations = MapFolder.index().maps.filter { !$0.leftOut }.lazy
-            .compactMap { reader(MapFolder.file($0.stem, .relief))?.profile(from: from, to: to, samples: samples) }
-            .first?.map(\.doubleValue)
+        let elevations = profile(from, to, samples)
         let ground = elevations.map { e in
             Ground(elevations: e, climb: Terrain.shared.climb(elevations: e.map { KotlinDouble(value: $0) }, threshold: 5),
                    sight: Terrain.shared.lineOfSight(elevations: e.map { KotlinDouble(value: $0) },
@@ -33,6 +31,42 @@ enum ReliefFiles {
         }
         last = (from, to, ground)
         return ground
+    }
+
+    /// Altitudes at `samples` steps along a straight line, from the uppermost map that has relief under all of it.
+    private static func profile(_ from: LatLon, _ to: LatLon, _ samples: Int32) -> [Double]? {
+        MapFolder.index().maps.filter { !$0.leftOut }.lazy
+            .compactMap { reader(MapFolder.file($0.stem, .relief))?.profile(from: from, to: to, samples: samples) }
+            .first?.map(\.doubleValue)
+    }
+
+    /// The last walking times worked out, by their path to about 10 m: a path is read once, not each frame.
+    private static var walks: [String: String?] = [:]
+
+    /// *≈ 25 min*: the time to walk along `path` by the hiking clubs' rule (F3, the core's `Walking`), with the climb
+    /// read from the relief every 25 m, as Android's `walkMinutes`. `nil` where the relief does not cover the whole
+    /// way: no time rather than a wrong one.
+    static func walk(_ path: [LatLon]) -> String? {
+        _ = watching
+        let key = path.map { "\(Int(($0.lat * 10_000).rounded())),\(Int(($0.lon * 10_000).rounded()))" }.joined(separator: " ")
+        if let known = walks[key] { return known }
+        var elevations: [KotlinDouble] = []
+        var length = 0.0
+        var whole = path.count > 1
+        for (a, b) in zip(path, path.dropFirst()) {
+            let meters = UtmProjection.shared.distanceMeters(a: a, b: b)
+            length += meters
+            if let part = profile(a, b, Int32(min(max(Int(meters / 25), 2), Int(samples)))) {
+                elevations += part.map { KotlinDouble(value: $0) }
+            } else {
+                whole = false
+            }
+        }
+        let text = whole ? Walking.shared.minutes(lengthMeters: length, climb: Terrain.shared.climb(elevations: elevations, threshold: 5))
+            .map { Walking.shared.text(minutes: $0.int32Value) } : nil
+        if walks.count >= 16 { walks = [:] }
+        walks[key] = .some(text)
+        return text
     }
 
     /// The altitude at `place`, from the uppermost map that covers it and has relief (D-53), as Android's readout.
@@ -45,6 +79,7 @@ enum ReliefFiles {
     private static var covered: [(String, MapCoverage)]?
     private static let watching = NotificationCenter.default.addObserver(forName: .mapsChanged, object: nil, queue: .main) { _ in
         covered = nil
+        walks = [:]
     }
 
     /// Each map's rectangle, top first, read again when the maps change: the readout asks at every frame of a move.

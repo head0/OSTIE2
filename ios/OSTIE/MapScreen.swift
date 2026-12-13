@@ -354,6 +354,16 @@ extension MapScreen {
                 Notebook.shared.drop(at: LatLon(lat: at.latitude, lon: at.longitude),
                                      fields: PointSymbols.shared.fields(symbol: symbol, glyph: "CP", change: false), readout: nil)
             }
+        // `rings`: a high seat with 100 and 200 m rings under the crosshair; `-toolSheet YES` opens its sheet (F3).
+        case "rings":
+            if let place = here.place {
+                Notebook.shared.drop(at: place, fields: [Fields.shared.SYMBOL: "high-seat",
+                                                         Fields.shared.RINGS: PointRings.shared.write(rings: [100, 200])], readout: nil)
+                if UserDefaults.standard.bool(forKey: "toolSheet"),
+                   let o = Notebook.shared.session.state().objects.values.first(where: { $0.fields[Fields.shared.RINGS] != nil }) {
+                    panel = .sheet("\(o.id)")
+                }
+            }
         // `marks`: a target, a measure, a plain point and the frame of *Keep the map* together (U4).
         case "marks":
             choose(.goThere)

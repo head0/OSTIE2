@@ -213,6 +213,7 @@
 "put_on_top" = "Show first";
 "rename" = "Rename";
 "retry" = "Retry";
+"rings" = "Rings";
 "rings_every" = "Rings every %@";
 "search_button" = "Search";
 "search_hint" = "MGRS, 47 12-7, lat lon, a place, an address";
@@ -312,6 +313,7 @@
 "track_stopped" = "Track saved";
 "under_the_position" = "Under the position";
 "waiting_gps" = "Waiting for GPS…";
+"walk" = "Walk %1$@";
 "wheel_area" = "Area";
 "wheel_copy" = "Copy position";
 "wheel_end_measure" = "End measure";
