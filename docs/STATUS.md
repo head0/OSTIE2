@@ -3,6 +3,24 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## Interface (D-93): U4 on iPhone, on the map as the mock-up drew it (13/12/2026)
+
+**Done in code on iPhone**; kept, like Android's, once Hugo has judged it on the phone by day and in red night. Screenshots: [`screenshots-u4-iphone/`](../screenshots-u4-iphone/README.md). Every value is the core's (`MapColours`).
+
+- **Measure** black on a white casing, its rings long-dashed, without numbers; **tracks** on a white casing, the recorded one solid (`recordingLine()`), saved ones dotted; **frame of Keep the map** dashed; **target of Go there** a ring in the accent on a white casing.
+- **My position:** disc, halo and wedge from `HEADING_*` (the literals 28, 17, 10 are gone). In red night my position, the target and a plain point differ by shape.
+- **The map's style** (rail yards from zoom 14, thinner slip roads and motorways) is shared and came by itself: seen at Luxembourg station and the Zwickau yard at zooms 13, 14, 15, as in Android's shots. `MapStyleSameAsAndroidTest` passes on the Mac (3 tests).
+- **For screenshots only:** the launch arguments `-tool marks` and `-heading`.
+
+**Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test`, simulator build; screenshots on the iPhone 16e simulator, landscape and one portrait, day, night, red night; 0 red-night pixels with green or blue. **Not checked:** a real iPhone, outdoors; the wedge against a real compass; a track recorded on foot; the frame during a real cut; the slip roads and motorways on screen; French on screen.
+
+**For Hugo, on your iPhone** (after the merge, `git pull` in your copy, then ▶ in Xcode, landscape):
+
+1. **Actions** → **Track**, walk a little: the line is solid; **Stop track**: it becomes dotted.
+2. **Actions** → **Measure**, move the map: black on a white edge, the rings dashed.
+3. **Actions** → **Go there**: an orange ring, not a disc.
+4. **Red night**: your position (disc, halo, wedge), a target (ring) and a point (small disc) are told apart by shape.
+
 ## Clearer panels on iPhone, and the build in About (13/12/2026)
 
 **Done in code on iPhone**, after Hugo's look on his own iPhone: what is a category, what is a line, and a panel that goes on unseen. The rule is written once in [`DESIGN.md`](DESIGN.md), *Parts* → *Panel*, its numbers in `Design.kt` (`TextSize.TITLE`, `Size.RULE`, `SECTION_*`, `SCROLL_BAR*`). Screenshots: [`screenshots-panels-iphone/`](../screenshots-panels-iphone/README.md).
