@@ -632,3 +632,8 @@ Statuses: **accepted**, **proposed** (to be validated), **replaced**.
 **Context:** D-93 left the place of blocks U2 to U5 among F3 and F4 as the orchestrator's proposal.
 **Choice (Hugo):** "oui cet ordre": U1 (the values in the core), U2 (states, red night's reds, targets, zoom buttons on iPhone), U3 (words and numbers, sentence case, the accent's edges), then F3 with U5 (one set of drawn icons and symbols, the seven hunting symbols drawn once), then U4 (on the map), then F4.
 **What it changes:** D-92's order between F2 and F4. After F4 nothing changes: the missions designed with the tablet, then the tablet.
+
+### D-95 — C3 is closed without a build: the published regions cover it · accepted · 13/12/2026
+**Context:** C3 asked for contours and hillshade for Metz – Luxembourg, then Provence, and figures to decide Normandie. The map workshop found on 13/12/2026 that Normandie is built and published; that the old `provence` map (relief only) is covered by the published BD TOPO regions with their contours (PACA, Occitanie for its western edge); and that Metz – Luxembourg, the one map without contours, is in the test group since that day, while the published Luxembourg and Grand Est maps have contours on each side of the border. Building it would need a change in `elevation.py` to take two height sources.
+**Choice (Hugo):** "Non, c'est pas la peine du coup": nothing is built, C3 is closed.
+**What it changes:** the C3 row of `docs/PLAN-phase2.md`. Not checked by anyone: how the contours of the two maps look stacked at the border, and Provence's western edge (read from the regions' boxes, not seen on a map).
