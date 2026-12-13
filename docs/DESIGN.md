@@ -46,7 +46,7 @@ Each has its reason. A screen that breaks one is not finished.
 - A decimal is written as the phone's language writes it: *1.9 km* in English, *1,9 km* in French (the core's `Numbers`, set by each phone from the language of its words). Text that is read back (the text to paste, coordinates, the short reference) keeps its point.
 - Sentence case everywhere: titles, section labels, headings, in both languages (D-93, pick 3). No capitals, no spaced letters.
 
-**7. One accent, for what is active** (the mock-up): the Actions button, the action chosen on the wheel, the main button of a panel, the chosen tab, the frame of what will be kept. It never decorates (D-93, pick 2): the edge of the position readout is its one edge, because on the night map the readout's panel and the map's ground are the same black. `OneLookTest` lists every file that draws with it, and why. Actions has a 3 dp rim in the panel's colour, so that its orange keeps an edge over an orange road (`Size.ACTIONS_RIM`).
+**7. One accent, for what is active** (the mock-up): the Actions button, the action chosen on the wheel, the main button of a panel, the chosen tab, the frame of what will be kept. It never decorates (D-93, pick 2): the edge of the position readout is its one edge, because on the night map the readout's panel and the map's ground are the same black. `OneLookTest` (on iPhone, `IphoneOneLookTest` in the core) lists every file that draws with it, and why. Actions has a 3 dp rim in the panel's colour, so that its orange keeps an edge over an orange road (`Size.ACTIONS_RIM`).
 
 ## Colours of the panels
 

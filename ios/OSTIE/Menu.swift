@@ -250,7 +250,7 @@ struct PanelView: View {
     }
 
     func section(_ text: String) -> some View {
-        Text(text.uppercased()).font(.system(size: Look.small, weight: .bold)).foregroundStyle(Palette.of(theme).muted)
+        Text(text).font(.system(size: Look.small, weight: .bold)).foregroundStyle(Palette.of(theme).muted)
             .padding(EdgeInsets(top: 12, leading: 14, bottom: 2, trailing: 14))
     }
 
@@ -268,7 +268,7 @@ struct PanelView: View {
                     }
                 }
                 Spacer()
-                if let value { Text(value).font(.system(size: Look.text, weight: .bold)) }
+                if let value { Text(value).font(.system(size: Look.text, weight: .bold)).multilineTextAlignment(.trailing) }
             }
             .padding(.horizontal, Look.padding).frame(minHeight: Look.line).contentShape(Rectangle())
             .foregroundStyle(picked ? p.panel : p.ink)
