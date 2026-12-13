@@ -236,8 +236,8 @@ struct NavPanel: View {
 }
 
 /// The measure (F-19): distance and magnetic bearing from its start to the crosshair, and how far apart the
-/// rings are, as Android's `MeasurePanel`.
-// shortcut: no ground profile, climb nor line of sight (D-19) yet: the iPhone does not read the relief's heights; port Android's `ReliefFile` then.
+/// rings are, and where the map has relief the ground along the line (D-19): profile, climb and line of sight,
+/// as Android's `MeasurePanel`.
 struct MeasurePanel: View {
     let from: LatLon
     let to: LatLon
@@ -251,6 +251,13 @@ struct MeasurePanel: View {
                 .font(.system(size: 22, weight: .bold))
             if let bearing = here.magnetic(from, to) { Text("\(bearing)° mag").font(.system(size: 17)) }
             Text("Rings every \(Search.shared.distanceText(meters: ringStep))").font(.system(size: 17))
+            // Read when the map stops moving, as on Android: the crosshair's place changes only then.
+            if let ground = ReliefFiles.ground(from, to) {
+                GroundProfile(ground: ground, theme: theme)
+                Text("Up \(Int(ground.climb.up.rounded())) m · down \(Int(ground.climb.down.rounded())) m").font(.system(size: 17))
+                Text(ground.sight.blockedAtMeters.map { "Hidden at \(Search.shared.distanceText(meters: $0.doubleValue))" } ?? "In sight")
+                    .font(.system(size: 17, weight: .bold))
+            }
         }
         .toolPanel(Palette.of(theme))
     }
