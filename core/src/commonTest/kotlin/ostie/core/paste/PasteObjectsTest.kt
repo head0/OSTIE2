@@ -7,6 +7,7 @@ import ostie.core.HybridClock
 import ostie.core.Kinds
 import ostie.core.LinePath
 import ostie.core.PointSymbols
+import ostie.core.Sector
 import ostie.core.Session
 import ostie.core.Shapes
 import ostie.core.Visibility
@@ -160,6 +161,33 @@ class PasteObjectsTest {
             )
         }
         assertTrue(PasteObjects.text(s.state().objects.values).isEmpty())
+    }
+
+    @Test
+    fun F4_aStandKeepsItsSectorFromOnePhoneToTheOther() {
+        val mine = session("hugo")
+        val stand =
+            mine.createObject(
+                Kinds.POI,
+                mapOf(
+                    Fields.NAME to "Big oak",
+                    Fields.LAT to "49.6116",
+                    Fields.LON to "6.1319",
+                    Fields.SECTOR to "299.8 20 250",
+                ),
+            )
+        val element = PasteObjects.element(mine.state().objects.getValue(stand))!!
+        assertEquals(Sector(299.8, 20.0, 250), element.sector)
+        val theirs = session("margaux")
+        val added = PasteObjects.add(theirs, PasteFormat.decode(PasteFormat.encode(listOf(element))).elements)
+        assertEquals(
+            "299.8 20 250",
+            theirs
+                .state()
+                .objects
+                .getValue(added.single())
+                .fields[Fields.SECTOR],
+        )
     }
 
     @Test

@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ostie.core.app.colourHex
 import ostie.core.app.formatSurface
+import ostie.core.grid.AngleUnit
 import ostie.core.map.MapNight
 import ostie.core.design.Size as Dimension
 
@@ -33,6 +34,7 @@ import ostie.core.design.Size as Dimension
 @Composable
 fun DrawPanel(
     draw: DrawController,
+    angles: AngleUnit,
     modifier: Modifier = Modifier,
 ) {
     val d = draw.state ?: return
@@ -40,10 +42,17 @@ fun DrawPanel(
     val muted = text.copy(color = Look.MUTED, fontSize = Look.SMALL)
     Column(modifier.background(Look.SHEET, Look.CORNERS)) {
         Header(
-            stringResource(if (d.area) R.string.wheel_area else R.string.wheel_line),
+            stringResource(
+                when {
+                    d.sector -> R.string.sector
+                    d.area -> R.string.wheel_area
+                    else -> R.string.wheel_line
+                },
+            ),
             back = null,
             onClose = draw::finish,
         )
+        if (d.sector) return@Column SectorSteps(d, draw, angles, text)
         // How many points, then what it measures with each value named (audit 7).
         val measured =
             listOfNotNull(
@@ -81,6 +90,45 @@ fun DrawPanel(
     }
 }
 
+/**
+ * F4 (D-98): which edge comes next, where the crosshair is from the point, and, said plainly where the sector is set,
+ * that it is a drawing and nothing more (ADR 0009, section 3).
+ */
+@Composable
+private fun SectorSteps(
+    d: Drawing,
+    draw: DrawController,
+    angles: AngleUnit,
+    text: TextStyle,
+) {
+    val lines =
+        listOfNotNull(
+            stringResource(if (d.points.isEmpty()) R.string.sector_first_edge else R.string.sector_second_edge),
+            // On the stand itself a bearing means nothing.
+            d.aim?.takeIf { it.first >= 1 }?.let { (meters, bearing) ->
+                stringResource(R.string.sector_aim, formatDistance(meters), angles.format(bearing))
+            },
+        )
+    BasicText(
+        lines.joinToString("\n"),
+        style = text,
+        modifier = Modifier.padding(start = Dimension.PANEL_PADDING.dp, end = Dimension.PANEL_PADDING.dp, top = 8.dp),
+    )
+    BasicText(
+        stringResource(R.string.sector_not_safety),
+        style = text.copy(fontWeight = FontWeight.Bold),
+        modifier = Modifier.padding(start = Dimension.PANEL_PADDING.dp, end = Dimension.PANEL_PADDING.dp, top = 6.dp),
+    )
+    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row { DrawKey(DrawButton.ADD, d, draw, Modifier.height(Dimension.DRAW_MAIN_KEY.dp)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DrawKey(DrawButton.UNDO, d, draw)
+            DrawKey(DrawButton.COLOUR, d, draw)
+            DrawKey(DrawButton.DONE, d, draw)
+        }
+    }
+}
+
 @Composable
 private fun RowScope.DrawKey(
     button: DrawButton,
@@ -88,7 +136,7 @@ private fun RowScope.DrawKey(
     draw: DrawController,
     modifier: Modifier = Modifier.height(Dimension.DRAW_KEY.dp),
 ) {
-    val dim = button == DrawButton.DONE && !d.enough || button == DrawButton.UNDO && d.points.isEmpty()
+    val dim = button == DrawButton.DONE && !d.enough && !d.sector || button == DrawButton.UNDO && d.points.isEmpty()
     // The key the keys are on is inverted; else *Add a point here* is the main key, on the accent.
     val onKeys = button == d.selected
     val main = button == DrawButton.ADD && !onKeys
@@ -113,18 +161,19 @@ private fun RowScope.DrawKey(
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (button == DrawButton.COLOUR) {
+            if (button == DrawButton.COLOUR && !d.sector) {
                 // The colour itself, in the night colours of the map, as the line will be drawn on it.
                 val drawn = MapNight.overlay(colourHex(d.colour), Look.theme.map)
                 Box(Modifier.size(20.dp).background(Color(android.graphics.Color.parseColor(drawn)), CircleShape))
             }
             BasicText(
-                if (button ==
-                    DrawButton.COLOUR
-                ) {
-                    stringResource(colourLabel(d.colour))
-                } else {
-                    stringResource(button.label)
+                when {
+                    // F4: the same four keys set a sector, with their own words.
+                    d.sector && button == DrawButton.ADD -> stringResource(R.string.sector_set_edge)
+                    d.sector && button == DrawButton.COLOUR -> stringResource(R.string.sector_none)
+                    d.sector && button == DrawButton.DONE -> stringResource(R.string.sector_cancel)
+                    button == DrawButton.COLOUR -> stringResource(colourLabel(d.colour))
+                    else -> stringResource(button.label)
                 },
                 style =
                     TextStyle(

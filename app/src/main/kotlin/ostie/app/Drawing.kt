@@ -7,9 +7,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import ostie.core.Colours
 import ostie.core.Kinds
+import ostie.core.ObjectId
+import ostie.core.PointSector
+import ostie.core.Sector
 import ostie.core.Session
 import ostie.core.Shapes
 import ostie.core.grid.LatLon
+import ostie.core.grid.UtmProjection
 
 /** The buttons of the drawing panel, in the order Volume + and Volume − walk them. */
 enum class DrawButton(
@@ -27,11 +31,17 @@ data class Drawing(
     val points: List<LatLon> = emptyList(),
     val colour: String = Colours.DEFAULT,
     val selected: DrawButton = DrawButton.ADD,
+    /** F4: the point whose sector is set, and where it stands; [points] are then the edges set so far. */
+    val sectorOf: ObjectId? = null,
+    val stand: LatLon? = null,
+    /** F4: distance and magnetic bearing from the stand to the crosshair, as the map moves. */
+    val aim: Pair<Double, Double>? = null,
 ) {
+    val sector: Boolean get() = sectorOf != null
     val area: Boolean get() = kind == Kinds.AREA
     val length: Double get() = Shapes.length(points, closed = area)
     val surface: Double get() = Shapes.surface(points)
-    val enough: Boolean get() = points.size >= Shapes.minPoints(kind)
+    val enough: Boolean get() = points.size >= if (sector) 2 else Shapes.minPoints(kind)
 }
 
 /**
@@ -59,6 +69,18 @@ class DrawController(
 
         /** "Line 3", "Area 2": the name a new shape gets, changed later from its sheet. */
         fun newName(kind: String): String
+
+        /** Magnetic bearing, in degrees. */
+        fun bearing(
+            from: LatLon,
+            to: LatLon,
+        ): Double
+
+        /** F4: keeps the sector on the point, or removes it (null). */
+        fun setSector(
+            point: ObjectId,
+            sector: Sector?,
+        )
     }
 
     var state by mutableStateOf<Drawing?>(null)
@@ -69,8 +91,35 @@ class DrawController(
         host.changed()
     }
 
+    /** F4: sets the sector of a point at the crosshair: its first edge, then its second at the range. */
+    fun startSector(
+        point: ObjectId,
+        stand: LatLon,
+    ) {
+        state = Drawing(Kinds.POI, sectorOf = point, stand = stand)
+        aim()
+        host.changed()
+    }
+
+    /** F4: the map moved; the panel follows the crosshair from the stand. */
+    fun aim() {
+        val d = state?.takeIf { it.sector } ?: return
+        val stand = d.stand ?: return
+        val c = host.crosshair() ?: return
+        state = d.copy(aim = UtmProjection.distanceMeters(stand, c) to host.bearing(stand, c))
+    }
+
+    /** F4: the sector the edges set so far give with the crosshair; null while it has no width or range. */
+    fun sectorNow(): Sector? {
+        val d = state?.takeIf { it.sector } ?: return null
+        val stand = d.stand ?: return null
+        val first = d.points.firstOrNull() ?: return null
+        return PointSector.of(stand, first, d.points.getOrNull(1) ?: host.crosshair() ?: return null)
+    }
+
     fun press(button: DrawButton) {
         val d = state ?: return
+        if (d.sector) return pressSector(d, button)
         when (button) {
             DrawButton.ADD -> host.crosshair()?.let { set(d.copy(points = d.points + it, selected = DrawButton.ADD)) }
             DrawButton.UNDO -> set(d.copy(points = d.points.dropLast(1), selected = DrawButton.ADD))
@@ -85,10 +134,40 @@ class DrawController(
         }
     }
 
-    /** Back: kept if it has enough points, otherwise there is nothing to keep. */
+    private fun pressSector(
+        d: Drawing,
+        button: DrawButton,
+    ) {
+        when (button) {
+            DrawButton.ADD -> {
+                val c = host.crosshair() ?: return
+                // The second edge must give a sector: a width and a range.
+                if (d.points.size == 1 && PointSector.of(d.stand ?: return, d.points[0], c) == null) return
+                set(d.copy(points = d.points + c, selected = DrawButton.ADD))
+                if (state?.enough == true) finish()
+            }
+            DrawButton.UNDO -> set(d.copy(points = d.points.dropLast(1), selected = DrawButton.ADD))
+            DrawButton.COLOUR -> {
+                state = null
+                d.sectorOf?.let { host.setSector(it, null) }
+                host.changed()
+            }
+            DrawButton.DONE -> finish()
+        }
+    }
+
+    /** Back: kept if it has enough points, otherwise there is nothing to keep; a sector half set is dropped. */
     fun finish() {
         val d = state ?: return
         state = null
+        if (d.sector) {
+            val sector =
+                d.stand?.let { stand ->
+                    if (d.enough) PointSector.of(stand, d.points[0], d.points[1]) else null
+                }
+            if (sector != null) d.sectorOf?.let { host.setSector(it, sector) }
+            return host.changed()
+        }
         if (d.enough) Shapes.save(session(), d.kind, host.newName(d.kind), d.colour, d.points)
         host.changed()
     }

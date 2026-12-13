@@ -282,6 +282,94 @@
       "OST1 1/1 KP5R 283M4TB741QP2TRJ0X862WKBD5Q6E6G23822M2WGSVEG937D9A509NG5782G4S680400 M4GR."
     ]
   },
+  "sector": {
+    "elements": [
+      {
+        "kind": "poi",
+        "name": "Big oak",
+        "symbol": "high-seat",
+        "sector": {
+          "from": 299.8,
+          "to": 20.0,
+          "range": 250
+        },
+        "points": [
+          [
+            "49.611600",
+            "6.131900"
+          ]
+        ]
+      },
+      {
+        "kind": "poi",
+        "name": "Parking",
+        "symbol": "vehicle",
+        "points": [
+          [
+            "49.614210",
+            "6.135530"
+          ]
+        ]
+      }
+    ],
+    "decoded": [
+      {
+        "kind": "poi",
+        "name": "Big oak",
+        "points": [
+          [
+            "49.6116",
+            "6.1319"
+          ]
+        ],
+        "symbol": "high-seat",
+        "sector": {
+          "from": 299.8,
+          "to": 20.0,
+          "range": 250
+        }
+      },
+      {
+        "kind": "poi",
+        "name": "Parking",
+        "points": [
+          [
+            "49.61421",
+            "6.13553"
+          ]
+        ],
+        "symbol": "vehicle"
+      }
+    ],
+    "decoded_by_a_version_before_sectors": [
+      {
+        "kind": "poi",
+        "name": "Big oak",
+        "points": [
+          [
+            "49.6116",
+            "6.1319"
+          ]
+        ],
+        "symbol": "high-seat"
+      },
+      {
+        "kind": "poi",
+        "name": "Parking",
+        "points": [
+          [
+            "49.61421",
+            "6.13553"
+          ]
+        ],
+        "symbol": "vehicle"
+      }
+    ],
+    "payload_hex": "1207426967206f616b12075061726b696e671a021a042a0b90cedd048ced4a8a04d605420801b617c801fa0100",
+    "pieces": [
+      "OST1 1/1 DQ6X 283M4TB741QP2TRJ0X862WKBD5Q6E6G23822M2WGSVEG937D9A509NG588403DGQS00ZM080 HX52."
+    ]
+  },
   "sizes": [
     {
       "case": "one point, 12-character name",

@@ -6,6 +6,7 @@ import ostie.core.LinePath
 import ostie.core.MapObject
 import ostie.core.ObjectId
 import ostie.core.PointRings
+import ostie.core.PointSector
 import ostie.core.PointSymbols
 import ostie.core.Session
 import ostie.core.Shapes
@@ -40,6 +41,7 @@ object PasteObjects {
                     symbol = symbol ?: PointSymbols.POINT,
                     glyph = if (symbol == PointSymbols.CUSTOM) o.fields[Fields.GLYPH].orEmpty() else null,
                     rings = PointRings.read(o.fields[Fields.RINGS]),
+                    sector = PointSector.read(o.fields[Fields.SECTOR]),
                 )
             }
             // What the other phone could not draw is not sent: a line or a track of one point, an area of two.
@@ -106,7 +108,7 @@ object PasteObjects {
                     mapOf(Fields.NAME to e.name, Fields.LAT to p.lat.toString(), Fields.LON to p.lon.toString()) +
                         (if (e.symbol != PointSymbols.POINT) mapOf(Fields.SYMBOL to e.symbol) else emptyMap()) +
                         (e.glyph?.let { mapOf(Fields.GLYPH to it) } ?: emptyMap()) +
-                        mapOf(Fields.RINGS to PointRings.write(e.rings))
+                        mapOf(Fields.RINGS to PointRings.write(e.rings), Fields.SECTOR to PointSector.write(e.sector))
                 } else {
                     mapOf(Fields.NAME to e.name, LinePath.field(0) to LinePath.encode(e.points)) +
                         (if (e.kind != Kinds.TRACK) mapOf(Fields.COLOUR to e.colour) else emptyMap())

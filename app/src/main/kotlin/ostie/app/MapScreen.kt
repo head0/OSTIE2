@@ -249,6 +249,7 @@ fun MapScreen(
                 val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
                 DrawPanel(
                     draw,
+                    readout.angles,
                     if (landscape) {
                         Modifier.align(Alignment.CenterEnd).width(LIBRARY_WIDTH).padding(Dimension.GAP.dp)
                     } else {

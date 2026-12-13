@@ -3,6 +3,35 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## Field tools (D-91): F4 on Android, a sector from a point (13/12/2026)
+
+**Done in code on Android and in the core**, with the format Hugo approved (D-98, written by its own pull request). Screenshots: [`screenshots-f4/`](../screenshots-f4/README.md).
+
+- **Kept on the point:** the optional field `sector`, `from to range` (`300 20 250`): the edges in degrees from true north to one decimal, the arc clockwise, the range in whole metres from 1 to 20000; one per point ([`objects.md`](formats/objects.md)). A version that does not know it passes it on.
+- **In the text to paste:** field 8, a count per point (0 or 1) then the two edges in tenths of a degree and the range; written only when a point has a sector, so a text without one is unchanged; an older version drops only the sector ([ADR 0006](adr/0006-text-to-paste.md), vectors `sector` in `tools/paste/vectors.json`, made by `make_vectors.py` and reproduced by `PasteVectorsTest`).
+- **Core:** `Sector` and `PointSector` (`read`, `write`, `of` from the two places set at the crosshair, `outline`), `Fields.SECTOR`, `PasteElement.sector`; the values of its look in `MapColours` (`SECTOR*`).
+- **Setting it:** Point sheet › **Sector**. The map goes to the point and the drawing panel opens with its own words: *Set this edge*, *Undo*, *No sector* (removes it), *Cancel*. First edge, then second edge at the range; the sector is kept when the second is set. The panel says which edge is next, the distance and magnetic bearing from the point to the crosshair, and, in bold, ***A drawing, not a safety device.*** The keys work as for a line (OK sets, X undoes, Back cancels).
+- **The sheet** shows *297° – 019° mag · 262 m*: the edges as magnetic bearings in the user's unit (degrees or mils), the range.
+- **On the map:** a closed wedge, solid outline on a white casing, hatched inside with thin lines on a white casing. Told from the measure, the rings and a drawn area by its shape and its hatching, also in red night (the hatching first had no casing and vanished in red night: seen on the emulator, fixed). `DESIGN.md` and `tools/design/colours.py` have it.
+- **Small choices (mine):** deep red `#B3261E`; the hatching; while a sector is set again the old one is hidden; a second edge on the point itself or on the first edge's bearing is not taken; the bearing is hidden under 1 m; the range is capped at 20 000 m.
+
+**Checked:** `ktlintCheck`, `:core:build :transport:build` (only the two known `MapStyleSameAsAndroidTest` tests fail, on this PC's file paths), `:app:testDebugUnitTest` (two new tests on setting and removing a sector with the keys), `:app:assembleDebug`; `make_vectors.py --check`. On the emulator (S7 screen, Android 12, English, Thionville–Metz): a sector set at about 297° to 019° mag, 262 m, kept after the app was stopped and started again; the sheet line; setting in landscape and portrait; the sector beside a point's rings and a measure by day, at night and in red night. `grep` of `ios/OSTIE`: no core name removed or renamed; Swift builds no `PasteElement`.
+
+**For the iPhone session** (F4 on iPhone):
+- **Comes with the core:** `Sector`, `PointSector` (read, write, `of`, `outline`), `Fields.SECTOR`, field 8 of the text to paste, `MapColours.SECTOR*`.
+- **To do in Swift:**
+  - `Things.swift`: a *Sector* line on the point sheet with the value `%1$@ – %2$@ mag · %3$@` (edges turned to magnetic: true minus the declination at the point), opening the setting.
+  - The setting: as the drawing of a line, two edges at the crosshair, *Set this edge* / *Undo* / *No sector* / *Cancel*, the line "A drawing, not a safety device." Android's words are in `strings.xml` (`sector*`).
+  - `Tools.swift`: the wedge from `PointSector.outline`, outline on a casing, hatched inside with a pattern image (lines on a casing), under the points.
+
+**For Hugo, on the Galaxy S7** (APK of the pull request, airplane mode):
+1. **My points** → a point → **Sector**: move the map to about 300°, **Set this edge**; to about 020° at 250 m, **Set this edge**. The panel says "A drawing, not a safety device."
+2. The wedge is drawn, hatched; the sheet reads the two bearings and 250 m.
+3. Stop the app and start it again: the sector is still there.
+4. The same in **red night**: the wedge and its hatching are seen, apart from the rings and the measure.
+
+**Not verified:** the Galaxy S7, outdoors; a real compass (the edges are set by moving the map, not by pointing the phone); mils on screen; French on screen; a text pasted from one phone to another with a sector (covered by tests only); the iPhone; a gamepad; TalkBack.
+
 ## Field tools (D-91): F3 on iPhone, walking time and rings around a point (13/12/2026)
 
 **Done in code on iPhone.** Screenshots: [`screenshots-f3-iphone/`](../screenshots-f3-iphone/README.md).
