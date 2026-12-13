@@ -642,3 +642,8 @@ Statuses: **accepted**, **proposed** (to be validated), **replaced**.
 **Context:** two notes of `docs/BACKLOG.md` about the map's own style: motorways and their slip roads too thick, and railways merging into a black mass in a station or a yard at a middle zoom (Hugo on his iPhone, Luxembourg). U4 already changes what is drawn on the map and is judged by Hugo on the phone.
 **Choice (Hugo):** "oui pour les rails avec U4", to the orchestrator's proposal that named both.
 **What it changes:** U4 also covers the map style for railways and motorways, in the day and night styles, the same on both phones. The two backlog rows leave the backlog when U4 is merged.
+
+### D-97 — The iPhone in French now; one session on the PC and one on the Mac at the same time · accepted · 13/12/2026
+**Context:** each block is built on the PC (core and Android), then on the Mac (iPhone). While the PC builds U5 the Mac has nothing in the order of D-94. The iPhone app is in English only, which the interface audit counts as a gap between the two phones (finding 1).
+**Choice (Hugo):** "Fais des session sur les deux machine en même temps à la limite si c'est possible", and to the orchestrator's proposal to put the Mac on the French translation of the iPhone meanwhile: "Oui lance".
+**What it changes:** D-41's one workstream at a time, for this case: one working session per machine, never two in the same files. A block *iPhone in French* is added to `docs/PLAN-phase2.md`, outside the order of D-94, with Android's words as the reference.
