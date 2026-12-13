@@ -1,0 +1,5 @@
+"NSLocationWhenInUseUsageDescription" = "OSTIE montre où tu es sur la carte et enregistre ta trace. Ta position ne quitte jamais le téléphone.";
+"Map" = "Carte";
+"Map source" = "Source de carte";
+"PMTiles map" = "Carte PMTiles";
+"MBTiles map" = "Carte MBTiles";

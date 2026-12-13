@@ -55,7 +55,7 @@ final class Notebook: ObservableObject {
             skipped += 1
         }
         unreadable = skipped
-        session = found ?? Sessions.shared.create(name: "My area", author: author, clock: clock)
+        session = found ?? Sessions.shared.create(name: tr("default_session_name"), author: author, clock: clock)
         points = PointEdits(session: { [unowned self] in session }, save: { [unowned self] in save() })
     }
 
@@ -73,11 +73,11 @@ final class Notebook: ObservableObject {
     func drop(at place: LatLon, fields: [String: String] = [:], readout: Readout?) {
         let number = LibraryKt.nextPointNumber(session: session)
         _ = points.drop(fields: [
-            Fields.shared.NAME: "Point \(number)",
+            Fields.shared.NAME: tr("point_name", number),
             Fields.shared.LAT: "\(place.lat)",
             Fields.shared.LON: "\(place.lon)",
         ].merging(fields) { $1 })
-        say((["Point \(number)"] + [readout?.shortRef, readout?.full].compactMap { $0 }).joined(separator: " · "))
+        say(([tr("point_name", number)] + [readout?.shortRef, readout?.full].compactMap { $0 }).joined(separator: " · "))
     }
 
     /// Opens or closes an object's eye.
@@ -96,7 +96,7 @@ final class Notebook: ObservableObject {
             do {
                 try Data(text.utf8).write(to: url, options: .atomic)
             } catch {
-                DispatchQueue.main.async { self.say("The session could not be saved. Is the phone storage full?") }
+                DispatchQueue.main.async { self.say(tr("session_save_failed")) }
             }
         }
     }

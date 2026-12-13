@@ -47,16 +47,15 @@ struct SkyPills: View {
 
     static func label(_ pill: SkyPill) -> String {
         switch pill {
-        case .sunrise: "Sunrise"
-        case .sunset: "Sunset"
-        case .endOfDaylight: "End of daylight"
-        case .huntingLight: "Light for hunting"
-        default: "Moon"
+        case .sunrise: tr("sky_sunrise")
+        case .sunset: tr("sky_sunset")
+        case .endOfDaylight: tr("sky_dusk")
+        case .huntingLight: tr("sky_hunting")
+        default: tr("sky_moon")
         }
     }
 
-    private static let phases = ["New moon", "Waxing crescent", "First quarter", "Waxing gibbous", "Full moon",
-                                 "Waning gibbous", "Last quarter", "Waning crescent"]
+    private static let phases = (0 ..< 8).map { tr("moon_phase_\($0)") }
 
     private static var last: (lat: Double, lon: Double, start: Date, zone: TimeZone, days: [SkyDay])?
 
@@ -91,8 +90,8 @@ struct SkyPills: View {
         let text = switch pill {
         case .sunrise: "↑ \(value)"
         case .sunset: "↓ \(value)"
-        case .endOfDaylight: "Dusk \(value)"
-        case .huntingLight: "Light for hunting \(value)"
+        case .endOfDaylight: tr("sky_dusk_short", value)
+        case .huntingLight: tr("sky_hunting_value", value)
         default: "☾ \(value)"
         }
         return Button { open = true } label: {
@@ -107,14 +106,14 @@ struct SkyPills: View {
     /// What a sun or moon line says for one day.
     private func value(_ pill: SkyPill, _ day: SkyDay) -> String {
         switch pill {
-        case .sunrise: return time(day.sun.rises, day.sun, "polar day", "polar night")
-        case .sunset: return time(day.sun.sets, day.sun, "polar day", "polar night")
-        case .endOfDaylight: return time(day.twilight.sets, day.twilight, "no night", "no daylight")
+        case .sunrise: return time(day.sun.rises, day.sun, tr("sky_polar_day"), tr("sky_polar_night"))
+        case .sunset: return time(day.sun.sets, day.sun, tr("sky_polar_day"), tr("sky_polar_night"))
+        case .endOfDaylight: return time(day.twilight.sets, day.twilight, tr("sky_no_night"), tr("sky_no_daylight"))
         case .huntingLight:
             let light = day.huntingLight(offsetMinutes: Int32(choice.offset))
-            let from = time(light.rises, light, "polar day", "polar night")
+            let from = time(light.rises, light, tr("sky_polar_day"), tr("sky_polar_night"))
             if light.noTime != .noneToday { return from }
-            return "\(from)–\(time(light.sets, light, "polar day", "polar night"))"
+            return "\(from)–\(time(light.sets, light, tr("sky_polar_day"), tr("sky_polar_night")))"
         default: return "\(day.moonLit) %"
         }
     }
@@ -132,18 +131,18 @@ struct SkyPills: View {
     private func sheet(_ days: [SkyDay]) -> some View {
         Button { open = false } label: {
             VStack(alignment: .leading, spacing: 3) {
-                row("", "Today", "Tomorrow", bold: true)
+                row("", tr("sky_today"), tr("sky_tomorrow"), bold: true)
                 ForEach(SkyPill.entries.filter(choice.on), id: \.name) { pill in
                     let name = pill == .huntingLight
                         ? "\(Self.label(pill)) \(SkyKt.offsetText(minutes: Int32(choice.offset)))" : Self.label(pill)
                     row(name, value(pill, days[0]), value(pill, days[1]))
                     if pill == .moon {
                         row("", Self.phases[Int(days[0].moonPhase.ordinal)], Self.phases[Int(days[1].moonPhase.ordinal)])
-                        row("Moonrise", moon(days[0].moon.rises, days[0]), moon(days[1].moon.rises, days[1]))
-                        row("Moonset", moon(days[0].moon.sets, days[0]), moon(days[1].moon.sets, days[1]))
+                        row(tr("sky_moonrise"), moon(days[0].moon.rises, days[0]), moon(days[1].moon.rises, days[1]))
+                        row(tr("sky_moonset"), moon(days[0].moon.sets, days[0]), moon(days[1].moon.sets, days[1]))
                     }
                 }
-                Text("About: computed for \(atMe ? "your position" : "the crosshair"), in the phone's time zone.")
+                Text(tr(atMe ? "sky_at_me" : "sky_at_crosshair"))
                     // As wide as the three columns.
                     .frame(width: 330, alignment: .leading)
             }
@@ -154,7 +153,7 @@ struct SkyPills: View {
         }
     }
 
-    private func moon(_ at: KotlinLong?, _ day: SkyDay) -> String { time(at, day.moon, "up all day", "not up") }
+    private func moon(_ at: KotlinLong?, _ day: SkyDay) -> String { time(at, day.moon, tr("sky_moon_up"), tr("sky_moon_down")) }
 
     private func row(_ name: String, _ today: String, _ tomorrow: String, bold: Bool = false) -> some View {
         HStack(alignment: .top, spacing: 8) {

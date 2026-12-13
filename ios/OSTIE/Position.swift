@@ -48,7 +48,7 @@ final class Here: ObservableObject {
         guard let map else { return }
         switch CLLocationManager().authorizationStatus {
         case .denied, .restricted:
-            show("Location is off for OSTIE: iPhone Settings → OSTIE → Location")
+            show(tr("ios_location_off"))
         case .notDetermined:
             Here.show(map) // MapLibre asks, with the sentence of the Info.plist
         default:
@@ -56,7 +56,7 @@ final class Here: ObservableObject {
             if let me = map.userLocation?.location, me.horizontalAccuracy >= 0 {
                 map.setCenter(me.coordinate, animated: true)
             } else {
-                show("Waiting for GPS…")
+                show(tr("waiting_gps"))
             }
         }
     }
@@ -169,7 +169,7 @@ struct ReadoutPanel: View {
     /// Opens the position formats panel (`PanelView`).
     let onTap: () -> Void
 
-    static let formats: [(CoordinateFormat, String)] = [(.mgrs, "MGRS"), (.decimal, "Lat, lon"), (.dms, "D° M′ S″")]
+    static let formats: [(CoordinateFormat, String)] = [(.mgrs, tr("format_mgrs")), (.decimal, tr("format_decimal")), (.dms, tr("format_dms"))]
 
     var body: some View {
         let p = Palette.of(theme)
@@ -178,7 +178,7 @@ struct ReadoutPanel: View {
                 Text(readout.full).font(.system(size: Look.big, weight: .bold))
                 // The short reference when it is unambiguous (F-15), then the altitude, as on Android.
                 let alt = shown.on(.altitude) ? altitude : nil
-                let here = [readout.shortRef, alt.map { "\(Int($0.rounded())) m alt." }].compactMap { $0 }
+                let here = [readout.shortRef, alt.map { tr("altitude_short", Int($0.rounded())) }].compactMap { $0 }
                 if !here.isEmpty { Text(here.joined(separator: " · ")).font(.system(size: Look.small)) }
                 if let fromMe { Text(fromMe).font(.system(size: Look.small)) }
                 // Back bearing and slope share a line (the sketch of ADR 0009).
@@ -201,18 +201,18 @@ struct ReadoutPanel: View {
     private var fromMe: String? {
         guard shown.on(.fromMe), let me else { return nil }
         let d = Search.shared.distanceText(meters: UtmProjection.shared.distanceMeters(a: me, b: place))
-        return bearing.map { "From me: \(d) · \(angles.format(degrees: $0)) mag" } ?? "From me: \(d)"
+        return bearing.map { tr("from_me", d, angles.format(degrees: $0)) } ?? tr("ios_from_me_no_bearing", d)
     }
 
     private var field: [String] {
         var parts: [String] = []
         if shown.on(.backBearing), let bearing {
-            parts.append("Back: \(angles.format(degrees: AngleUnit.companion.back(degrees: bearing))) mag")
+            parts.append(tr("back_bearing", angles.format(degrees: AngleUnit.companion.back(degrees: bearing))))
         }
         // "—" where there is no relief (ADR 0009); unbroken, so that a narrow readout wraps before it.
         if shown.on(.slope) {
-            let text = [slope?.text() ?? "—", slope?.facing?.name].compactMap { $0 }.joined(separator: " ")
-            parts.append("Slope \(text)".replacingOccurrences(of: " ", with: "\u{00A0}"))
+            let text = [slope?.text() ?? "—", slope?.facing.map { tr("facing_\($0.name)") }].compactMap { $0 }.joined(separator: " ")
+            parts.append(tr("slope", text).replacingOccurrences(of: " ", with: "\u{00A0}"))
         }
         return parts
     }

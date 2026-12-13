@@ -35,7 +35,7 @@ final class Tools: ObservableObject {
     /// "Line 3", "Area 2": one more than the shapes of that kind in the session (Android's `shapeName`).
     static func newName(_ kind: String) -> String {
         let count = Notebook.shared.session.state().objects.values.filter { $0.kind == kind }.count + 1
-        return "\(kind == Kinds.shared.AREA ? "Area" : "Line") \(count)"
+        return tr(kind == Kinds.shared.AREA ? "new_area_name" : "new_line_name", count)
     }
 
     /// Guides to `place`, or stops with `nil`; my position is turned on, asked the first time (Android's `navigateTo`).
@@ -43,7 +43,7 @@ final class Tools: ObservableObject {
         target = place
         guard place != nil, let map = here.map else { return }
         if [.denied, .restricted].contains(CLLocationManager().authorizationStatus) {
-            here.show("Location is off for OSTIE: iPhone Settings → OSTIE → Location")
+            here.show(tr("ios_location_off"))
         } else {
             Here.show(map) // MapLibre asks the first time, with the sentence of the Info.plist
         }
@@ -59,10 +59,10 @@ final class Tools: ObservableObject {
     /// *Keep as a line*: the measure, from its start to the crosshair, becomes a line; the measure ends.
     func keepMeasure(to place: LatLon) -> String {
         guard let from = measureFrom else { return "" }
-        guard UtmProjection.shared.distanceMeters(a: from, b: place) >= 1 else { return "A line needs 2 points" }
+        guard UtmProjection.shared.distanceMeters(a: from, b: place) >= 1 else { return tr("draw_line_needs") }
         let name = save(Kinds.shared.LINE, Colours.shared.DEFAULT, [from, place])
         measureFrom = nil
-        return "Kept: \(name), in My points and tracks, tab Lines"
+        return tr("kept_as_line", name)
     }
 
     @discardableResult private func save(_ kind: String, _ colour: String, _ points: [LatLon]) -> String {
@@ -244,13 +244,13 @@ struct NavPanel: View {
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     if let bearing = here.magnetic(me, target) {
-                        Text("\(angles.format(degrees: bearing)) mag").font(.system(size: Look.figure, weight: .bold))
+                        Text(tr("magnetic_bearing", angles.format(degrees: bearing))).font(.system(size: Look.figure, weight: .bold))
                     }
                     Text(Search.shared.distanceText(meters: UtmProjection.shared.distanceMeters(a: me, b: target)))
                         .font(.system(size: Look.readout))
                 }
             } else {
-                Text("Waiting for GPS…").font(.system(size: Look.readout))
+                Text(tr("waiting_gps")).font(.system(size: Look.readout))
             }
         }
         .toolPanel(p)
@@ -272,13 +272,13 @@ struct MeasurePanel: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(Search.shared.distanceText(meters: UtmProjection.shared.distanceMeters(a: from, b: to)))
                 .font(.system(size: Look.figure, weight: .bold))
-            if let bearing = here.magnetic(from, to) { Text("\(angles.format(degrees: bearing)) mag").font(.system(size: Look.readout)) }
-            Text("Rings every \(Search.shared.distanceText(meters: ringStep))").font(.system(size: Look.readout))
+            if let bearing = here.magnetic(from, to) { Text(tr("magnetic_bearing", angles.format(degrees: bearing))).font(.system(size: Look.readout)) }
+            Text(tr("rings_every", Search.shared.distanceText(meters: ringStep))).font(.system(size: Look.readout))
             // Read when the map stops moving, as on Android: the crosshair's place changes only then.
             if let ground = ReliefFiles.ground(from, to) {
                 GroundProfile(ground: ground, theme: theme)
-                Text("Up \(Int(ground.climb.up.rounded())) m · down \(Int(ground.climb.down.rounded())) m").font(.system(size: Look.readout))
-                Text(ground.sight.blockedAtMeters.map { "Hidden at \(Search.shared.distanceText(meters: $0.doubleValue))" } ?? "In sight")
+                Text(tr("climb", Int(ground.climb.up.rounded()), Int(ground.climb.down.rounded()))).font(.system(size: Look.readout))
+                Text(ground.sight.blockedAtMeters.map { tr("sight_blocked", Search.shared.distanceText(meters: $0.doubleValue)) } ?? tr("sight_clear"))
                     .font(.system(size: Look.readout, weight: .bold))
             }
         }
@@ -298,32 +298,32 @@ struct DrawPanel: View {
         if let d = tools.draft {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text(d.area ? "Area" : "Line").font(.system(size: Look.text, weight: .bold))
+                    Text(d.area ? tr("wheel_area") : tr("wheel_line")).font(.system(size: Look.text, weight: .bold))
                     Spacer()
                     Button { tools.finish() } label: {
                         Text("✕").font(.system(size: Look.text, weight: .bold)).frame(width: Look.header, height: Look.header).contentShape(Rectangle())
                     }
-                    .accessibilityLabel("Close")
+                    .accessibilityLabel(tr("close"))
                 }
                 .padding(EdgeInsets(top: 6, leading: 14, bottom: 0, trailing: 8))
                 // How many points, then what it measures with each value named (audit 7).
-                Text([d.points.count == 1 ? "1 point" : "\(d.points.count) points",
+                Text([trN("n_points", d.points.count),
                       measures(d.area && d.surface > 0 ? DrawnKt.formatSurface(squareMeters: d.surface) : nil,
                                d.length > 0 ? DrawnKt.formatLength(meters: d.length) : nil)]
                     .compactMap { $0 }.joined(separator: "\n"))
                     .font(.system(size: Look.text)).padding(.horizontal, Look.padding)
                 if !d.enough {
-                    Text(d.area ? "An area needs 3 points" : "A line needs 2 points").font(.system(size: Look.small)).foregroundStyle(p.muted)
+                    Text(d.area ? tr("draw_area_needs") : tr("draw_line_needs")).font(.system(size: Look.small)).foregroundStyle(p.muted)
                         .padding(.horizontal, Look.padding)
                 }
                 VStack(spacing: 8) {
-                    key("Add a point here", p, height: Look.drawMainKey, main: true) {
+                    key(tr("draw_add"), p, height: Look.drawMainKey, main: true) {
                         if let place { tools.draft?.points.append(place) }
                     }
                     HStack(spacing: 8) {
-                        key("Undo", p, dim: d.points.isEmpty) { if !d.points.isEmpty { tools.draft?.points.removeLast() } }
-                        key(d.colour, p, swatch: d.colour) { tools.draft?.colour = Tools.next(d.colour) }
-                        key("Done", p, dim: !d.enough) { if d.enough { tools.finish() } }
+                        key(tr("draw_undo"), p, dim: d.points.isEmpty) { if !d.points.isEmpty { tools.draft?.points.removeLast() } }
+                        key(tr("colour_\(d.colour)"), p, swatch: d.colour) { tools.draft?.colour = Tools.next(d.colour) }
+                        key(tr("draw_done"), p, dim: !d.enough) { if d.enough { tools.finish() } }
                     }
                 }
                 .padding(10)

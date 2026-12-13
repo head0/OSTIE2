@@ -38,7 +38,7 @@ Each has its reason. A screen that breaks one is not finished.
 - No slider, no drag, no small target, no fine gesture (D-64 point 9). A pinch is never required: the map has zoom buttons (the mock-up).
 - A label fits on one line, in English and in French, in landscape and in portrait (D-59). Landscape first.
 
-**5. One design, two phones** (D-70, D-88). Same layout, same words, same icons, same colours and sizes. A phone keeps only its safe areas, its back gesture and its font. A value is written once and named on this page. ***Open*** *(audit 1): the iPhone uses system symbols for icons. Its colours, sizes and corners are the core's since block U1; its zoom buttons, the places of its map buttons and its states are Android's since U2.*
+**5. One design, two phones** (D-70, D-88). Same layout, same words, same icons, same colours and sizes. A phone keeps only its safe areas, its back gesture and its font. A value is written once and named on this page. ***Open*** *(audit 1): the iPhone uses system symbols for icons. Its colours, sizes and corners are the core's since block U1; its zoom buttons, the places of its map buttons and its states are Android's since U2.* Both phones speak French or English, after the phone: the iPhone keeps Android's keys and words (`ios/OSTIE/*.lproj`, checked by `IphoneWordsTest`).
 
 **6. Plain words** (manifesto, 1).
 - A name says what the thing does: *Keep the map*, *Go there*. The same thing has the same name on every screen and on both phones.

@@ -144,15 +144,13 @@ enum SymbolIcons {
     static func label(_ symbol: String) -> String {
         let parts = symbol.split(separator: ".").map(String.init)
         if parts.count == 3 {
-            let who = ["friend": "Friend", "hostile": "Hostile", "neutral": "Neutral"][parts[1]] ?? "Unknown"
-            let what = ["infantry": "Infantry", "armour": "Armour", "medical": "Medical"][parts[2]] ?? "Unit"
+            let who = tr(["friend", "hostile", "neutral"].contains(parts[1]) ? "aff_\(parts[1])" : "aff_unknown")
+            let what = tr(["infantry", "armour", "medical"].contains(parts[2]) ? "fun_\(parts[2])" : "fun_unit")
             return "\(who) · \(what)"
         }
-        return [
-            "danger": "Danger", "rally": "Rally point", "resource": "Resource", "vehicle": "Vehicle",
-            "person": "Person", "water": "Water", "medical": "Medical", "observation": "Observation",
-            PointSymbols.shared.CUSTOM: "Custom symbol",
-        ][symbol] ?? "Point"
+        if symbol == PointSymbols.shared.CUSTOM { return tr("sym_custom") }
+        let known = ["danger", "rally", "resource", "vehicle", "person", "water", "medical", "observation"]
+        return tr(known.contains(symbol) ? "sym_\(symbol)" : "sym_point")
     }
 }
 
@@ -178,18 +176,18 @@ extension PanelView {
         }
         .padding(.horizontal, 10)
         if custom {
-            TextField("", text: $glyph, prompt: Text("Emoji or 1 to 3 letters").foregroundStyle(p.muted))
+            TextField("", text: $glyph, prompt: Text(tr("custom_hint")).foregroundStyle(p.muted))
                 .font(.system(size: Look.text)).padding(12).frame(minHeight: Look.button)
                 .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
                 .onChange(of: glyph) { if glyph.count > 8 { glyph = String(glyph.prefix(8)) } } // Android's MAX_GLYPH
                 .padding(EdgeInsets(top: 8, leading: 14, bottom: 0, trailing: 14))
         }
         HStack(spacing: 8) {
-            wide(target == nil ? "Drop" : "Change", p, filled: true) { choose(target) }
+            wide(target == nil ? tr("drop") : tr("change"), p, filled: true) { choose(target) }
             if let target, let o = notebook.object(target), notebook.session.mayDecide(id: o.id) {
-                wide("Delete", p, filled: false, destroys: true) {
+                wide(tr("delete"), p, filled: false, destroys: true) {
                     notebook.points.delete(id: o.id)
-                    notebook.say("Point deleted")
+                    notebook.say(tr("point_deleted"))
                     panel = nil
                 }
             }
