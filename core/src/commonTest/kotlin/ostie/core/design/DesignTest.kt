@@ -10,47 +10,17 @@ import kotlin.test.assertTrue
 class DesignTest {
     @Test
     fun D93_thePanelsHaveTheValuesOfTheDesignPage() {
-        // `docs/DESIGN.md`, *Colours of the panels*, as it stood on 13/12/2026: U1 moves them, it changes none.
+        // `docs/DESIGN.md`, *Colours of the panels*: panel, raised, ink, muted, line, accent, accentInk, error.
         assertEquals(
-            listOf(
-                0xFF14181B,
-                0xFF232A2F,
-                0xFFF4F1E8,
-                0xFFDAD6CC,
-                0xFF374047,
-                0xFFFF7A1A,
-                0xFF14181B,
-                0x40FFFFFF,
-                0xFFFFB4AB,
-            ),
+            listOf(0xFF14181B, 0xFF232A2F, 0xFFF4F1E8, 0xFFDAD6CC, 0xFF374047, 0xFFFF7A1A, 0xFF14181B, 0xFFFF5A4A),
             roles(Design.day),
         )
         assertEquals(
-            listOf(
-                0xFF0A0C0D,
-                0xFF15191C,
-                0xFFC9C4B6,
-                0xFF959184,
-                0xFF272D32,
-                0xFFB9590C,
-                0xFF0A0C0D,
-                0x33C9C4B6,
-                0xFFD9958D,
-            ),
+            listOf(0xFF0A0C0D, 0xFF15191C, 0xFFC9C4B6, 0xFF959184, 0xFF272D32, 0xFFC8600E, 0xFF0A0C0D, 0xFFE5503F),
             roles(Design.night),
         )
         assertEquals(
-            listOf(
-                0xFF000000,
-                0xFF1C0403,
-                0xFFE3251B,
-                0xFFA11C14,
-                0xFF4D0D09,
-                0xFFE3251B,
-                0xFF000000,
-                0xFF4D0D09,
-                0xFFE3251B,
-            ),
+            listOf(0xFF000000, 0xFF140000, 0xFFFF0000, 0xFFF00000, 0xFF500000, 0xFFFF0000, 0xFF000000, 0xFFFF0000),
             roles(Design.redNight),
         )
         assertEquals(Design.redNight, Design.panels(MapTheme.RED_NIGHT))
@@ -123,49 +93,36 @@ class DesignTest {
     }
 
     /**
-     * `docs/DESIGN.md`: text on its ground at 4.5 to 1 or more, in every theme; secondary text too by day and at night.
-     * What is under its floor today is listed with the audit's finding (`docs/DESIGN-AUDIT-2026-12.md`); block U2
-     * changes those values and takes them off the list. A value of the list that comes over its floor fails too, so
-     * that the list never keeps a line that no longer holds.
+     * `docs/DESIGN.md`: text on its ground at 4.5 to 1 or more, in every theme, secondary text included (U2 settled the
+     * exceptions U1 listed: audit 2 and 9, red text on `raised` in red night, `accentInk` on the night accent). The
+     * grounds are those of *States*: a panel, a button, the line the keys are on (inverted: `panel` on `ink`), a button
+     * that destroys while the keys are on it (`panel` on `error`), the main button (`accentInk` on `accent`).
      */
     @Test
-    fun D93_textHoldsItsContrastFloorsSaveTheKnownExceptions() {
-        val known =
-            setOf(
-                // Finding 9: red night's secondary red is too dark (2.7 to 1).
-                "RED_NIGHT muted on panel",
-                // Finding 2: the selected line is a tint, and in the dark themes its text loses contrast.
-                "NIGHT muted on selected",
-                "RED_NIGHT ink on selected",
-                "RED_NIGHT muted on selected",
-                "RED_NIGHT error on selected",
-                // Not in the audit, found by this test: in red night the raised ground (buttons, tabs, fields) is
-                // dark red, and every red text on it falls under 4.5 (finding 9 is the closest: its reds change the ground).
-                "RED_NIGHT ink on raised",
-                "RED_NIGHT muted on raised",
-                "RED_NIGHT error on raised",
-                // Not in the audit, found by this test: the night accent is dark; the Actions button holds a large
-                // icon and the chosen action of the wheel bold text, which `ThemeTest` holds at 3 to 1 (finding 2).
-                "NIGHT accentInk on accent",
-            )
-        val under = mutableSetOf<String>()
+    fun D93_textHoldsItsContrastFloorsInEveryTheme() {
         for (theme in MapTheme.entries) {
             val p = Design.panels(theme)
-            val grounds =
-                mapOf(
-                    "panel" to p.panel,
-                    "raised" to over(p.raised, p.panel),
-                    "selected" to over(p.selected, p.panel),
-                )
-            val texts = mapOf("ink" to p.ink, "muted" to p.muted, "error" to p.error)
-            for ((g, ground) in grounds) {
-                for ((t, text) in texts) {
-                    if (contrast(text, ground) < FLOOR) under += "$theme $t on $g"
+            for ((t, text) in mapOf("ink" to p.ink, "muted" to p.muted, "error" to p.error)) {
+                for ((g, ground) in mapOf("panel" to p.panel, "raised" to p.raised)) {
+                    assertTrue(contrast(text, ground) >= FLOOR, "$theme $t on $g: ${contrast(text, ground)}")
                 }
             }
-            if (contrast(p.accentInk, p.accent) < FLOOR) under += "$theme accentInk on accent"
+            assertTrue(contrast(p.panel, p.ink) >= FLOOR, "$theme: the line the keys are on")
+            assertTrue(contrast(p.panel, p.error) >= FLOOR, "$theme: Delete with the keys on it")
+            assertTrue(contrast(p.accentInk, p.accent) >= FLOOR, "$theme: the main button")
+            // The outline of the chosen tab is a shape that carries a meaning: 3 to 1 against the button.
+            assertTrue(contrast(p.accent, p.raised) >= 3.0, "$theme: the outline of the chosen tab")
         }
-        assertEquals(known, under)
+    }
+
+    @Test
+    fun D93_redNightGivesOffRedLightOnly() {
+        // Audit 9: no green and no blue at all in the panels, as on the map (`MapNight.red`).
+        with(Design.redNight) {
+            for (c in listOf(panel, raised, ink, muted, line, accent, accentInk, error, mapFilter)) {
+                assertEquals(0L, c and 0xFFFF, "${c.toString(16)} has green or blue")
+            }
+        }
     }
 
     @Test
@@ -173,34 +130,21 @@ class DesignTest {
         assertEquals(21.0, contrast(0xFFFFFFFF, 0xFF000000), 0.01)
         // #767676 on white is the classic 4.54 to 1.
         assertEquals(4.54, contrast(0xFF767676, 0xFFFFFFFF), 0.01)
-        // The audit's figures (`tools/design/colours.py`): text on its panel by day, at night, in red night.
+        // Text on its panel by day, at night, and in red night, where pure red on black is the most a red can give.
         assertEquals(15.8, contrast(Design.day.ink, Design.day.panel), 0.05)
         assertEquals(11.3, contrast(Design.night.ink, Design.night.panel), 0.05)
-        assertEquals(4.6, contrast(Design.redNight.ink, Design.redNight.panel), 0.06)
+        assertEquals(5.25, contrast(Design.redNight.ink, Design.redNight.panel), 0.01)
     }
 
     private fun roles(p: PanelColours) =
         with(p) {
-            listOf(panel, raised, ink, muted, line, accent, accentInk, selected, error)
+            listOf(panel, raised, ink, muted, line, accent, accentInk, error)
         }
 
     private fun channel(
         argb: Long,
         shift: Int,
     ) = (argb shr shift and 0xFF) / 255.0
-
-    /** `top`, maybe see-through, laid over an opaque `bottom`, as an opaque ARGB colour. */
-    private fun over(
-        top: Long,
-        bottom: Long,
-    ): Long {
-        val a = channel(top, 24)
-        return (0..2).fold(0xFF000000) { acc, i ->
-            val s = 16 - 8 * i
-            val c = channel(top, s) * a + channel(bottom, s) * (1 - a)
-            acc or ((c * 255 + 0.5).toLong() shl s)
-        }
-    }
 
     /** WCAG 2 contrast ratio between two opaque colours, from 1 to 21. */
     private fun contrast(

@@ -1,10 +1,14 @@
 package ostie.app
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
@@ -40,8 +44,14 @@ internal object Look {
     /** Secondary text, and the titles of the panels. */
     val MUTED get() = palette.muted
 
-    /** The selected line and the main button, everywhere: a grey by day, so that no colour of the map is taken for it. */
-    val SELECTED get() = palette.selected
+    /**
+     * Text and icons on the line, key or button the keys are on, which is inverted over its whole width: its ground is
+     * `ink` (the red of *Delete* for what destroys), its text the panel's colour (`docs/DESIGN.md`, *States*, D-93).
+     */
+    val INVERTED get() = palette.panel
+
+    /** The main button of a panel: `accent` ground, `accentInk` text. */
+    val ACCENT_INK get() = palette.accentInk
 
     /** The other buttons, the fields to type in, and the groups of the menu. */
     val RAISED get() = palette.raised
@@ -97,3 +107,15 @@ internal fun Modifier.likeTheMap() =
         drawContent()
         drawRect(Look.palette.mapFilter, blendMode = BlendMode.SrcAtop)
     }
+
+/** The colour of the icons inside a line: the panel's colour while the line is inverted, `Look.TEXT` otherwise. */
+internal val LocalInk = staticCompositionLocalOf<Color?> { null }
+
+/** Whatever is touched is at least 48 wide and high, in one place (rule 4, audit 6). */
+internal fun Modifier.touchable() = sizeIn(minWidth = Size.BUTTON.dp, minHeight = Size.BUTTON.dp)
+
+/** The value chosen in a set (a tab, a view, a theme): an accent outline; its label stays bold. */
+internal fun Modifier.chosen(on: Boolean) = if (on) border(Size.OUTLINE.dp, Look.ACCENT, Look.CORNERS) else this
+
+/** A button that cannot act now: the whole button at 35 %, not a fainter label. */
+internal fun Modifier.canAct(can: Boolean) = if (can) this else alpha(Design.DISABLED_ALPHA)

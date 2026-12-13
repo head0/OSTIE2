@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -62,6 +63,7 @@ import ostie.core.app.placesOf
 import ostie.core.design.Design
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
+import ostie.core.map.MapNight
 import ostie.core.paste.PasteResult
 import ostie.core.sky.offsetText
 import ostie.core.design.Size as Dimension
@@ -213,7 +215,9 @@ private fun ColumnScope.ListScreen(
     Lines(lib.selected) {
         items.forEachIndexed { i, it ->
             item {
-                Row(Modifier.fillMaxWidth().lineBelow()) {
+                val on = i == lib.selected
+                // Inverted over its whole width, the eye included.
+                Row(Modifier.fillMaxWidth().lineBelow().background(if (on) Look.TEXT else Color.Transparent)) {
                     // Read once: the item comes from the core, another module, so no smart cast.
                     val distance = it.distance
                     val bearing = it.bearingDegrees
@@ -225,7 +229,7 @@ private fun ColumnScope.ListScreen(
                             String.format(far, formatDistance(distance), angles.format(bearing))
                         }
                     Line(
-                        i == lib.selected,
+                        on,
                         { lib.choose(i) },
                         it.name,
                         sub =
@@ -256,11 +260,13 @@ private fun ColumnScope.ListScreen(
                             .clickable { lib.eye(i) },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            R.drawable.ic_eye,
-                            Modifier.alpha(if (it.shown) 1f else Design.HIDDEN_ALPHA),
-                            stringResource(R.string.on_the_map),
-                        )
+                        CompositionLocalProvider(LocalInk provides if (on) Look.INVERTED else null) {
+                            Icon(
+                                R.drawable.ic_eye,
+                                Modifier.alpha(if (it.shown) 1f else Design.HIDDEN_ALPHA),
+                                stringResource(R.string.on_the_map),
+                            )
+                        }
                     }
                 }
             }
@@ -630,9 +636,10 @@ private fun ColumnScope.SentScreen(
                     val i = k + 2
                     // Inside the first message's item, so that item numbers stay those of the lines.
                     if (k == 0) Section(R.string.one_by_one)
-                    Row(Modifier.fillMaxWidth().lineBelow()) {
+                    val on = i == lib.selected
+                    Row(Modifier.fillMaxWidth().lineBelow().background(if (on) Look.TEXT else Color.Transparent)) {
                         Line(
-                            i == lib.selected,
+                            on,
                             { lib.choose(i) },
                             stringResource(R.string.message_k_of_n, k + 1, n),
                             sub = piece,
@@ -647,7 +654,11 @@ private fun ColumnScope.SentScreen(
                                 lib.shareSelected()
                             },
                             contentAlignment = Alignment.Center,
-                        ) { Icon(R.drawable.ic_share, description = stringResource(R.string.share_in_a_message)) }
+                        ) {
+                            CompositionLocalProvider(LocalInk provides if (on) Look.INVERTED else null) {
+                                Icon(R.drawable.ic_share, description = stringResource(R.string.share_in_a_message))
+                            }
+                        }
                     }
                 }
             }
@@ -851,22 +862,33 @@ internal fun Line(
     subLines: Int = 1,
     icon: (@Composable () -> Unit)? = null,
 ) {
+    // The line the keys are on is inverted over its whole width; *Delete* keeps its red as the ground.
+    val ink = if (selected) Look.INVERTED else null
     Row(
         modifier
             .heightIn(min = ROW)
             .then(if (below) Modifier.lineBelow() else Modifier)
-            .background(if (selected) Look.SELECTED else Color.Transparent)
+            .background(if (selected) colour else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = Dimension.PANEL_PADDING.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        icon?.invoke()
-        Column(Modifier.weight(1f)) {
-            BasicText(label, style = lineStyle().copy(color = colour), maxLines = 1)
-            if (!sub.isNullOrEmpty()) BasicText(sub, style = smallStyle(), maxLines = subLines)
+        CompositionLocalProvider(LocalInk provides ink) {
+            icon?.invoke()
+            Column(Modifier.weight(1f)) {
+                BasicText(label, style = lineStyle().copy(color = ink ?: colour), maxLines = 1)
+                if (!sub.isNullOrEmpty()) {
+                    BasicText(sub, style = smallStyle().copy(color = ink ?: Look.MUTED), maxLines = subLines)
+                }
+            }
+            value?.let {
+                BasicText(
+                    it,
+                    style = lineStyle().copy(color = ink ?: Look.TEXT, fontWeight = FontWeight.Bold),
+                )
+            }
         }
-        value?.let { BasicText(it, style = lineStyle().copy(fontWeight = FontWeight.Bold)) }
     }
 }
 
@@ -879,8 +901,9 @@ internal fun RowScope.Tab(
     Box(
         Modifier
             .weight(1f)
-            .heightIn(min = Dimension.BUTTON.dp)
-            .background(if (on) Look.SELECTED else Look.RAISED, Look.CORNERS)
+            .touchable()
+            .background(Look.RAISED, Look.CORNERS)
+            .chosen(on)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -897,13 +920,16 @@ private fun SheetButton(
 ) {
     Box(
         Modifier
-            .heightIn(min = Dimension.BUTTON.dp)
-            .background(if (selected) Look.SELECTED else Look.RAISED, Look.CORNERS)
+            .touchable()
+            .background(if (selected) colour else Look.RAISED, Look.CORNERS)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(label, style = lineStyle().copy(color = colour, fontWeight = FontWeight.Bold))
+        BasicText(
+            label,
+            style = lineStyle().copy(color = if (selected) Look.INVERTED else colour, fontWeight = FontWeight.Bold),
+        )
     }
 }
 
@@ -912,7 +938,15 @@ private fun Icon(
     @DrawableRes id: Int,
     modifier: Modifier = Modifier,
     description: String? = null,
-) = Image(painterResource(id), description, modifier.size(26.dp), colorFilter = ColorFilter.tint(Look.TEXT))
+) = Image(
+    painterResource(id),
+    description,
+    modifier.size(26.dp),
+    colorFilter =
+        ColorFilter.tint(
+            LocalInk.current ?: Look.TEXT,
+        ),
+)
 
 /** The thin rule between two lines of the mock-up. */
 private fun Modifier.lineBelow() =
@@ -924,7 +958,7 @@ private fun lineStyle() = TextStyle(color = Look.TEXT, fontSize = Look.LINE, fon
 
 internal fun smallStyle() = TextStyle(color = Look.MUTED, fontSize = Look.SMALL, fontFeatureSettings = Look.DIGITS)
 
-/** A line or an area in its own colour, filtered like the map at night. */
+/** A line or an area in its own colour, in the night colours of the map (`MapNight.overlay`), as drawn on it. */
 @Composable
 private fun ShapeIcon(
     area: Boolean,
@@ -932,8 +966,11 @@ private fun ShapeIcon(
 ) = Image(
     painterResource(if (area) R.drawable.ic_area else R.drawable.ic_line),
     null,
-    Modifier.size(26.dp).likeTheMap(),
-    colorFilter = ColorFilter.tint(Color(android.graphics.Color.parseColor(colourHex(colour)))),
+    Modifier.size(26.dp),
+    colorFilter =
+        ColorFilter.tint(
+            Color(android.graphics.Color.parseColor(MapNight.overlay(colourHex(colour), Look.theme.map))),
+        ),
 )
 
 /** *About, licences*: the version, the licence, and everyone credited, from the core as on iPhone (D-90). */

@@ -156,11 +156,11 @@ def in_daylight(a, b, lux, nits=855.0, reflectance=0.046):
 # core/src/commonMain/kotlin/ostie/core/design/Design.kt (Design.day, night, redNight)
 PALETTES = {
     'day': dict(panel='#14181B', raised='#232A2F', ink='#F4F1E8', muted='#DAD6CC', line='#374047', accent='#FF7A1A',
-                accentInk='#14181B', selected=('#FFFFFF', 0x40 / 255), error='#FFB4AB'),
-    'night': dict(panel='#0A0C0D', raised='#15191C', ink='#C9C4B6', muted='#959184', line='#272D32', accent='#B9590C',
-                  accentInk='#0A0C0D', selected=('#C9C4B6', 0x33 / 255), error='#D9958D'),
-    'red night': dict(panel='#000000', raised='#1C0403', ink='#E3251B', muted='#A11C14', line='#4D0D09',
-                      accent='#E3251B', accentInk='#000000', selected=('#4D0D09', 1.0), error='#E3251B'),
+                accentInk='#14181B', error='#FF5A4A'),
+    'night': dict(panel='#0A0C0D', raised='#15191C', ink='#C9C4B6', muted='#959184', line='#272D32', accent='#C8600E',
+                  accentInk='#0A0C0D', error='#E5503F'),
+    'red night': dict(panel='#000000', raised='#140000', ink='#FF0000', muted='#F00000', line='#500000',
+                      accent='#FF0000', accentInk='#000000', error='#FF0000'),
 }
 
 # core/src/commonMain/kotlin/ostie/core/design/Design.kt (MapColours)
@@ -220,23 +220,28 @@ def table_contrast():
 
     for theme, p in PALETTES.items():
         panel, ink, muted = rgb(p['panel']), rgb(p['ink']), rgb(p['muted'])
-        selected = over(rgb(p['selected'][0]), p['selected'][1], panel)
         print(f'   {theme}')
         row('text on the panel', ink, panel, 4.5)
         row('secondary text on the panel', muted, panel, 4.5)
-        row('text on the selected line', ink, selected, 4.5)
-        row('secondary text on the selected line', muted, selected, 4.5)
-        row('Delete on the panel (Android)', rgb(p['error']), panel, 4.5)
+        raised = rgb(p['raised'])
+        row('text on raised', ink, raised, 4.5)
+        row('secondary text on raised', muted, raised, 4.5)
+        row('text on the selected line (inverted: panel on ink)', panel, ink, 4.5)
+        row('text on the selected Delete line (panel on error)', panel, rgb(p['error']), 4.5)
+        row('Delete on the panel', rgb(p['error']), panel, 4.5)
+        row('Delete on raised', rgb(p['error']), raised, 4.5)
+        row('main button: accentInk on accent', rgb(p['accentInk']), rgb(p['accent']), 4.5)
+        row('chosen tab: accent outline against raised', rgb(p['accent']), raised, 3)
         iphone_delete = overlay(rgb('#E5484D'), theme.upper().replace(' ', '_'))
         row('Delete on the panel (iPhone, #E5484D)', iphone_delete, panel, 4.5)
         row('icon on the Actions button', rgb(p['accentInk']), rgb(p['accent']), 3)
-        row('selected line against the panel (Android)', selected, panel, 3)
+        row('selected line against the panel', ink, panel, 3)
         row('picked line against the panel (iPhone, 12 %)', over(ink, 0.12, panel), panel, 3)
         row('button surface against the panel', rgb(p['raised']), panel, 3)
         row('line between two lines of a list', rgb(p['line']), panel, 3)
         for alpha in (0.75, 0.7, 0.6):
             row(f'iPhone secondary text, ink at {alpha:.2f}', over(ink, alpha, panel), panel, 4.5)
-        row('label that cannot act against one that can (Android)', muted, ink, 3)
+        row('label that cannot act (35 %) against one that can', over(ink, 0.35, raised), ink, 3)
         row('label that cannot act against one that can (iPhone)', over(ink, 0.45, panel), ink, 3)
         print()
 
@@ -249,9 +254,8 @@ def table_daylight():
         ('white text on black, for comparison', rgb('#FFFFFF'), rgb('#000000')),
         ('secondary text, Android (muted)', muted, panel),
         ('secondary text, iPhone (ink at 60 %)', over(ink, 0.6, panel), panel),
-        ('selected line, Android (white at 25 %)', over(rgb('#FFFFFF'), 0x40 / 255, panel), panel),
         ('picked line, iPhone (ink at 12 %)', over(ink, 0.12, panel), panel),
-        ('selected line inverted (the mock-up)', ink, panel),
+        ('selected line inverted (the mock-up, Android since U2)', ink, panel),
         ('selected line filled with the accent', rgb(p['accent']), panel),
         ('button surface against the panel', rgb(p['raised']), panel),
         ('line between two lines of a list', rgb(p['line']), panel),
@@ -306,7 +310,8 @@ def table_rods():
         r, g, b = night_per_day(*red), night_per_day(528, 35), night_per_day(458, 22)
         print(f'   red light {red}: for the same day brightness the rods get {g / r:.0f} times more from the')
         print(f'   green light than from the red one, {b / r:.0f} times more from the blue one')
-        for name, h in (('ink', '#E3251B'), ('secondary', '#A11C14'), ('line', '#4D0D09')):
+        for name, h in (('old ink', '#E3251B'), ('old second', '#A11C14'), ('old line', '#4D0D09'),
+                        ('ink', '#FF0000'), ('secondary', '#F00000'), ('line', '#500000')):
             parts = rods(rgb(h), red=red)
             alone = sum(rods((rgb(h)[0], 0, 0), red=red))
             print(f'      {name:10s} {h}: {1 - parts[0] / sum(parts):4.0%} of it from its green and blue;'

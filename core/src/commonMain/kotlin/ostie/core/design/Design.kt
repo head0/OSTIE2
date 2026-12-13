@@ -25,11 +25,9 @@ data class PanelColours(
     val accent: Long,
     /** Text and icon on the accent. */
     val accentInk: Long,
-    /** The selected line. */
-    val selected: Long,
-    /** *Delete* and messages of failure. */
+    /** *Delete* and messages of failure: one red (D-93, pick 1). */
     val error: Long,
-    /** Not a role: the veil laid over a colour shown in a panel (the swatch of a drawing, the icon of a line). */
+    /** Not a role: the veil laid over a point symbol shown in a panel; a colour of a drawing goes through `MapNight.overlay`. */
     val mapFilter: Long,
 )
 
@@ -43,9 +41,8 @@ object Design {
             line = 0xFF374047,
             accent = 0xFFFF7A1A,
             accentInk = 0xFF14181B,
-            // White at 25 %: a grey, no colour of the map can be taken for it (D-59).
-            selected = 0x40FFFFFF,
-            error = 0xFFFFB4AB,
+            // The mock-up's red (D-93, pick 1).
+            error = 0xFFFF5A4A,
             mapFilter = 0x00000000,
         )
 
@@ -56,11 +53,11 @@ object Design {
             ink = 0xFFC9C4B6,
             muted = 0xFF959184,
             line = 0xFF272D32,
-            accent = 0xFFB9590C,
+            // A little lighter than the mock-up's #B9590C, so that `accentInk` on it holds 4.5 to 1 (U2).
+            accent = 0xFFC8600E,
             accentInk = 0xFF0A0C0D,
-            // Ink at 20 %.
-            selected = 0x33C9C4B6,
-            error = 0xFFD9958D,
+            // The day red, dimmed: 4.5 to 1 or more on `panel` and `raised`.
+            error = 0xFFE5503F,
             // shortcut: the map is only darkened; a true night map (inverted, as in the mock-up) needs
             // night colours in the map style or a colour filter on the map view, to measure on the S7.
             mapFilter = 0x8C000000,
@@ -69,14 +66,15 @@ object Design {
     val redNight =
         PanelColours(
             panel = 0xFF000000,
-            raised = 0xFF1C0403,
-            ink = 0xFFE3251B,
-            muted = 0xFFA11C14,
-            line = 0xFF4D0D09,
-            accent = 0xFFE3251B,
+            // Reds with no green and no blue (D-93, pick 7; audit 9). Secondary text is smaller, not fainter
+            // (rule 2): `muted` is just under `ink`, so that both hold 4.5 to 1 on `panel` and on `raised`.
+            raised = 0xFF140000,
+            ink = 0xFFFF0000,
+            muted = 0xFFF00000,
+            line = 0xFF500000,
+            accent = 0xFFFF0000,
             accentInk = 0xFF000000,
-            selected = 0xFF4D0D09,
-            error = 0xFFE3251B,
+            error = 0xFFFF0000,
             // shortcut: a dark red veil, not a red filter: the map keeps a little of its own colours under it.
             mapFilter = 0xC4500000,
         )
@@ -105,6 +103,9 @@ object Design {
 
     /** Opacity of the eye of a list when the thing is hidden on the map. */
     const val HIDDEN_ALPHA = 0.35f
+
+    /** Opacity of a whole button that cannot act now (`docs/DESIGN.md`, *States*). */
+    const val DISABLED_ALPHA = 0.35f
 }
 
 /** `docs/DESIGN.md`, *Type*: sp on Android, points on iPhone. */
@@ -147,10 +148,15 @@ object Size {
     const val WHEEL_ITEM_WIDTH = 80
     const val WHEEL_ITEM_HEIGHT = 64
 
-    /** Heights: a line, a header (its back and close are square), a tab or button at least. */
+    /** Heights: a line, a header (its back and close are square). */
     const val LINE = 54
     const val HEADER = 52
+
+    /** The least width and height of whatever is touched (rule 4): a button, a tab, a tile, a line. */
     const val BUTTON = 48
+
+    /** The accent outline of the value chosen in a set: a tab, a view, a theme. */
+    const val OUTLINE = 3
 
     /** The keys of a drawing and its main key; a key of the digit pad; the eye of a list (wide). */
     const val DRAW_KEY = 54

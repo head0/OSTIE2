@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ostie.core.app.colourHex
 import ostie.core.app.formatSurface
+import ostie.core.map.MapNight
 import ostie.core.design.Size as Dimension
 
 /**
@@ -84,22 +85,34 @@ private fun RowScope.DrawKey(
     modifier: Modifier = Modifier.height(Dimension.DRAW_KEY.dp),
 ) {
     val dim = button == DrawButton.DONE && !d.enough || button == DrawButton.UNDO && d.points.isEmpty()
+    // The key the keys are on is inverted; else *Add a point here* is the main key, on the accent.
+    val onKeys = button == d.selected
+    val main = button == DrawButton.ADD && !onKeys
+    val ink =
+        when {
+            onKeys -> Look.INVERTED
+            main -> Look.ACCENT_INK
+            else -> Look.TEXT
+        }
     Box(
         modifier
             .weight(1f)
-            .background(if (button == d.selected) Look.SELECTED else Look.RAISED, Look.CORNERS)
-            .clickable { draw.press(button) },
+            .canAct(!dim)
+            .background(
+                when {
+                    onKeys -> Look.TEXT
+                    main -> Look.ACCENT
+                    else -> Look.RAISED
+                },
+                Look.CORNERS,
+            ).clickable { draw.press(button) },
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (button == DrawButton.COLOUR) {
-                // The colour itself, filtered like the map at night so that red night stays red.
-                Box(
-                    Modifier
-                        .size(20.dp)
-                        .likeTheMap()
-                        .background(Color(android.graphics.Color.parseColor(colourHex(d.colour))), CircleShape),
-                )
+                // The colour itself, in the night colours of the map, as the line will be drawn on it.
+                val drawn = MapNight.overlay(colourHex(d.colour), Look.theme.map)
+                Box(Modifier.size(20.dp).background(Color(android.graphics.Color.parseColor(drawn)), CircleShape))
             }
             BasicText(
                 if (button ==
@@ -111,7 +124,7 @@ private fun RowScope.DrawKey(
                 },
                 style =
                     TextStyle(
-                        color = if (dim) Look.MUTED else Look.TEXT,
+                        color = ink,
                         fontSize = Look.LINE,
                         fontWeight = FontWeight.Bold,
                     ),

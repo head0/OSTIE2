@@ -70,7 +70,7 @@ class OneLookTest {
     @Test
     fun D59_textCanBeReadOnAPanelOverAPaleMapOrWhite() {
         val grounds = listOf(hex(MapColours.NO_MAP), Color.White)
-        val fills = listOf(Color.Transparent, Look.RAISED, Look.SELECTED)
+        val fills = listOf(Color.Transparent, Look.RAISED)
         for (ground in grounds) {
             val sheet = over(Look.SHEET, ground)
             for (fill in fills) {
@@ -80,29 +80,13 @@ class OneLookTest {
                     assertTrue(ratio >= 4.5, "text $text on $fill over $ground: $ratio")
                 }
             }
-            // A menu group is a raised block; its lines, selected or not, hold white text only.
-            val group = over(Look.RAISED, sheet)
-            for (fill in listOf(Color.Transparent, Look.SELECTED)) {
-                assertTrue(contrast(Look.TEXT, over(fill, group)) >= 4.5, "menu line on $fill over $ground")
+            // The line the keys are on is inverted: panel-coloured text on an ink ground, or on the red of Delete.
+            for (fill in listOf(Look.TEXT, Look.ERROR)) {
+                assertTrue(contrast(Look.INVERTED, fill) >= 4.5, "selected line on $fill")
             }
+            assertTrue(contrast(Look.ACCENT_INK, Look.ACCENT) >= 4.5, "main button")
             // The panels on the map hold white text only.
             assertTrue(contrast(Look.TEXT, over(Look.PANEL, ground)) >= 4.5)
-        }
-    }
-
-    @Test
-    fun D59_theSelectedLineIsNoColourOfTheMap() {
-        val map =
-            mapOf(
-                "grid" to MapColours.GRID,
-                "track and position" to MapColours.TRACK,
-                "target" to MapColours.TARGET,
-                "measure" to MapColours.MEASURE,
-            ).mapValues { hex(it.value) }
-        // A grey has no hue: it cannot be taken for a line or a dot of the map, which all have one.
-        assertTrue(Look.SELECTED.red == Look.SELECTED.green && Look.SELECTED.green == Look.SELECTED.blue)
-        for ((what, colour) in map) {
-            assertTrue(colour.red != colour.green || colour.green != colour.blue, "$what is grey")
         }
     }
 

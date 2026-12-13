@@ -85,8 +85,8 @@ fun SymbolPanel(
                     val image = remember(symbol, glyph) { SymbolIcons.bitmap(symbol, glyph, density).asImageBitmap() }
                     Box(
                         Modifier
-                            .size(46.dp)
-                            .background(if (i == state.selected) Look.SELECTED else Color.Transparent, Look.CORNERS)
+                            .size(Dimension.BUTTON.dp)
+                            .background(if (i == state.selected) Look.TEXT else Color.Transparent, Look.CORNERS)
                             .clickable { onSelect(i) },
                         contentAlignment = Alignment.Center,
                     ) {

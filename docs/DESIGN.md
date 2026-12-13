@@ -22,7 +22,7 @@ Each has its reason. A screen that breaks one is not finished.
 - Every action acts at the crosshair (D-71). A panel narrows the map instead of covering its middle, so the crosshair stays at the centre of what is seen (block I3).
 - Panels are opaque (D-64, the mock-up): a page of text stays readable over a photo in the sun.
 - The interface takes no colour the map already uses for something else, and what is drawn on the map is set off from it (*On the map*).
-- Nothing is half hidden behind something else. A control that a panel or the wheel would cover is taken away while it is open. ***Open*** *(audit 5): the search panel and the wheel cover part of the readout.*
+- Nothing is half hidden behind something else. A control that a panel or the wheel would cover is taken away while it is open. Since block U2 the readout is taken away while the search or the wheel is open (audit 5).
 
 **2. Blunt, not subtle.**
 - A difference that matters is shown by size, weight, a word, a mark (✓, ›) or by swapping ink and ground. Never by a tint, a hairline or a fainter grey alone. In the audit's model of the Galaxy S7 at its brightest under an overcast sky, a 25 % tint keeps about 1.4 to 1 against its ground, where text keeps 5.8.
@@ -49,25 +49,24 @@ Each has its reason. A screen that breaks one is not finished.
 
 ## Colours of the panels
 
-`core/…/design/Design.kt` (`Design.day`, `night`, `redNight`), mapped to Compose by `Theme.kt`. Day is the default. Night is darker, with dimmer inks, so that the screen does not glare. In red night every light on the screen is red (D-74, D-90). ***Open*** *(audit 9): on the map the reds have no green and no blue at all (`MapNight`); the reds of this table have a little of both.*
+`core/…/design/Design.kt` (`Design.day`, `night`, `redNight`), mapped to Compose by `Theme.kt`. Day is the default. Night is darker, with dimmer inks, so that the screen does not glare. In red night every light on the screen is red (D-74, D-90): since block U2 the reds of this table have no green and no blue at all, like those of the map (audit 9). Secondary text there is smaller, not fainter (rule 2).
 
 | Role | For | Day | Night | Red night |
 | --- | --- | --- | --- | --- |
 | `panel` | Panels, the readout, map buttons | `#14181B` | `#0A0C0D` | `#000000` |
-| `raised` | Buttons, tabs and fields inside a panel | `#232A2F` | `#15191C` | `#1C0403` |
-| `ink` | Text and icons | `#F4F1E8` | `#C9C4B6` | `#E3251B` |
-| `muted` | Secondary text, section labels | `#DAD6CC` | `#959184` | `#A11C14` |
-| `line` | The rule between two lines of a list | `#374047` | `#272D32` | `#4D0D09` |
-| `accent` | What is active (rule 7) | `#FF7A1A` | `#B9590C` | `#E3251B` |
+| `raised` | Buttons, tabs and fields inside a panel | `#232A2F` | `#15191C` | `#140000` |
+| `ink` | Text and icons; the ground of the selected line | `#F4F1E8` | `#C9C4B6` | `#FF0000` |
+| `muted` | Secondary text, section labels | `#DAD6CC` | `#959184` | `#F00000` |
+| `line` | The rule between two lines of a list | `#374047` | `#272D32` | `#500000` |
+| `accent` | What is active (rule 7); the main button; the outline of the chosen tab | `#FF7A1A` | `#C8600E` | `#FF0000` |
 | `accentInk` | Text and icon on the accent | `#14181B` | `#0A0C0D` | `#000000` |
-| `selected` | The selected line (***open***, see *States*) | white at 25 % | ink at 20 % | `#4D0D09` |
-| `error` | *Delete* and messages of failure | `#FFB4AB` | `#D9958D` | `#E3251B` |
+| `error` | *Delete* and messages of failure: one red | `#FF5A4A` | `#E5503F` | `#FF0000` |
 
-`Palette` has two more fields that are not roles: `button`, the same value as `panel`, and `mapFilter`, the veil laid over a colour shown in a panel (the swatch of a drawing, the icon of a line).
+`Palette` has two more fields that are not roles: `button`, the same value as `panel`, and `mapFilter`, the veil laid over a point symbol shown in a panel. The swatch of a drawing and the icon of a line or an area go through `MapNight.overlay`, like the map (U2). A button that cannot act is drawn whole at 35 % (`Design.DISABLED_ALPHA`).
 
 Fixed, outside the themes: the veil under the wheel (black at 73 %), the ring around an action of the wheel (ink at 33 %), the ground of the terrain profile (ink at 40 %), and its line of sight (`#7CFC9A` clear, `#FFD166` blocked; ink and muted in red night).
 
-Text on its panel measures 15.8 to 1 by day, 11.3 at night and 4.6 in red night, where pure red on black cannot go above 5.3. Floors for a new colour: text on its ground at 4.5 to 1 or more by day and at night; in red night 4.5 for text, and for secondary text as near as a red allows. It comes with its three values and its measure (`tools/design/colours.py`). `DesignTest` in the core holds these floors; what is under its floor today is listed there as known: secondary text in red night (audit 9), text on the selected line at night and in red night (audit 2), and two the audit did not measure: red text on `raised` in red night (about 4 to 1), and `accentInk` on the night accent (under 4.5, over 3). Block U2 takes them off the list.
+Text on its panel measures 15.8 to 1 by day, 11.3 at night and 5.25 in red night, where pure red on black cannot go above 5.25 (secondary `#F00000`: 4.7). Floors for a new colour: text on its ground at 4.5 to 1 or more, in every theme; a shape that carries a meaning at 3. It comes with its three values and its measure (`tools/design/colours.py`). `DesignTest` in the core holds these floors for every theme: `ink`, `muted` and `error` on `panel` and on `raised`; `panel` on `ink` (the selected line) and on `error`; `accentInk` on `accent`; `accent` against `raised` (the outline of the chosen tab). Since block U2 it lists no exception: the night accent went from `#B9590C` to `#C8600E` so that `accentInk` holds 4.5 on it.
 
 ## Type
 
@@ -92,20 +91,20 @@ Digits keep one width, so that a changing figure does not shift (D-76): `tnum` o
 | 6 dp corners | Panels and everything inside them: buttons, tabs, fields, the selected line |
 | 4 dp on the side of its edge, 12 dp on the other | The position readout only |
 
-Heights: line 54; header 52, with back and close 52 square; tab and button 48 or more (a few older ones are under it: audit 6); the keys of a drawing 54, its main key 64; a key of the digit pad 56; the eye of a list 60 wide. Margins: 8 between and around what floats on the map; 14 inside a panel. A side panel is 360 wide in landscape; in portrait a panel rises from the bottom and takes at most 72 % of the height. A shadow only under what floats on the map; none inside a panel.
+Heights: line 54; header 52, with back and close 52 square; whatever is touched 48 or more, from one value (`Size.BUTTON`, `touchable()` on Android; audit 6, settled in U2); the keys of a drawing 54, its main key 64; a key of the digit pad 56; the eye of a list 60 wide. Margins: 8 between and around what floats on the map; 14 inside a panel. A side panel is 360 wide in landscape; in portrait a panel rises from the bottom and takes at most 72 % of the height. A shadow only under what floats on the map; none inside a panel.
 
 ## States
 
-What the mock-up shows (D-64's proposals, kept by D-74), and what each phone does today. ***Open*** *(audit 2): the phones differ from the mock-up and from each other. Until Hugo settles it, a screen keeps what its phone does and no new way is added.*
+What the mock-up shows (D-64's proposals, kept by D-74, settled by D-93), and what each phone does today. Android does the mock-up since block U2 (audit 2); the iPhone follows in its own U2.
 
 | State | The mock-up | Android today | iPhone today |
 | --- | --- | --- | --- |
-| The line the keys are on (in a list with buttons under it, the line last touched) | Inverted over its whole width: `ink` ground, `panel` text | `selected`, a grey tint | `ink` at 12 % |
-| The value chosen in a set (a tab, a view, a theme) | An accent outline of 3 px | ✓ at the right of a line; for a tab, the same grey as above, label in bold | ✓ at the right of a line; for a tab, `accent` ground |
+| The line the keys are on (in a list with buttons under it, the line last touched) | Inverted over its whole width: `ink` ground, `panel` text | As the mock-up; on *Delete*, `error` ground | `ink` at 12 % |
+| The value chosen in a set (a tab, a view, a theme) | An accent outline of 3 px | ✓ at the right of a line; for a tab, an accent outline of 3 dp, label in bold | ✓ at the right of a line; for a tab, `accent` ground |
 | On or off | A pill with the word, filled with the accent for *yes* | The word at the right, in bold | The word at the right, in bold |
-| The main button of a panel | `accent` ground, `accentInk` text | The same grey again | `accent` ground |
-| Cannot act now | The whole button at 35 % | Label in `muted`, which is almost `ink` | Label in `muted` |
-| Destroys something | Label in red (`#FF5A4A`), and a question first (*Delete for good?*) | Label in `error`, and the question | Label in `error`, and the question |
+| The main button of a panel | `accent` ground, `accentInk` text | As the mock-up | `accent` ground |
+| Cannot act now | The whole button at 35 % | As the mock-up | Label in `muted` |
+| Destroys something | Label in red (`#FF5A4A`), and a question first (*Delete for good?*) | Label in `error` (`#FF5A4A` by day), and the question | Label in `error`, and the question |
 | Hidden on the map (the eye of a list) | The eye at 35 % | The eye at 35 % | The eye at 35 % |
 
 Three kinds of lines are told apart at a glance (D-64): an action has nothing at its right, a switch has its word, a line that opens a screen has ›.
@@ -140,7 +139,7 @@ Rules for whatever is added:
 Use these. A new kind of line, button or heading is a change to this page first.
 
 - **Layers**, from the bottom: the map; what is drawn on it; the crosshair; the readout, the banners and the map buttons; one panel at most; the wheel on its veil.
-- **Readout.** Top left, 8 from the edges, 48 high or more. The position in the chosen format, then the short reference and the altitude, then the distance and bearing from me. Touching it opens the position formats. Its 4 dp accent edge is the one mark of that kind in the app.
+- **Readout.** Top left, 8 from the edges, 48 high or more. The position in the chosen format, then the short reference and the altitude, then the distance and bearing from me. Touching it opens the position formats. Taken away while the search or the wheel is open, never left half hidden (audit 5). Its 4 dp accent edge is the one mark of that kind in the app.
 - **Banner.** One per running activity (guiding, measure), under the readout, side by side; `FIGURE` then `READOUT`. Taken away while a panel is open (D-76).
 - **Map buttons.** Bottom left: zoom in, zoom out, My position (a row in landscape, a column in portrait). Bottom right, in a column: Menu, Search, Map, then Actions. While a gamepad is connected, each carries the letter of its button (D-59).
 - **Wheel.** Eight actions, clockwise from the top: Point, Go there, Measure, Line, Keep the map, Area, Track, Copy position (D-71, D-74). Opened by Actions, a long press on the map, a long press on Volume + or the centre of the pad. An arrow selects the action on its side. Spread a little wider than high. An action already running says how to stop it.
