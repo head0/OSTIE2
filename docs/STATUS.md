@@ -32,6 +32,27 @@
 
 **Not verified:** the Galaxy S7, outdoors; a real compass (the edges are set by moving the map, not by pointing the phone); mils on screen; French on screen; a text pasted from one phone to another with a sector (covered by tests only); the iPhone; a gamepad; TalkBack.
 
+## Clearer panels on Android, and the build in About (13/12/2026)
+
+**Done in code on Android**, with the rule #69 wrote for the iPhone ([`DESIGN.md`](DESIGN.md), *Parts* → *Panel*), through the shared Compose parts (`Header`, `Section`, `Line`, `Lines` in `LibraryPanel.kt`), so every panel that uses them follows. No value changed. Screenshots: [`screenshots-panels-android/`](../screenshots-panels-android/README.md).
+
+- **Titles** at `TextSize.TITLE` (20), bold, up to two lines: the header of the menu, Settings, the Map panel, the lists and sheets, the draw panel, the search in portrait; and the symbols panel's title.
+- **Section headers** (`Section`): a rule above them, none above the first of a panel; the label set in at `SECTION_INSET`; the spaces of `Size.SECTION_*`. Used by Settings, the Map panel, *What is shown on the map*, the text to paste, the Maps screen and the symbols panel. The list of all actions is made of separate blocks, so each of its titles is the first of its block and has no rule (written in `DESIGN.md`).
+- **No rule under a line** any more, in every list; the only rules are the header's and those above section headers.
+- **Scroll hint:** a bar of `SCROLL_BAR` at the right, at least `SCROLL_BAR_MIN` long, on every panel that scrolls (the short menu and its screens, *About*, the list of all actions, the Maps screen, the symbols panel, the sun and moon sheet, the search results), for as long as there is more to see. In a lazy list its length comes from the lines' average height.
+- **About** shows the build: *Build da2b88a · Dec 13, 2026* (*Version …* in French), and *(with local changes)* / *(avec des changements locaux)* when tracked files differed from the commit, the Xcode project left out as on the iPhone. Gradle calls git when it configures the app (`app/build.gradle.kts`, `BuildConfig.COMMIT`, `BUILD_DAY`, `CHANGED`); without git, *unknown* and no local changes. The day is written in the phone's language.
+- **Words:** Android's keys are `build` and `build_changed`, the iPhone's words; the iPhone may rename its `ios_build` and `ios_build_changed` to them.
+- **Test:** `OneLookTest` now allows three text sizes in the panels: `LINE`, `SMALL` and `TITLE`.
+
+**Checked:** `ktlintCheck`, `:core:build :transport:build` (only the two known `MapStyleSameAsAndroidTest` tests fail, on this PC's file paths), `:app:testDebugUnitTest`, `:app:assembleDebug`; on the emulator (S7 screen, Android 12, English): Settings in landscape and portrait, day and red night, scrolled to its end; the Map panel and the short menu in landscape; About. **Not checked:** the Galaxy S7; French on screen; the bar while a finger scrolls a long list on a real phone; a gamepad; TalkBack; the build line of an APK built by CI.
+
+**For the iPhone session:** nothing to do for the panels. If you wish, rename `ios_build` and `ios_build_changed` to Android's `build` and `build_changed` (same words).
+
+**For Hugo, on the Galaxy S7** (APK of the pull request):
+
+1. **Menu** → **Settings**, landscape then portrait: say whether you see at a glance what is a heading and what is a line, and that there is more below (the bar at the right).
+2. **Settings** → **About, licences**: the build line, with the commit of the pull request.
+
 ## Field tools (D-91): F3 on iPhone, walking time and rings around a point (13/12/2026)
 
 **Done in code on iPhone.** Screenshots: [`screenshots-f3-iphone/`](../screenshots-f3-iphone/README.md).
@@ -79,7 +100,7 @@
 - **Sun and moon sheet:** *Lumière pour chasser ±1 h* and the moon's phase are on one line in French (the phase spans the two days; two lines, *Aujourd'hui* and *Demain*, when they differ).
 - A condition that was always true is gone from `MapChooser.kt`; no behaviour change.
 
-**For the Android session:** apply *Parts* → *Panel* of `DESIGN.md` with the core's values: titles at `TextSize.TITLE`; `Section` with its rule (none above the first), inset and spaces; **remove the rule under each line**, or the header's rule says nothing; the scroll bar on every panel that scrolls; the build (commit and date) in About, with Android's own words for it, which the iPhone then takes (`ios_build`, `ios_build_changed` are the iPhone's today: *Build …* / *Version …*, *with local changes* / *avec des changements locaux*).
+**For the Android session** (done, see *Clearer panels on Android* above): apply *Parts* → *Panel* of `DESIGN.md` with the core's values: titles at `TextSize.TITLE`; `Section` with its rule (none above the first), inset and spaces; **remove the rule under each line**, or the header's rule says nothing; the scroll bar on every panel that scrolls; the build (commit and date) in About, with Android's own words for it, which the iPhone then takes (`ios_build`, `ios_build_changed` are the iPhone's today: *Build …* / *Version …*, *with local changes* / *avec des changements locaux*).
 
 **Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test`, simulator build; screenshots on the iPhone 16e simulator in French, landscape and portrait, day and red night (0 red-night pixels with green or blue on the two Settings shots). **Not checked:** a real iPhone; any touch (the bar while scrolling); English on screen; the two-day phase lines; VoiceOver; the CI build's own stamp.
 

@@ -263,6 +263,8 @@
     <string name="volume_keys">Volume keys</string>
     <string name="about">About, licences</string>
     <string name="volume_keys_text">Volume + short: drops a point at the crosshair. Long: opens the action wheel.\nVolume − short: the next view of the maps. Long: opens the Map panel.\nIn a list or the wheel, Volume + and Volume − go from one line or action to the next.</string>
+    <string name="build">Build %1$s · %2$s</string>
+    <string name="build_changed">with local changes</string>
     <string name="about_text">OSTIE %1$s\nFree software under the GNU GPL, version 3.</string>
     <string name="about_map_data">Map data</string>
     <string name="about_software">Software</string>

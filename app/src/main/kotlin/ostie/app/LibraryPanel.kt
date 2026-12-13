@@ -3,6 +3,7 @@ package ostie.app
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,13 +12,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -33,13 +37,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -49,6 +56,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ostie.core.Kinds
 import ostie.core.PointSymbols
@@ -67,6 +75,9 @@ import ostie.core.grid.LatLon
 import ostie.core.map.MapNight
 import ostie.core.paste.PasteResult
 import ostie.core.sky.offsetText
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import ostie.core.design.Size as Dimension
 
 /** A line of the mock-up: 54 dp, for gloves (D-64, point 9). The eye button beside a line is 60 dp wide. */
@@ -140,7 +151,7 @@ fun LibraryPanel(
                     },
                     style = lineStyle(),
                     // The credits are longer than a landscape panel.
-                    modifier = Modifier.verticalScroll(rememberScrollState()).padding(Dimension.PANEL_PADDING.dp),
+                    modifier = Modifier.panelScroll(rememberScrollState()).padding(Dimension.PANEL_PADDING.dp),
                 )
             is LibraryScreen.Formats -> FormatsScreen(lib, s.place)
             is LibraryScreen.Exchange -> ExchangeScreen(lib)
@@ -220,7 +231,7 @@ private fun ColumnScope.ListScreen(
             item {
                 val on = i == lib.selected
                 // Inverted over its whole width, the eye included.
-                Row(Modifier.fillMaxWidth().lineBelow().background(if (on) Look.TEXT else Color.Transparent)) {
+                Row(Modifier.fillMaxWidth().background(if (on) Look.TEXT else Color.Transparent)) {
                     // Read once: the item comes from the core, another module, so no smart cast.
                     val distance = it.distance
                     val bearing = it.bearingDegrees
@@ -243,7 +254,6 @@ private fun ColumnScope.ListScreen(
                                 ?: measures(null, it.length?.let(::formatDistance)),
                         value = where,
                         modifier = Modifier.weight(1f),
-                        below = false,
                     ) {
                         if (tab == LibraryTab.POINTS) {
                             val symbol = it.symbol?.ifBlank { null } ?: PointSymbols.POINT
@@ -389,7 +399,7 @@ private fun ColumnScope.LayersScreen(lib: LibraryController) {
     val l = lib.layers()
     val yes = stringResource(R.string.state_yes)
     val no = stringResource(R.string.state_no)
-    Section(stringResource(R.string.what_i_see))
+    Section(stringResource(R.string.what_i_see), first = true)
     Lines(lib.selected) {
         layerLines(l).forEachIndexed { i, line ->
             item {
@@ -461,7 +471,7 @@ private fun ColumnScope.SettingsScreen(
             item {
                 // A small title above the first line of each part.
                 when {
-                    i == 0 -> Section(R.string.menu_theme)
+                    i == 0 -> Section(R.string.menu_theme, first = true)
                     line is SettingLine.Format && lines[i - 1] !is SettingLine.Format ->
                         Section(
                             R.string.position_format,
@@ -528,7 +538,7 @@ private fun ColumnScope.ShownScreen(lib: LibraryController) {
     Lines(lib.selected) {
         ReadoutItem.entries.forEachIndexed { i, readout ->
             item {
-                if (i == 0) Section(R.string.under_the_position)
+                if (i == 0) Section(R.string.under_the_position, first = true)
                 Line(
                     i == lib.selected,
                     { lib.choose(i) },
@@ -669,7 +679,7 @@ private fun ColumnScope.SentScreen(
                     // Inside the first message's item, so that item numbers stay those of the lines.
                     if (k == 0) Section(R.string.one_by_one)
                     val on = i == lib.selected
-                    Row(Modifier.fillMaxWidth().lineBelow().background(if (on) Look.TEXT else Color.Transparent)) {
+                    Row(Modifier.fillMaxWidth().background(if (on) Look.TEXT else Color.Transparent)) {
                         Line(
                             on,
                             { lib.choose(i) },
@@ -677,7 +687,6 @@ private fun ColumnScope.SentScreen(
                             sub = piece,
                             subLines = 2,
                             modifier = Modifier.weight(1f),
-                            below = false,
                         ) { Icon(R.drawable.ic_copy) }
                         // A shares this message alone; the line itself copies it.
                         Box(
@@ -788,17 +797,77 @@ private fun Note(
 @Composable
 private fun Section(
     @StringRes title: Int,
-) = Section(stringResource(title))
+    first: Boolean = false,
+) = Section(stringResource(title), first)
 
 /**
- * The one kind of heading inside a panel: small, bold, `muted`, above its lines, in sentence case (audit 3 and 7).
- * It is not a line: never selected, does nothing.
+ * The one kind of heading inside a panel (DESIGN.md, *Panel* → *Section header*): small, bold, `muted`, in sentence
+ * case, set in from the lines' words, under a rule that the first header of a panel goes without. It is not a line:
+ * never selected, does nothing.
  */
 @Composable
 internal fun Section(
     title: String,
-    modifier: Modifier = Modifier.padding(start = Dimension.PANEL_PADDING.dp, top = 10.dp, bottom = 2.dp),
-) = BasicText(title, style = smallStyle().copy(fontWeight = FontWeight.Bold), maxLines = 1, modifier = modifier)
+    first: Boolean = false,
+    modifier: Modifier = Modifier,
+) = Column(modifier.fillMaxWidth()) {
+    if (!first) {
+        Spacer(Modifier.height(Dimension.SECTION_ABOVE.dp))
+        Box(Modifier.fillMaxWidth().height(Dimension.RULE.dp).background(Look.palette.line))
+    }
+    BasicText(
+        title,
+        style = smallStyle().copy(fontWeight = FontWeight.Bold),
+        maxLines = 1,
+        modifier =
+            Modifier.padding(
+                start = Dimension.SECTION_INSET.dp,
+                top = Dimension.SECTION_UNDER_RULE.dp,
+                bottom = Dimension.SECTION_BELOW.dp,
+            ),
+    )
+}
+
+/**
+ * The scroll hint of every panel (DESIGN.md, *Panel*): a bar at the right edge for as long as there is more than
+ * is seen, its length the share that is seen. Comes before [verticalScroll], so that it is drawn over what is seen.
+ */
+internal fun Modifier.panelScroll(state: ScrollState) =
+    drawWithContent {
+        drawContent()
+        if (state.maxValue in 1 until Int.MAX_VALUE) {
+            scrollBar(size.height + state.maxValue, state.value / state.maxValue.toFloat())
+        }
+    }.verticalScroll(state)
+
+/** The scroll hint of a lazy list, its length from the lines' average height (they are nearly all one height). */
+internal fun Modifier.scrollHint(state: LazyListState) =
+    drawWithContent {
+        drawContent()
+        val info = state.layoutInfo
+        val shown = info.visibleItemsInfo
+        if (shown.isEmpty() || !(state.canScrollForward || state.canScrollBackward)) return@drawWithContent
+        val average = shown.sumOf { it.size } / shown.size.toFloat()
+        val all = maxOf(average * info.totalItemsCount, size.height + 1f)
+        val top = state.firstVisibleItemIndex * average + state.firstVisibleItemScrollOffset
+        scrollBar(all, if (state.canScrollForward) top / (all - size.height) else 1f)
+    }
+
+private fun DrawScope.scrollBar(
+    all: Float,
+    at: Float,
+) {
+    val seen = size.height
+    val width = Dimension.SCROLL_BAR.dp.toPx()
+    val length = maxOf(Dimension.SCROLL_BAR_MIN.dp.toPx(), seen * seen / all).coerceAtMost(seen)
+    drawRoundRect(
+        Look.MUTED,
+        Offset(size.width - width - 3.dp.toPx(), at.coerceIn(0f, 1f) * (seen - length)),
+        androidx.compose.ui.geometry
+            .Size(width, length),
+        CornerRadius(width / 2),
+    )
+}
 
 /** What a line, a track or an area measures, each value with its name: never two bare numbers side by side. */
 @Composable
@@ -864,8 +933,10 @@ internal fun Header(
         if (back != null) Square("‹", back) else Box(Modifier.width(Dimension.PANEL_PADDING.dp))
         BasicText(
             title,
-            style = lineStyle().copy(fontWeight = FontWeight.Bold),
-            maxLines = 1,
+            style = lineStyle().copy(fontSize = Look.TITLE, fontWeight = FontWeight.Bold),
+            // A long title takes two lines rather than shrink or be cut.
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         Square("✕", onClose)
@@ -897,7 +968,7 @@ private fun ColumnScope.Lines(
             list.animateScrollToItem((selected - 1).coerceAtLeast(0))
         }
     }
-    LazyColumn(Modifier.weight(1f, fill = false), state = list, content = content)
+    LazyColumn(Modifier.weight(1f, fill = false).scrollHint(list), state = list, content = content)
 }
 
 @Composable
@@ -909,7 +980,6 @@ internal fun Line(
     value: String? = null,
     colour: Color = Look.TEXT,
     modifier: Modifier = Modifier.fillMaxWidth(),
-    below: Boolean = true,
     subLines: Int = 1,
     icon: (@Composable () -> Unit)? = null,
 ) {
@@ -918,7 +988,6 @@ internal fun Line(
     Row(
         modifier
             .heightIn(min = ROW)
-            .then(if (below) Modifier.lineBelow() else Modifier)
             .background(if (selected) colour else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = Dimension.PANEL_PADDING.dp, vertical = 6.dp),
@@ -1004,7 +1073,7 @@ private fun Icon(
         ),
 )
 
-/** The thin rule between two lines of the mock-up. */
+/** The rule under a panel's header: the lines have none (DESIGN.md, *Line*). */
 private fun Modifier.lineBelow() =
     drawBehind {
         drawLine(Look.palette.line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
@@ -1029,11 +1098,25 @@ private fun ShapeIcon(
         ),
 )
 
+/**
+ * Which build this is, as the iPhone says it: *Build f0c88e5 · 13 Dec 2026*, and *with local changes* when tracked
+ * files differed from the commit. Hugo could not tell builds apart: every one was 0.1.0-dev.
+ */
+@Composable
+private fun buildText(): String {
+    val day =
+        runCatching {
+            LocalDate.parse(BuildConfig.BUILD_DAY).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+        }.getOrDefault(BuildConfig.BUILD_DAY)
+    val text = stringResource(R.string.build, BuildConfig.COMMIT, day)
+    return if (BuildConfig.CHANGED) "$text (${stringResource(R.string.build_changed)})" else text
+}
+
 /** *About, licences*: the version, the licence, and everyone credited, from the core as on iPhone (D-90). */
 @Composable
 private fun aboutText(version: String): String =
     listOf(
-        stringResource(R.string.about_text, version),
+        stringResource(R.string.about_text, version) + "\n" + buildText(),
         stringResource(R.string.about_map_data),
         Credits.mapData.joinToString("\n") { it.text },
         stringResource(R.string.about_software),

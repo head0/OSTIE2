@@ -18,7 +18,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -78,7 +77,7 @@ fun MapChooser(
             .background(Look.SHEET, Look.CORNERS)
             .padding(16.dp)
             // The list scrolls inside, so that its buttons stay in view in landscape; the other steps are short.
-            .then(if (state is ChooserState.Browsing) Modifier else Modifier.verticalScroll(rememberScrollState())),
+            .then(if (state is ChooserState.Browsing) Modifier else Modifier.panelScroll(rememberScrollState())),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (state is ChooserState.Browsing) Where(maps, state)
@@ -112,7 +111,10 @@ private fun Where(
 
 /** A heading of the Maps screen: the panels' one kind of heading, with no accent edge (audit 3). */
 @Composable
-private fun Heading(title: Int) = Section(stringResource(title), Modifier.padding(top = 10.dp, bottom = 2.dp))
+private fun Heading(
+    title: Int,
+    first: Boolean,
+) = Section(stringResource(title), first)
 
 /** The words of a heading of the Maps screen. */
 private fun headingText(heading: MapHeading) =
@@ -176,7 +178,7 @@ private fun ColumnScope.Browsing(
     // Each part keeps its own scroll: a new list starts at its top.
     val scroll = remember(state.shown, state.path) { ScrollState(0) }
     Column(
-        Modifier.weight(1f, fill = false).verticalScroll(scroll),
+        Modifier.weight(1f, fill = false).panelScroll(scroll),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         // Why the list of regions is not there is read first; the advice can wait for the end.
@@ -193,7 +195,7 @@ private fun ColumnScope.Browsing(
             val inView = remember { BringIntoViewRequester() }
             LaunchedEffect(selected) { if (selected) inView.bringIntoView() }
             val heading = headingAbove(row, rows.getOrNull(i - 1))
-            heading?.let { Heading(headingText(it)) }
+            heading?.let { Heading(headingText(it), first = i == 0) }
             val (name, details) = rowText(row, state.installed)
             Column(
                 Modifier

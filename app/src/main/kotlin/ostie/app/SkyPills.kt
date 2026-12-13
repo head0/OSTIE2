@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -207,7 +206,7 @@ private fun SkySheet(
             .shadow(6.dp, Look.CORNERS)
             .background(Look.palette.panel, Look.CORNERS)
             .clickable(onClick = onClose)
-            .verticalScroll(rememberScrollState())
+            .panelScroll(rememberScrollState())
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {

@@ -81,6 +81,9 @@ internal object Look {
     val LINE = TextSize.LINE.sp
     val SMALL = TextSize.SMALL.sp
 
+    /** The title of a panel, as prominent as ‹ and ✕ beside it (DESIGN.md, *Panel*). */
+    val TITLE = TextSize.TITLE.sp
+
     /** The panels on the map keep their sizes (D-58): their text, their big figures, the map buttons. */
     val READOUT = TextSize.READOUT.sp
     val FIGURE = TextSize.FIGURE.sp
