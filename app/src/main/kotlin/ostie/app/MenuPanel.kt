@@ -15,7 +15,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -62,7 +61,8 @@ fun MenuPanel(
                 .padding(vertical = 2.dp),
         ) {
             // A title is not a line: it is never selected and does nothing when touched.
-            Section(stringResource(group.title), Modifier.padding(start = 8.dp, top = 2.dp, bottom = 2.dp))
+            // Each group is a block of its own: its title needs no rule to set it off.
+            Section(stringResource(group.title), first = true)
             for (i in first until first + group.actions.size) {
                 val line = lines[i]
                 val on = i == selected
@@ -107,7 +107,7 @@ fun MenuPanel(
         Column(
             Modifier
                 .background(Look.SHEET, Look.CORNERS)
-                .verticalScroll(rememberScrollState())
+                .panelScroll(rememberScrollState())
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {

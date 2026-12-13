@@ -1,4 +1,5 @@
 import org.w3c.dom.Element
+import java.time.LocalDate
 import javax.xml.parsers.DocumentBuilderFactory
 
 plugins {
@@ -6,6 +7,18 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
+
+/** The output of a git command in the repository, or null when git is absent or the command fails. */
+fun git(vararg args: String): String? =
+    runCatching {
+        val p = ProcessBuilder("git", *args).directory(rootDir).redirectErrorStream(true).start()
+        val out =
+            p.inputStream
+                .bufferedReader()
+                .readText()
+                .trim()
+        out.takeIf { p.waitFor() == 0 }
+    }.getOrNull()
 
 android {
     namespace = "ostie.app"
@@ -17,6 +30,13 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0-dev"
+        // Which build this is, for *About*: the commit, the day, and whether tracked files differed from the commit
+        // (as the iPhone's build.txt). "unknown" where git is absent.
+        val commit = git("rev-parse", "--short", "HEAD")
+        val changed = commit != null && git("diff", "--quiet", "HEAD", "--", ".", ":!ios/OSTIE.xcodeproj") == null
+        buildConfigField("String", "COMMIT", "\"${commit ?: "unknown"}\"")
+        buildConfigField("String", "BUILD_DAY", "\"${LocalDate.now()}\"")
+        buildConfigField("boolean", "CHANGED", "$changed")
     }
 
     // One fixed test key for every build, so a new test APK installs over the previous one and
@@ -33,6 +53,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     // Map tiles are already compressed; stored as is, the world map can be read without unpacking.
