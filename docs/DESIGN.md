@@ -120,11 +120,12 @@ What OSTIE draws over it today: the values are in `MapColours` (`core/…/design
 | --- | --- | --- |
 | Crosshair | Black on white; on the theme's ink at night | 32 dp across: four arms around an empty centre, a black line of 1.5 dp over a light one of 4 dp |
 | MGRS grid | `#C2006B` | Lines 1.2 px at 65 %, finer ones 0.8 px at 50 %; numbers 14 px with a white halo, kept clear of the panels (D-58) |
-| My position | `#1E6FD9` | Disc of radius 7, white ring |
-| My track | `#1E6FD9` | Line 3 px, no casing (***open***, audit 4) |
-| Measure and its rings | `#A3154F` | Line 2.5 px, no casing (***open***, audit 4) |
-| Target of *Go there* | `#F5A623` | Disc of radius 7, white ring (***open***, audit 4) |
-| Frame of *Keep the map* | `#FF7A1A` | Line 3 px |
+| My position | `#1E6FD9` | Disc of radius 7, white ring, in a halo of radius 14 at 25 %; while the compass runs, a wedge where the phone points, turned to true north: its tip 28 dp above the centre, its base 11 dp above, 20 dp wide (U4; the iPhone's `Me` draws the same wedge) |
+| My track | `#1E6FD9` | Line 3 px on a white casing of 6 px; the one being recorded solid, a saved one dotted (U4, as the mock-up) |
+| Measure | `#141414` | Line 2.5 px on a white casing of 5.5 px (U4, as the mock-up): black leaves magenta to the grid; in red night `#460000` against the grid's `#760000` |
+| Rings of the measure | `#141414` | Dashed 1.5 px, 10 on, 4 off, on a white casing of 4 px; no numbers. Told from a point's rings by dashes three times as long and no numbers, from the map's paths by dashes twice as long (U4) |
+| Target of *Go there* | `#FF7A1A`, the accent | A ring: radius 10, 3 px, on a white casing of 6 px, nothing inside (U4): no longer a second orange disc. In red night my position, the target and a plain point differ by shape: disc with halo and wedge, ring, small disc |
+| Frame of *Keep the map* | `#FF7A1A` | Line 3 px, dashed 3 on, 2 off (U4, as the mock-up) |
 | A line or an area | One of eight (`MapColours.DRAWING`): red `#E53935`, orange `#FB8C00`, yellow `#FDD835`, green `#43A047`, blue `#1E88E5`, purple `#8E24AA`, black `#212121`, white `#FAFAFA` | Line 3 px over a casing of 6 px at 50 %, white under black, blue and purple, black under the others; an area filled at 18 % |
 | A plain point | `#E5484D` | Disc of radius 7, white ring |
 | A symbol of the app (eight everyday, six of the hunt) | Its drawing in `#222222`, one colour | On a white disc of 36 dp with a ring in `#222222`; the drawing 20 dp across; all three through `MapNight.overlay`, so in red night a dark red drawing on a bright red disc, told by its shape (rule 3, U5) |

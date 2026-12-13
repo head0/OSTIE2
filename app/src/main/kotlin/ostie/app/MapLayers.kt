@@ -1,5 +1,9 @@
 package ostie.app
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
@@ -26,6 +30,7 @@ import ostie.core.grid.LatLon
 import ostie.core.grid.RangeRings
 import ostie.core.grid.UtmProjection
 import ostie.core.map.MapNight
+import android.graphics.Color as AndroidColor
 
 // What OSTIE draws on top of the map: each thing is a source named `id` and a layer `id-layer`.
 
@@ -43,37 +48,217 @@ fun dotFeature(at: LatLon?): FeatureCollection =
         listOfNotNull(at?.let { Feature.fromGeometry(Point.fromLngLat(it.lon, it.lat)) }),
     )
 
-/** A set of lines of one colour: the tracks, the measure. */
+/** A set of lines of one colour, dashed when `dash` is given (on, off, in line widths): the frame of *Keep the map*. */
 fun Style.addLine(
     id: String,
     color: String,
     width: Float,
     lines: FeatureCollection = lineFeatures(emptyList()),
+    dash: Array<Float>? = null,
 ) {
     addSource(GeoJsonSource(id, lines))
     addLayer(
         LineLayer("$id-layer", id).withProperties(
             PropertyFactory.lineColor(ink(color)),
             PropertyFactory.lineWidth(width),
+            *listOfNotNull(dash?.let(PropertyFactory::lineDasharray)).toTypedArray(),
         ),
     )
 }
 
-/** A round mark: my position, the navigation target. Hidden while `at` is `null`. */
-fun Style.addDot(
+private const val SAVED = "saved"
+private const val RING = "ring"
+private const val HEADING = "heading"
+private const val HEADING_IMAGE = "ostie-heading"
+
+private fun lineFeature(
+    line: List<LatLon>,
+    flag: String,
+    on: Boolean,
+) = Feature.fromGeometry(LineString.fromLngLats(line.map { Point.fromLngLat(it.lon, it.lat) })).apply {
+    addBooleanProperty(flag, on)
+}
+
+private fun flagged(flag: String) = Expression.eq(Expression.get(flag), Expression.literal(true))
+
+private fun notFlagged(flag: String) = Expression.not(flagged(flag))
+
+/** The saved tracks, dotted, and the one being recorded, solid (U4). */
+fun trackFeatures(
+    saved: List<List<LatLon>>,
+    recording: List<LatLon>?,
+): FeatureCollection =
+    FeatureCollection.fromFeatures(
+        saved.map { lineFeature(it, SAVED, true) } + listOfNotNull(recording?.let { lineFeature(it, SAVED, false) }),
+    )
+
+/** Tracks on a white casing (U4, as the mock-up). */
+fun Style.addTracks(
     id: String,
-    color: String,
+    tracks: FeatureCollection,
+) {
+    addSource(GeoJsonSource(id, tracks))
+    addLayer(
+        LineLayer("$id-casing", id).withProperties(
+            PropertyFactory.lineColor(ink(MapColours.WHITE)),
+            PropertyFactory.lineWidth(MapColours.TRACK_CASING_WIDTH),
+            PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+            PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+        ),
+    )
+    addLayer(
+        LineLayer("$id-layer", id)
+            .withProperties(
+                PropertyFactory.lineColor(ink(MapColours.TRACK)),
+                PropertyFactory.lineWidth(MapColours.TRACK_WIDTH),
+                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            ).withFilter(notFlagged(SAVED)),
+    )
+    addLayer(
+        LineLayer("$id-saved", id)
+            .withProperties(
+                PropertyFactory.lineColor(ink(MapColours.TRACK)),
+                PropertyFactory.lineWidth(MapColours.TRACK_WIDTH),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                PropertyFactory.lineDasharray(arrayOf(MapColours.TRACK_DOT, MapColours.TRACK_DOT_GAP)),
+            ).withFilter(flagged(SAVED)),
+    )
+}
+
+/** The measure's line and its rings (U4). */
+fun measureFeatures(
+    line: List<LatLon>?,
+    rings: List<List<LatLon>>,
+): FeatureCollection =
+    FeatureCollection.fromFeatures(
+        rings.map { lineFeature(it, RING, true) } + listOfNotNull(line?.let { lineFeature(it, RING, false) }),
+    )
+
+/** The measure in black on a white casing; its rings dashed, on a casing too, without numbers (U4, as the mock-up). */
+fun Style.addMeasure(id: String) {
+    addSource(GeoJsonSource(id, measureFeatures(null, emptyList())))
+    addLayer(
+        LineLayer("$id-rings-casing", id)
+            .withProperties(
+                PropertyFactory.lineColor(ink(MapColours.WHITE)),
+                PropertyFactory.lineWidth(MapColours.MEASURE_RING_CASING),
+            ).withFilter(flagged(RING)),
+    )
+    addLayer(
+        LineLayer("$id-rings", id)
+            .withProperties(
+                PropertyFactory.lineColor(ink(MapColours.MEASURE)),
+                PropertyFactory.lineWidth(MapColours.MEASURE_RING_WIDTH),
+                PropertyFactory.lineDasharray(arrayOf(MapColours.MEASURE_RING_DASH, MapColours.MEASURE_RING_GAP)),
+            ).withFilter(flagged(RING)),
+    )
+    addLayer(
+        LineLayer("$id-casing", id)
+            .withProperties(
+                PropertyFactory.lineColor(ink(MapColours.WHITE)),
+                PropertyFactory.lineWidth(MapColours.MEASURE_CASING_WIDTH),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+            ).withFilter(notFlagged(RING)),
+    )
+    addLayer(
+        LineLayer("$id-layer", id)
+            .withProperties(
+                PropertyFactory.lineColor(ink(MapColours.MEASURE)),
+                PropertyFactory.lineWidth(MapColours.MEASURE_WIDTH),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+            ).withFilter(notFlagged(RING)),
+    )
+}
+
+/** The target of *Go there*: a ring in the accent on a white casing (U4). Hidden while `at` is `null`. */
+fun Style.addTarget(
+    id: String,
     at: LatLon?,
 ) {
     addSource(GeoJsonSource(id, dotFeature(at)))
+    for ((layer, colour, width) in listOf(
+        Triple("$id-casing", MapColours.WHITE, MapColours.TARGET_CASING),
+        Triple("$id-layer", MapColours.TARGET, MapColours.TARGET_RING),
+    )) {
+        addLayer(
+            CircleLayer(layer, id).withProperties(
+                PropertyFactory.circleRadius(MapColours.TARGET_RADIUS),
+                PropertyFactory.circleOpacity(0f),
+                PropertyFactory.circleStrokeWidth(width),
+                PropertyFactory.circleStrokeColor(ink(colour)),
+            ),
+        )
+    }
+}
+
+/** My position, with `heading` (degrees from true north) while the compass runs. */
+fun meFeature(
+    at: LatLon?,
+    heading: Double?,
+): FeatureCollection =
+    FeatureCollection.fromFeatures(
+        listOfNotNull(
+            at?.let {
+                Feature.fromGeometry(Point.fromLngLat(it.lon, it.lat)).apply {
+                    heading?.let { h -> addNumberProperty(HEADING, h) }
+                }
+            },
+        ),
+    )
+
+/**
+ * My position (U4): a pale halo, the disc with its white ring, and the wedge where the phone points, turned with the
+ * map. `density` is the screen's, for a sharp wedge.
+ */
+fun Style.addMe(
+    id: String,
+    density: Float,
+) {
+    addSource(GeoJsonSource(id, meFeature(null, null)))
+    addImage(HEADING_IMAGE, headingWedge(MapNight.overlay(MapColours.POSITION, Look.theme.map), density))
+    addLayer(
+        SymbolLayer("$id-heading", id)
+            .withProperties(
+                PropertyFactory.iconImage(HEADING_IMAGE),
+                PropertyFactory.iconRotate(Expression.get(HEADING)),
+                PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
+                PropertyFactory.iconAllowOverlap(true),
+                PropertyFactory.iconIgnorePlacement(true),
+            ).withFilter(Expression.has(HEADING)),
+    )
+    addLayer(
+        CircleLayer("$id-halo", id).withProperties(
+            PropertyFactory.circleRadius(MapColours.POSITION_HALO_RADIUS),
+            PropertyFactory.circleColor(ink(MapColours.POSITION)),
+            PropertyFactory.circleOpacity(MapColours.POSITION_HALO_OPACITY),
+        ),
+    )
     addLayer(
         CircleLayer("$id-layer", id).withProperties(
             PropertyFactory.circleRadius(MapColours.DOT_RADIUS),
-            PropertyFactory.circleColor(ink(color)),
+            PropertyFactory.circleColor(ink(MapColours.POSITION)),
             PropertyFactory.circleStrokeWidth(MapColours.DOT_RING),
             PropertyFactory.circleStrokeColor(ink(MapColours.WHITE)),
         ),
     )
+}
+
+/** The wedge of my position, pointing up, its centre on my position's (the iPhone's `Me` draws the same). */
+private fun headingWedge(
+    colour: String,
+    density: Float,
+): Bitmap {
+    val half = (MapColours.HEADING_TIP * density).toInt()
+    val bitmap = Bitmap.createBitmap(2 * half, 2 * half, Bitmap.Config.ARGB_8888)
+    val path =
+        Path().apply {
+            moveTo(half.toFloat(), 0f)
+            lineTo(half + MapColours.HEADING_HALF_WIDTH * density, half - MapColours.HEADING_BASE * density)
+            lineTo(half - MapColours.HEADING_HALF_WIDTH * density, half - MapColours.HEADING_BASE * density)
+            close()
+        }
+    Canvas(bitmap).drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = AndroidColor.parseColor(colour) })
+    return bitmap
 }
 
 private const val ICON = "icon"

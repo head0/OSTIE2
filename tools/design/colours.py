@@ -165,8 +165,8 @@ PALETTES = {
 
 # core/src/commonMain/kotlin/ostie/core/design/Design.kt (MapColours)
 ON_THE_MAP = {
-    'grid': '#C2006B', 'measure': '#A3154F', 'track, my position': '#1E6FD9', 'target': '#F5A623',
-    'keep frame': '#FF7A1A', 'plain point': '#E5484D',
+    'grid': '#C2006B', 'measure': '#141414', 'track, my position': '#1E6FD9', 'target': '#FF7A1A',
+    'keep frame': '#FF7A1A', 'plain point': '#E5484D', 'rings of a point': '#222222',
     'drawn red': '#E53935', 'drawn orange': '#FB8C00', 'drawn yellow': '#FDD835', 'drawn green': '#43A047',
     'drawn blue': '#1E88E5', 'drawn purple': '#8E24AA', 'drawn black': '#212121', 'drawn white': '#FAFAFA',
     'NATO hostile': '#FF8080', 'NATO friend': '#80E0FF', 'NATO neutral': '#AAFFAA', 'NATO unknown': '#FFFF80',
@@ -295,6 +295,29 @@ def table_map(limit=12.0):
     print()
 
 
+# Finding 4 of DESIGN-AUDIT-2026-12.md, and what tells each pair apart since U4 besides colour (rule 3)
+AUDIT_PAIRS = [
+    ('track, my position', 'map: stream', 'a white casing; a saved track dotted'),
+    ('measure', 'grid', 'black on a white casing, the grid magenta'),
+    ('measure', 'map: path, rail', 'a white casing and solid; the paths dashed'),
+    ('target', 'map: orange road', 'a ring on a white casing, not a disc'),
+    ('keep frame', 'drawn orange', 'dashed'),
+    ('target', 'keep frame', 'a ring, the frame a dashed rectangle'),
+    ('measure', 'rings of a point', 'the measure\'s rings: dashes three times as long, no numbers'),
+    ('drawn blue', 'map: stream', 'a casing'),
+    ('drawn black', 'map: path, rail', 'a casing, and solid'),
+]
+
+
+def table_audit_pairs():
+    print('5. The pairs of finding 4 of the audit, and what tells them apart besides colour (U4)\n')
+    both = {**ON_THE_MAP, **THE_MAP}
+    for x, y, told in AUDIT_PAIRS:
+        d = distances(rgb(both[x]), rgb(both[y]))['normal']
+        print(f'   {x + " / " + y:42s}{d:7.1f}   {told}')
+    print()
+
+
 def table_red_night():
     print('4. Red night: the one red each colour drawn on the map becomes (MapNight.overlay; the symbols of')
     print('   points go through a matrix of their own in SymbolIcons, a few levels away)\n')
@@ -304,7 +327,7 @@ def table_red_night():
 
 
 def table_rods():
-    print('5. Red night: what the rods get from the reds of the panels (an estimate; three guesses for the')
+    print('6. Red night: what the rods get from the reds of the panels (an estimate; three guesses for the')
     print('   screen\'s red light, as peak and width in nm)\n')
     for red in ((615, 40), (625, 40), (630, 35)):
         r, g, b = night_per_day(*red), night_per_day(528, 35), night_per_day(458, 22)
@@ -345,6 +368,7 @@ def main():
         table_daylight()
         table_map()
         table_red_night()
+        table_audit_pairs()
         table_rods()
 
 

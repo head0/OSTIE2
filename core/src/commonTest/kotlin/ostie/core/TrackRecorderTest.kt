@@ -67,6 +67,18 @@ class TrackRecorderTest {
     }
 
     @Test
+    fun U4_theTrackBeingRecordedIsDrawnApartFromTheSavedOnes() {
+        recorder.start("Track 1", null)
+        repeat(3) { recorder.record(step(it)) }
+        val id = recorder.id!!
+        assertEquals(3, recorder.recordingLine()?.size)
+        assertTrue(recorder.lines(setOf(id)).isEmpty(), "the saved ones leave it out")
+        recorder.stop()
+        assertEquals(null, recorder.recordingLine(), "once stopped it is a saved track")
+        assertEquals(1, recorder.lines().size)
+    }
+
+    @Test
     fun F02_pointsAreSavedEveryTwentyAndAtTheStop() {
         recorder.start("Track 1", null)
         repeat(20) { recorder.record(step(it)) }

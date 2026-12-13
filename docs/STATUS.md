@@ -3,6 +3,70 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## Interface (D-93): U4 on Android, on the map as the mock-up drew it, and the map's own style (13/12/2026)
+
+**Done in code on Android, in the core and in the shared style.** Fix 4 of [`DESIGN-AUDIT-2026-12.md`](DESIGN-AUDIT-2026-12.md) (pick 4 of D-93, finding 4) and the two style notes of D-96. This one is kept only once Hugo has judged it on the phone, by day and in red night. Before and after side by side: [`screenshots-u4/`](../screenshots-u4/README.md).
+
+**What OSTIE draws on the map** (values in `MapColours`, `Design.kt`; [`DESIGN.md`](DESIGN.md), *On the map*, no ***open*** mark left):
+- **Measure:** black `#141414` on a white casing, which leaves magenta to the grid; in red night `#460000` against the grid's `#760000`, where both were `#760000`. **Its rings** are dashed on a casing, with long dashes (10 on, 4 off) and no numbers. **A point's rings (F3)** keep short dashes (3 on, 2 off) with their distance written on them: the two are told apart by the dash length and the numbers, not by colour. The long dashes also keep the measure's rings apart from the map's footpaths, whose dashes are half as long.
+- **Tracks:** on a white casing of 6 px; the one being recorded solid, a saved one dotted (`TrackRecorder.recordingLine()`, new in the core). In red night a track was nearly lost among the reds; its casing now keeps it.
+- **Frame of *Keep the map*:** dashed.
+- **Target of *Go there*:** a ring in the accent on a white casing, no longer a second orange disc.
+- **My position:** the disc with its white ring, in a pale halo, and a wedge where the phone points, turned to true north (compass heading plus the World Magnetic Model's declination). The compass now runs whenever the app is on screen with a fix, not only while guiding; it stops when the app goes to the background.
+- **In red night** my position (disc, halo, wedge), the target (ring) and a plain point (small disc) differ by shape.
+- **One drawing for both phones:** the iPhone already draws the wedge (`Me` in `Position.swift`, by MapLibre's location view). Its geometry is now in `MapColours` (`HEADING_TIP`, `HEADING_BASE`, `HEADING_HALF_WIDTH`), so both read the same numbers; each phone draws it with its own map library.
+- **Unchanged:** the eight drawing colours, as the audit asks.
+- **Colour pairs:** `tools/design/colours.py` has the new values and a table of the audit's pairs with what tells each apart besides colour.
+
+**The map's own style** (`style.json`, `night.json`; shared by both phones and the three themes):
+- **What the tiles give**, read from the Luxembourg package (OpenStreetMap, Protomaps build) and the Thionville–Metz package (BD TOPO):
+  - Every rail feature has `kind_detail` (`rail`, `tram`…). OpenStreetMap maps also mark side tracks with `service` (`yard`, `siding`, `spur`, `crossover`); the BD TOPO maps do not.
+  - The tracks of a station's platforms carry no `service` in either: the data draws them as main lines.
+  - Slip roads are `kind_detail` = `motorway_link` in both.
+- **Side tracks:** drawn only from zoom 14, thin, pale and without dashes (`rail-service`). The main lines are unchanged. At Luxembourg station and the Zwickau yard the black mass is gone at zooms 13 and 14. In the French maps nothing changes until `OSTIE-Maps` writes `service`, which needs those maps rebuilt: not done, and left in `BACKLOG.md`.
+- **Motorways:** a little wider than an orange road (6.6 px at zoom 16, was 7.8).
+- **Slip roads:** as wide as a yellow road (`highway-links`). At Gasperich at zoom 14 a slip road is about 2.5 px, where it was about 6.4.
+- **No map package to rebuild:** the style reads only `kind_detail` = `motorway_link` and the optional `service`, both already in the tiles that have them. `docs/formats/map-tiles.md` and `map-tiles.json` list them.
+- **`OSTIE-Maps` must copy the list:** its `schema.json` and its copy of the style, or its checks will fail on the next map build.
+- **Backlog:** the motorway row is removed; the railway row is narrowed to the BD TOPO maps.
+
+**Checked:**
+- `ktlintCheck`, `:core:build :transport:build` (only the two known `MapStyleSameAsAndroidTest` tests fail, on this PC's file paths), `:app:testDebugUnitTest`, `:app:assembleDebug`.
+- On the emulator (S7 screen, Android 12, English), with the Luxembourg package beside Thionville–Metz:
+  - my position, the target and a plain point;
+  - a saved track and one being recorded along the Pétrusse;
+  - a measure across the grid in the station quarter;
+  - all three in day, night and red night;
+  - Luxembourg station and the Zwickau yard, and the Gasperich junction, at zooms 13, 14 and 15 by day, and at 14 in night and red night.
+- `iOS`: no core name was removed or renamed (`grep` of `ios/OSTIE` for `MEASURE`, `TARGET`, `FRAME`, `TRACK`, `DOT_RADIUS`, `TrackRecorder.lines`: all still there).
+
+**For the iPhone session** (its own U4):
+- **Comes by itself:** the style (slip roads, side tracks), the new values in `MapColours`, and `TrackRecorder.recordingLine()`.
+- **`MEASURE` and `TARGET` changed value:** until the iPhone does its U4, its measure is black without a casing, and its target an orange disc.
+- **To do in Swift:**
+  - `Tools.swift`:
+    - the measure on a casing (`MEASURE_CASING_WIDTH`); its rings dashed on a casing (`MEASURE_RING_*`);
+    - tracks on a casing (`TRACK_CASING_WIDTH`), the recorded one from `recordingLine()` solid and the others from `lines(hidden + current)` dotted (`TRACK_DOT`, `TRACK_DOT_GAP`, round caps);
+    - the frame dashed (`FRAME_DASH`, `FRAME_GAP`);
+    - the target as a ring (`TARGET_RADIUS`, `TARGET_RING`, `TARGET_CASING`, no fill).
+  - `Position.swift` (`Me`): the wedge's numbers from `HEADING_*` instead of 28, 17, 10, and the halo (`POSITION_HALO_RADIUS`, `POSITION_HALO_OPACITY`).
+  - `Grid.swift`: nothing; the grid is unchanged.
+
+**For Hugo, on the Galaxy S7** (APK of the pull request; the Luxembourg map for the last two):
+1. **A track along a stream:** record a short track beside water. It is blue and solid on a white edge; once stopped it is dotted.
+2. **A measure across the grid** (**Actions** → **Measure**): black on a white edge, its rings dashed; the grid stays magenta.
+3. **Luxembourg station, the Zwickau yard and the Gasperich junction** at a middle zoom: the yard's tracks thin and pale, the slip roads thinner than the motorways.
+4. **The same in red night** (**Menu** → **Settings**): my position (disc, halo and wedge), a *Go there* target (ring) and a plain point (small disc) told apart by their shape.
+
+**Not verified:**
+- the Galaxy S7, outdoors;
+- the frame of *Keep the map*, which only shows while cutting a map from a tile source (none on the emulator);
+- the wedge against a real compass (the emulator's points east);
+- French maps' yards (unchanged, see above);
+- the iPhone;
+- a gamepad;
+- TalkBack.
+
 ## Field tools (D-91): F3 on Android, walking time, perimeter, rings around a point (13/12/2026)
 
 **Done in code on Android and in the core.** The rest of block F3 of [ADR 0009](adr/0009-field-tools.md) (its hunting symbols came with U5). Screenshots and a table: [`screenshots-f3/`](../screenshots-f3/README.md).

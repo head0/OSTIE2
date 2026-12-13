@@ -76,8 +76,16 @@ class TrackRecorder(
         onChange()
     }
 
+    /** The track being recorded, up to its last point; `null` while none is, or before its second point (U4). */
+    fun recordingLine(): List<LatLon>? =
+        id
+            ?.let { session().state().objects[it] }
+            ?.let { LinePath.decode(it.fields) + pending }
+            ?.takeIf { it.size >= 2 }
+
     /**
-     * Every track of the session as a line, the one being recorded up to its last point.
+     * Every track of the session as a line, the one being recorded up to its last point; `lines(hidden + current)`
+     * leaves that one out (U4).
      *
      * shortcut: rebuilt from the whole journal at each point kept; keep the lines in memory if a
      * long session makes this slow.
