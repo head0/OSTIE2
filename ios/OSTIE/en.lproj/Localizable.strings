@@ -99,6 +99,8 @@
 "hide_all" = "Hide all";
 "import_file" = "Import a map file…";
 "ios_add_source_title" = "Add a map source";
+"ios_build" = "Build %1$@ · %2$@";
+"ios_build_changed" = "with local changes";
 "ios_cut_keep_open" = "Keep OSTIE on the screen: the cut waits while OSTIE is away, and goes on when you come back.";
 "ios_delete_map_title" = "Delete the map?";
 "ios_downloading_percent" = "Downloading %1$ld %%";

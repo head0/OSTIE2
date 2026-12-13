@@ -142,7 +142,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# The shared Kotlin core, built for the simulator or the phone Xcode builds for (ADR 0008).\ncd \"$SRCROOT/..\"\n./gradlew :core:embedAndSignAppleFrameworkForXcode\n";
+			shellScript = "# The shared Kotlin core, built for the simulator or the phone Xcode builds for (ADR 0008).\ncd \"$SRCROOT/..\"\n./gradlew :core:embedAndSignAppleFrameworkForXcode\n# What About shows: the commit, the day, and whether tracked files differ from it (the Xcode project, where the\n# signing team is chosen, does not count).\nmkdir -p \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\nchanged=; git diff --quiet HEAD -- . ':!ios/OSTIE.xcodeproj' 2>/dev/null || changed=changed\nprintf '%s\\n%s\\n%s\\n' \"$(git rev-parse --short HEAD 2>/dev/null)\" \"$(date +%Y-%m-%d)\" \"$changed\" > \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/build.txt\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

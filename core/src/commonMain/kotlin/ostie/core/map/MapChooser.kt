@@ -107,7 +107,7 @@ sealed interface ChooserState {
             get() =
                 installed
                     .mapIndexed { i, p ->
-                        val entry = regions?.firstOrNull { it.id == p.map.regionId && p.map.regionId != null }
+                        val entry = regions?.firstOrNull { it.id == p.map.regionId }
                         MapRow.Installed(
                             p.map,
                             // A map left out by the safe start (D-63) is not drawn: not "on top", and it can be put on top again.

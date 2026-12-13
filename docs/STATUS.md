@@ -3,6 +3,27 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## Clearer panels on iPhone, and the build in About (13/12/2026)
+
+**Done in code on iPhone**, after Hugo's look on his own iPhone: what is a category, what is a line, and a panel that goes on unseen. The rule is written once in [`DESIGN.md`](DESIGN.md), *Parts* → *Panel*, its numbers in `Design.kt` (`TextSize.TITLE`, `Size.RULE`, `SECTION_*`, `SCROLL_BAR*`). Screenshots: [`screenshots-panels-iphone/`](../screenshots-panels-iphone/README.md).
+
+- **Section headers** have a rule above them (none above the first) and stand out from the lines; lines keep their size.
+- **Titles** are 20, bold; *Ce qui s'affiche sur la carte* takes two lines.
+- **A bar at the right** shows that a panel goes on, for as long as it does; same in every panel and under the search results.
+- **About** shows the build: *Version f0c88e5 · 13 Dec 2026*, and *with local changes* when tracked files differed from the commit (the Xcode project, where the signing team is chosen, does not count). The script phase of the core writes `build.txt` into the app; no setting and no signing change.
+- **Xcode's two warnings at launch** (*Publishing changes from within view updates*): gone, counted in the simulator's log before (2) and after (0); the position is now published on the next turn of the main queue.
+- **Sun and moon sheet:** *Lumière pour chasser ±1 h* and the moon's phase are on one line in French (the phase spans the two days; two lines, *Aujourd'hui* and *Demain*, when they differ).
+- A condition that was always true is gone from `MapChooser.kt`; no behaviour change.
+
+**For the Android session:** apply *Parts* → *Panel* of `DESIGN.md` with the core's values: titles at `TextSize.TITLE`; `Section` with its rule (none above the first), inset and spaces; **remove the rule under each line**, or the header's rule says nothing; the scroll bar on every panel that scrolls; the build (commit and date) in About, with Android's own words for it, which the iPhone then takes (`ios_build`, `ios_build_changed` are the iPhone's today: *Build …* / *Version …*, *with local changes* / *avec des changements locaux*).
+
+**Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test`, simulator build; screenshots on the iPhone 16e simulator in French, landscape and portrait, day and red night (0 red-night pixels with green or blue on the two Settings shots). **Not checked:** a real iPhone; any touch (the bar while scrolling); English on screen; the two-day phase lines; VoiceOver; the CI build's own stamp.
+
+**For Hugo, on your iPhone** (after the merge, `git pull` in your copy, then ▶ in Xcode):
+
+1. **Menu** → **Réglages**, landscape then portrait: say whether you see at a glance what is a heading and what is a line, and that there is more below.
+2. **Réglages** → **À propos, licences**: the version line. It is the commit you have just pulled.
+
 ## Interface (D-93): U5 on iPhone, the same drawings (13/12/2026)
 
 **Done in code** (`ios/OSTIE`). The iPhone draws the files of `drawings/`: the icons of the map buttons, the wheel, the list's eye and the share buttons instead of Apple's system symbols, the eight everyday symbols instead of the emoji, the six hunting symbols instead of the plain dot. *Area* and *Keep the map* now look as on Android. The symbols panel has the core's four groups (*Everyday*, *Hunt*, *NATO units*, *Your own*), the empty tile says *Aa*, and the symbol's name, the text field and *Drop* stay under the list, always in sight. Screenshots and table: [`screenshots-u5-iphone/`](../screenshots-u5-iphone/README.md).
