@@ -168,7 +168,7 @@ object LegacyMapStyle {
                                 JSONObject()
                                     .put(
                                         "hillshade-exaggeration",
-                                        table?.getJSONObject("_hillshade")?.getDouble("exaggeration") ?: 0.6,
+                                        table?.getJSONObject("_hillshade")?.getDouble("exaggeration") ?: 0.75,
                                     ).put(
                                         "hillshade-shadow-color",
                                         LegacyMapNight.colour(

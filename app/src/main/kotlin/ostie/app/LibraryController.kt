@@ -151,6 +151,9 @@ class LibraryController(
         /** F4: the sector of this point is set at the crosshair, the panel closed. */
         fun drawSector(point: MapObject)
 
+        /** The point is moved to the crosshair, the panel closed. */
+        fun movePoint(point: MapObject)
+
         /** The eye of an object changed: draw the map again. */
         fun hiddenChanged()
 
@@ -546,6 +549,10 @@ class LibraryController(
             SheetAction.SECTOR -> {
                 close()
                 host.drawSector(o)
+            }
+            SheetAction.MOVE -> {
+                close()
+                host.movePoint(o)
             }
             SheetAction.ON_MAP -> {
                 hidden = toggled(hidden, o.id)

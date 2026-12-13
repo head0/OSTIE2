@@ -44,6 +44,7 @@ fun DrawPanel(
         Header(
             stringResource(
                 when {
+                    d.moveOf != null -> R.string.move_point
                     d.sector -> R.string.sector
                     d.area -> R.string.wheel_area
                     else -> R.string.wheel_line
@@ -52,6 +53,7 @@ fun DrawPanel(
             back = null,
             onClose = draw::finish,
         )
+        if (d.moveOf != null) return@Column MoveSteps(d, draw, text)
         if (d.sector) return@Column SectorSteps(d, draw, angles, text)
         // How many points, then what it measures with each value named (audit 7).
         val measured =
@@ -129,6 +131,24 @@ private fun SectorSteps(
     }
 }
 
+/** Where the point goes: one main key to put it at the crosshair, and Cancel. */
+@Composable
+private fun MoveSteps(
+    d: Drawing,
+    draw: DrawController,
+    text: TextStyle,
+) {
+    BasicText(
+        stringResource(R.string.move_point_step),
+        style = text,
+        modifier = Modifier.padding(start = Dimension.PANEL_PADDING.dp, end = Dimension.PANEL_PADDING.dp, top = 8.dp),
+    )
+    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row { DrawKey(DrawButton.ADD, d, draw, Modifier.height(Dimension.DRAW_MAIN_KEY.dp)) }
+        Row { DrawKey(DrawButton.DONE, d, draw) }
+    }
+}
+
 @Composable
 private fun RowScope.DrawKey(
     button: DrawButton,
@@ -136,7 +156,13 @@ private fun RowScope.DrawKey(
     draw: DrawController,
     modifier: Modifier = Modifier.height(Dimension.DRAW_KEY.dp),
 ) {
-    val dim = button == DrawButton.DONE && !d.enough && !d.sector || button == DrawButton.UNDO && d.points.isEmpty()
+    val dim =
+        button == DrawButton.DONE &&
+            !d.enough &&
+            !d.sector &&
+            d.moveOf == null ||
+            button == DrawButton.UNDO &&
+            d.points.isEmpty()
     // The key the keys are on is inverted; else *Add a point here* is the main key, on the accent.
     val onKeys = button == d.selected
     val main = button == DrawButton.ADD && !onKeys
@@ -168,6 +194,8 @@ private fun RowScope.DrawKey(
             }
             BasicText(
                 when {
+                    d.moveOf != null && button == DrawButton.ADD -> stringResource(R.string.move_point_here)
+                    d.moveOf != null && button == DrawButton.DONE -> stringResource(R.string.sector_cancel)
                     // F4: the same four keys set a sector, with their own words.
                     d.sector && button == DrawButton.ADD -> stringResource(R.string.sector_set_edge)
                     d.sector && button == DrawButton.COLOUR -> stringResource(R.string.sector_none)

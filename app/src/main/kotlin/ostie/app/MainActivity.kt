@@ -8,7 +8,12 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PointF
+import android.graphics.drawable.BitmapDrawable
 import android.hardware.GeomagneticField
 import android.hardware.input.InputManager
 import android.location.LocationListener
@@ -19,6 +24,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsetsController
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -28,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -61,6 +68,7 @@ import ostie.core.Sector
 import ostie.core.Session
 import ostie.core.Shapes
 import ostie.core.TrackRecorder
+import ostie.core.app.LastView
 import ostie.core.app.Numbers
 import ostie.core.app.ReadoutItem
 import ostie.core.app.SkyPill
@@ -174,6 +182,7 @@ class MainActivity : ComponentActivity() {
 
         applyLockScreen()
         Look.palette = palette(themeSetting.theme)
+        paintBars()
         mapView = MapView(this)
         mapView.onCreate(savedInstanceState)
         lifecycle.addObserver(MapViewLifecycle(mapView))
@@ -658,6 +667,8 @@ class MainActivity : ComponentActivity() {
         if (a.theme != themeSetting.theme) {
             themeSetting.theme = a.theme
             Look.palette = palette(a.theme)
+            paintBars()
+            paintCompass()
             // The map has its own night colours (D-77): drawn again, where it is, with what is on it.
             lifecycleScope.launch { loadStyle(false) }
         }
@@ -1056,6 +1067,8 @@ class MainActivity : ComponentActivity() {
                 }
 
                 override fun drawSector(point: MapObject) = startSector(point)
+
+                override fun movePoint(point: MapObject) = startMove(point)
 
                 override fun setRings(
                     o: MapObject,
@@ -1596,9 +1609,21 @@ class MainActivity : ComponentActivity() {
         // No MapLibre logo nor credit button on the map (D-90): the credits are in Settings › About and the README.
         m.uiSettings.isLogoEnabled = false
         m.uiSettings.isAttributionEnabled = false
+        paintCompass()
+        // OSTIE opens where it was left (Hugo, 13/12/2026); the upper map is framed only the first time.
+        val last = LastView.read(prefs.getString(LastView.KEY, null))
+        last?.let {
+            m.cameraPosition =
+                CameraPosition
+                    .Builder()
+                    .target(LatLng(it.lat, it.lon))
+                    .zoom(it.zoom)
+                    .bearing(it.bearing)
+                    .build()
+        }
         lifecycleScope.launch {
             val leftOut = withContext(Dispatchers.IO) { leaveOutAfterCrash() }
-            loadStyle(moveToMap = true)
+            loadStyle(moveToMap = last == null)
             leftOut?.let { toast(getString(R.string.map_left_out, it), Toast.LENGTH_LONG) }
             // First launch, or no region map yet: offer one right away (D-23).
             if (stack.installed.isEmpty()) openChooser()
@@ -1651,6 +1676,14 @@ class MainActivity : ComponentActivity() {
                     from: LatLon,
                     to: LatLon,
                 ) = magneticBearing(from, to)
+
+                override fun movePoint(
+                    point: ObjectId,
+                    to: LatLon,
+                ) {
+                    points.update(point, mapOf(Fields.LAT to to.lat.toString(), Fields.LON to to.lon.toString()))
+                    refreshPoints()
+                }
 
                 override fun setSector(
                     point: ObjectId,
@@ -1723,6 +1756,56 @@ class MainActivity : ComponentActivity() {
         draw.startSector(point.id, stand)
     }
 
+    /**
+     * The phone's own bars take the panels' colour, with light icons: no light band above the map at night
+     * (Hugo, 13/12/2026).
+     */
+    private fun paintBars() {
+        val colour = Look.palette.panel.toArgb()
+        window.statusBarColor = colour
+        window.navigationBarColor = colour
+        val light =
+            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        // Through the decor view, which makes it: in onCreate the window has none yet.
+        window.decorView.windowInsetsController?.setSystemBarsAppearance(0, light)
+    }
+
+    /** The map's compass, shown once the map is turned, in the theme's colours: a touch turns the map to north. */
+    private fun paintCompass() {
+        val m = map ?: return
+        val size = (COMPASS_DP * resources.displayMetrics.density).toInt()
+        val r = size / 2f
+        val image = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(image)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        fun half(tip: Float) =
+            Path().apply {
+                moveTo(r, tip)
+                lineTo(r * 1.3f, r)
+                lineTo(r * 0.7f, r)
+                close()
+            }
+        paint.color = Look.palette.panel.toArgb()
+        canvas.drawCircle(r, r, r, paint)
+        paint.color = Look.palette.ink.toArgb()
+        canvas.drawPath(half(r * 0.25f), paint)
+        paint.color = Look.palette.muted.toArgb()
+        canvas.drawPath(half(r * 1.75f), paint)
+        m.uiSettings.setCompassImage(BitmapDrawable(resources, image))
+    }
+
+    /** The map is taken to the point; it goes where the crosshair is when *Put it here* is pressed. */
+    private fun startMove(point: MapObject) {
+        val lat = point.lat ?: return
+        val lon = point.lon ?: return
+        closePanels()
+        keyCatcher.requestFocus()
+        map?.moveCamera(CameraUpdateFactory.newLatLng(LatLng(lat, lon)))
+        draw.startMove(point.id)
+    }
+
     private fun refreshPoints() {
         val density = resources.displayMetrics.density
         map?.style?.let {
@@ -1773,6 +1856,16 @@ class MainActivity : ComponentActivity() {
         compass.run(false)
         track.flush()
         saveSession()
+        map?.cameraPosition?.let { c ->
+            c.target?.let {
+                prefs
+                    .edit()
+                    .putString(
+                        LastView.KEY,
+                        LastView(it.latitude, it.longitude, c.zoom, c.bearing).write(),
+                    ).apply()
+            }
+        }
         super.onPause()
     }
 
@@ -1832,6 +1925,7 @@ class MainActivity : ComponentActivity() {
         const val TARGET_SOURCE = "ostie-target"
         const val FRAME_PADDING_PX = 32
         const val MAX_HITS = 20
+        const val COMPASS_DP = 44
         const val FORMAT_KEY = "coordinate-format"
         const val ANGLES_KEY = "angles"
         const val HUNTING_OFFSET_KEY = "huntingOffset"

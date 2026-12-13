@@ -346,7 +346,7 @@
     <string name="angles">Angles</string>
     <string name="angles_degrees">Degrees</string>
     <string name="angles_mils">Mils (6400)</string>
-    <string name="shown_on_map">What is shown on the map</string>
+    <string name="shown_on_map">Position, sun and moon</string>
     <string name="under_the_position">Under the position</string>
     <string name="shown_altitude">Ground altitude</string>
     <string name="shown_from_me">Distance and bearing</string>
@@ -367,7 +367,7 @@
     </string-array>
 
     <!-- Field tools, block F2: sun and moon. -->
-    <string name="status_pills">Status pills</string>
+    <string name="status_pills">Sun and moon</string>
     <string name="sky_sunrise">Sunrise</string>
     <string name="sky_sunset">Sunset</string>
     <string name="sky_dusk">End of daylight</string>
@@ -417,4 +417,8 @@
     <string name="sector_set_edge">Set this edge</string>
     <string name="sector_none">No sector</string>
     <string name="sector_cancel">Cancel</string>
+    <!-- Moving a point (Hugo, 13/12/2026) -->
+    <string name="move_point">Move</string>
+    <string name="move_point_step">Move the map to where the point goes, then put it there.</string>
+    <string name="move_point_here">Put it here</string>
 </resources>

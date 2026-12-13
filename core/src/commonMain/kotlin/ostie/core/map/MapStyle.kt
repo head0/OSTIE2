@@ -191,7 +191,7 @@ object MapStyle {
                             "paint" to
                                 obj(
                                     "hillshade-exaggeration" to
-                                        (shade?.getValue("exaggeration")?.jsonPrimitive?.double ?: 0.6),
+                                        (shade?.getValue("exaggeration")?.jsonPrimitive?.double ?: 0.75),
                                     "hillshade-shadow-color" to MapNight.colour(shade, "shadow", "#473B24", theme),
                                     "hillshade-highlight-color" to
                                         MapNight.colour(
