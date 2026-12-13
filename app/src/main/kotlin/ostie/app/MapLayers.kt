@@ -19,6 +19,7 @@ import ostie.core.Kinds
 import ostie.core.LinePath
 import ostie.core.MapObject
 import ostie.core.PointSymbols
+import ostie.core.app.colourHex
 import ostie.core.grid.LatLon
 import ostie.core.map.MapNight
 

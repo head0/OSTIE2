@@ -13,6 +13,9 @@ struct MapsSheet: View {
     @State private var index = MapFolder.index()
     @State private var picking = false
     @State private var deleting: InstalledMap?
+    /// Opened by *Keep the map* of the wheel: on *Download*, with a line saying what to do.
+    var download = false
+    var notice: String?
 
     var body: some View {
         NavigationStack {
@@ -29,6 +32,9 @@ struct MapsSheet: View {
                     Text("Download").tag(false)
                 }
                 .pickerStyle(.segmented).padding(.horizontal)
+                if let notice {
+                    Text(notice).font(.callout).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal).padding(.top, 6)
+                }
                 if let message = downloads.message {
                     Text(message).font(.callout).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal).padding(.top, 6)
                 }
@@ -50,7 +56,7 @@ struct MapsSheet: View {
         .onAppear {
             if downloads.catalogue == nil { downloads.readCatalogue() }
             // A phone with no map opens on what it can get.
-            if index.maps.isEmpty || UserDefaults.standard.string(forKey: "maps") == "download" { mine = false }
+            if index.maps.isEmpty || download || UserDefaults.standard.string(forKey: "maps") == "download" { mine = false }
         }
     }
 

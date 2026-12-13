@@ -46,12 +46,13 @@ extension PanelView {
         }
     }
 
-    /// "350 m · 045° mag", the length first for a track; the bearing only once the compass gave the declination.
-    // shortcut: no surface for an area, as the iPhone draws none yet; move Android's `formatSurface` to the core with iP6c.
+    /// "350 m · 045° mag", the surface and the length first for a track, a line or an area; the bearing only once the
+    /// compass gave the declination.
     private func subLine(_ item: OstieCore.LibraryItem) -> String {
         let bearing = here.declination == nil ? nil : item.bearing?.intValue
         let distance = item.distance.map { Search.shared.distanceText(meters: $0.doubleValue) }
         return [
+            item.surface.map { DrawnKt.formatSurface(squareMeters: $0.doubleValue) },
             item.length.map { Search.shared.distanceText(meters: $0.doubleValue) },
             distance.map { d in bearing.map { String(format: "%@ · %03d° mag", d, $0) } ?? d },
         ].compactMap { $0 }.joined(separator: " · ")
@@ -62,8 +63,11 @@ extension PanelView {
         if let o = notebook.object(id) {
             let places = LibraryKt.placesOf(o: o)
             let point = o.kind == Kinds.shared.POI
+            let area = o.kind == Kinds.shared.AREA
             let big = point ? places.first.map { ReadoutPanel.format(format).format(p: $0) }
-                : Search.shared.distanceText(meters: Shapes.shared.length(points: places, closed: o.kind == Kinds.shared.AREA))
+                : ([area ? DrawnKt.formatSurface(squareMeters: Shapes.shared.surface(points: places)) : nil]
+                    + [Search.shared.distanceText(meters: Shapes.shared.length(points: places, closed: area))]).compactMap { $0 }
+                    .joined(separator: " · ")
             if let big { Text(big).font(.system(size: 18, weight: .bold)).padding(.horizontal, 14) }
             if point, let at = places.first, let me = here.map?.userLocation?.location, me.horizontalAccuracy >= 0 {
                 let mine = LatLon(lat: me.coordinate.latitude, lon: me.coordinate.longitude)
@@ -72,17 +76,27 @@ extension PanelView {
                     .font(.system(size: 14)).opacity(0.7).padding(EdgeInsets(top: 2, leading: 14, bottom: 2, trailing: 14))
             }
             let track = o.kind == Kinds.shared.TRACK
+            if point, let at = places.first {
+                line("Go there") {
+                    panel = nil
+                    Tools.shared.guide(at, here)
+                }
+            }
             if track { line("On the map", value: shown(o) ? "yes" : "no") { notebook.eye(o.id) } }
-            // shortcut: a track or a line is seen from its first point, not framed whole as on Android; frame it with iP6c.
-            if let first = places.first {
+            if !places.isEmpty {
                 line("See on the map") {
                     panel = nil
-                    see(first)
+                    see(places)
                 }
             }
             line("Rename", value: "›") {
                 name = o.name ?? ""
                 panel = .rename(id)
+            }
+            // A line or an area: each touch, the next of the format's colours (Android's `SheetAction.COLOUR`).
+            if o.kind == Kinds.shared.LINE || area {
+                let colour = Colours.shared.from(code: o.fields[Fields.shared.COLOUR])
+                line("Colour", value: colour) { notebook.points.update(id: o.id, fields: [Fields.shared.COLOUR: Tools.next(colour)]) }
             }
             if point, let at = places.first {
                 line("Copy the position") {

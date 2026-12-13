@@ -6,16 +6,17 @@ import SwiftUI
 enum WheelAction: CaseIterable {
     case point, goThere, measure, line, keepMap, area, track, copyPosition
 
-    /// Not on the iPhone yet (block iP6c, the track iP7): shown dimmed, it says so when touched.
-    var coming: Bool { self != .point && self != .copyPosition }
+    /// Not on the iPhone yet (the track is block iP7): shown dimmed, it says so when touched.
+    var coming: Bool { self == .track }
 
-    /// The label, as Android's `wheelLabel`: on a point, *Point* opens it.
-    func label(onPoint: Bool) -> String {
+    /// The label, as Android's `wheelLabel`: on a point, *Point* opens it; a running tool is stopped by its action;
+    /// while measuring, *Line* keeps the measure as a line (block L1).
+    func label(_ s: WheelState) -> String {
         switch self {
-        case .point: onPoint ? "Open the point" : "Point"
-        case .goThere: "Go there"
-        case .measure: "Measure"
-        case .line: "Line"
+        case .point: s.onPoint ? "Open the point" : "Point"
+        case .goThere: s.navigating ? "Stop guiding" : "Go there"
+        case .measure: s.measuring ? "End measure" : "Measure"
+        case .line: s.measuring ? "Keep as a line" : "Line"
         case .keepMap: "Keep the map"
         case .area: "Area"
         case .track: "Track"
@@ -37,10 +38,15 @@ enum WheelAction: CaseIterable {
     }
 }
 
+/// What changes the wheel's labels, as Android's `WheelState`.
+struct WheelState {
+    var onPoint = false, navigating = false, measuring = false
+}
+
 /// The wheel around the crosshair, over a dark veil; touching the veil closes it (Android's `ActionWheel`).
 struct ActionWheel: View {
     let theme: MapTheme
-    let onPoint: Bool
+    let state: WheelState
     let onChoose: (WheelAction) -> Void
     let onClose: () -> Void
 
@@ -56,7 +62,7 @@ struct ActionWheel: View {
                     Button { onChoose(action) } label: {
                         VStack(spacing: 1) {
                             Image(systemName: action.symbol).font(.system(size: 19)).frame(height: 22) // two lines of label still fit
-                            Text(action.label(onPoint: onPoint)).font(.system(size: 13, weight: .bold))
+                            Text(action.label(state)).font(.system(size: 13, weight: .bold))
                                 .multilineTextAlignment(.center).lineLimit(2)
                         }
                         .foregroundStyle(p.ink)
@@ -69,7 +75,7 @@ struct ActionWheel: View {
                         .overlay(RoundedRectangle(cornerRadius: 16).stroke(p.ink.opacity(0.33), lineWidth: 2))
                         .opacity(action.coming ? 0.45 : 1)
                     }
-                    .accessibilityLabel(action.label(onPoint: onPoint))
+                    .accessibilityLabel(action.label(state))
                     .offset(x: radius * cos(angle) * 1.12, y: radius * sin(angle))
                 }
             }

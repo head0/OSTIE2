@@ -12,6 +12,9 @@ final class Grid: NSObject, MLNMapViewDelegate {
     private let here: Here
     private var points: MLNShapeSource?
     private var watch: AnyCancellable?
+    private var toolsWatch: AnyCancellable?
+    private let tools = ToolLayers()
+    private weak var view: MLNMapView?
 
     init(here: Here) {
         self.here = here
@@ -20,7 +23,16 @@ final class Grid: NSObject, MLNMapViewDelegate {
         let notebook = Notebook.shared
         watch = notebook.$changes.combineLatest(notebook.$hidden).receive(on: DispatchQueue.main).sink { [weak self] _ in
             self?.points?.shape = notebook.features()
+            self?.tools.drawShapes()
         }
+        // The drawing, the measure and the target, at each change of a tool (after it, hence `DispatchQueue.main`).
+        let t = Tools.shared
+        toolsWatch = t.$draft.map { _ in () }.merge(with: t.$target.map { _ in () }, t.$measureFrom.map { _ in () })
+            .receive(on: DispatchQueue.main).sink { [weak self] in
+                guard let self else { return }
+                tools.drawShapes()
+                if let view { tools.drawMeasure(view) }
+            }
     }
 
     /// The style to draw, or `nil` if the theme and the maps are the same as the last time.
@@ -62,8 +74,13 @@ final class Grid: NSObject, MLNMapViewDelegate {
         text.textRotationAlignment = NSExpression(forConstantValue: "viewport")
         text.textAllowsOverlap = NSExpression(forConstantValue: true)
         style.addLayer(text)
+        tools.addShapes(style, theme) // the lines and areas under my points, as on Android
         points = Notebook.addLayer(style, theme) // over the grid
         points?.shape = Notebook.shared.features()
+        tools.addMarks(style)
+        self.view = view
+        tools.drawShapes()
+        tools.drawMeasure(view)
         view.userLocation.flatMap { view.view(for: $0) as? Me }?.update() // my position takes the new theme
         draw(view)
     }
@@ -74,6 +91,7 @@ final class Grid: NSObject, MLNMapViewDelegate {
 
     func mapView(_ view: MLNMapView, regionDidChangeAnimated animated: Bool) {
         here.update(view)
+        tools.drawMeasure(view)
         draw(view)
     }
 
@@ -81,10 +99,20 @@ final class Grid: NSObject, MLNMapViewDelegate {
         if let h = userLocation?.heading, h.headingAccuracy >= 0, h.trueHeading >= 0 {
             here.declination = h.trueHeading - h.magneticHeading
         }
+        if let at = userLocation?.location, at.horizontalAccuracy >= 0 { here.me = Here.latLon(at.coordinate) }
+        // `trueHeading` is negative until the phone knows true north: the magnetic one then, as `Me`. Only while
+        // guiding, by 2° steps: each change draws the screen again.
+        if Tools.shared.target != nil, let h = userLocation?.heading, h.headingAccuracy >= 0 {
+            let degrees = h.trueHeading >= 0 ? h.trueHeading : h.magneticHeading
+            if abs(degrees - (here.heading ?? -99)) >= 2 { here.heading = degrees }
+        }
     }
 
     // The position under the crosshair follows the map while it moves.
-    func mapViewRegionIsChanging(_ view: MLNMapView) { here.update(view) }
+    func mapViewRegionIsChanging(_ view: MLNMapView) {
+        here.update(view)
+        tools.drawMeasure(view)
+    }
 
     func draw(_ view: MLNMapView) {
         // *Grid* in Settings, on until changed.

@@ -20,6 +20,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ostie.core.app.colourHex
+import ostie.core.app.formatSurface
 
 /**
  * The drawing panel (block L1): short, so that in portrait the crosshair stays in sight above it. One
