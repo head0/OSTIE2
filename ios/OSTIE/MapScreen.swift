@@ -9,10 +9,10 @@ struct MapScreen: View {
     @AppStorage("coordinate-format") private var format = "MGRS"
     @StateObject private var finder = Finder()
     @State private var searching = false
-    // The launch argument `-panel settings` (or `menu`, `about`, `formats`, `things`, `lines`) opens that panel; `-maps YES`
+    // The launch argument `-panel settings` (or `menu`, `about`, `formats`, `things`, `lines`, `tracks`) opens that panel; `-maps YES`
     // opens the maps screen, `-maps download` on *Download* (screenshots on the simulator).
     @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "about": .about, "things": .things(.points), "exchange": .exchange,
-                                                    "lines": .things(.shapes)][
+                                                    "lines": .things(.shapes), "tracks": .things(.tracks)][
         UserDefaults.standard.string(forKey: "panel") ?? ""] ?? UserDefaults.standard.string(forKey: "maps").map { $0 == "download" ? .maps(MapTab.download, []) : .maps(nil, []) }
     @AppStorage("grid") private var grid = true
     @State private var wheel = false
@@ -119,6 +119,7 @@ struct MapScreen: View {
         }
         .onAppear {
             Notebook.shared.say = { here.show($0) }
+            Track.shared.say = { here.show($0) }
             if Notebook.shared.unreadable > 0 {
                 here.show("The last saved session could not be read. It stays on the phone; the newest readable one was opened, if any.")
             }
@@ -189,7 +190,8 @@ extension MapScreen {
         panel = nil
         closeSearch()
         wheelState = WheelState(onPoint: here.map.flatMap(Notebook.shared.pointUnder) != nil,
-                                navigating: tools.target != nil, measuring: tools.measureFrom != nil)
+                                navigating: tools.target != nil, measuring: tools.measureFrom != nil,
+                                tracking: Track.shared.recording)
         wheel = true
     }
 
@@ -223,7 +225,7 @@ extension MapScreen {
                 mapsNotice = "Keep the map: pick a map source below, then Cut this view. No source yet? Add a map source… at the bottom of the list."
                 panel = .maps(MapTab.download, [])
             }
-        case .track: here.show("Tracks come with a next version on iPhone")
+        case .track: Track.shared.toggle(here.me)
         }
     }
 
@@ -276,6 +278,7 @@ extension MapScreen {
                 panel = .sheet("\(o.id)")
             }
         case "keep": choose(.keepMap)
+        case "track": choose(.track)
         // `symbols`: a row of points, each with another symbol, around the crosshair.
         case "symbols":
             for (i, symbol) in ["danger", "rally", "water", "nato.friend.infantry", "nato.hostile.armour", "nato.unknown.medical",

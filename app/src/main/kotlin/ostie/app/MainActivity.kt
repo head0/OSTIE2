@@ -57,6 +57,7 @@ import ostie.core.PointEdits
 import ostie.core.PointSymbols
 import ostie.core.Session
 import ostie.core.Shapes
+import ostie.core.TrackRecorder
 import ostie.core.app.length
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon

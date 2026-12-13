@@ -87,6 +87,11 @@ final class ToolLayers {
     /// Under my points: the lines and areas, then the drawing.
     func addShapes(_ style: MLNStyle, _ theme: MapTheme) {
         self.theme = theme
+        // My tracks, in Android's blue (`TRACKS_SOURCE`).
+        let tracks = MLNLineStyleLayer(identifier: "ostie-tracks-layer", source: add(style, "ostie-tracks"))
+        tracks.lineColor = NSExpression(forConstantValue: Grid.colour("#1E6FD9", theme))
+        tracks.lineWidth = NSExpression(forConstantValue: 3)
+        style.addLayer(tracks)
         for id in ["ostie-shapes", "ostie-drawing"] {
             let source = add(style, id)
             let polygon = NSPredicate(format: "$geometryType == %@", "Polygon")
@@ -162,6 +167,10 @@ final class ToolLayers {
             }
         }
         sources["ostie-drawing"]?.shape = MLNShapeCollectionFeature(shapes: draft)
+        sources["ostie-tracks"]?.shape = MLNShapeCollectionFeature(shapes: Track.shared.lines(hidden: notebook.hidden).map { line in
+            var c = line.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
+            return MLNPolylineFeature(coordinates: &c, count: UInt(c.count))
+        })
         let target = tools.target.map { t -> MLNPointFeature in
             let dot = MLNPointFeature()
             dot.coordinate = CLLocationCoordinate2D(latitude: t.lat, longitude: t.lon)
