@@ -9,6 +9,9 @@ struct MapScreen: View {
     @AppStorage("coordinate-format") private var format = "MGRS"
     @AppStorage("angles") private var anglesName = "DEGREES"
     private let shown = ShownChoice()
+    private let sky = SkyChoice()
+    // The launch argument `-sky YES` opens the sheet of the pills (screenshots on the simulator).
+    @State private var skyOpen = UserDefaults.standard.bool(forKey: "sky")
     @StateObject private var finder = Finder()
     @State private var searching = false
     // The launch argument `-panel settings` (or `shown`, `menu`, `about`, `formats`, `things`, `lines`, `tracks`) opens that panel; `-maps YES`
@@ -33,6 +36,8 @@ struct MapScreen: View {
         // In landscape a side panel takes the right of the screen and the map narrows beside it; in portrait the
         // drawing panel takes the bottom and the map ends above it: the crosshair stays in sight (Android, block I3).
         let side = landscape && (panel != nil || tools.draft != nil)
+        // The pills, like the activity lines, are out of the way while a panel is open (D-76).
+        let quiet = panel == nil && !searching && tools.draft == nil
         ZStack {
             ZStack {
                 MapView(here: here)
@@ -43,13 +48,18 @@ struct MapScreen: View {
             .background(palette.panel)
             .ignoresSafeArea()
             VStack(alignment: .leading, spacing: 6) {
-                if let place = here.place,
-                   let readout = Readout.companion.at(here: place, seen: here.seen, format: ReadoutPanel.format(format)) {
-                    ReadoutPanel(readout: readout, place: place, theme: theme, altitude: ReliefFiles.elevation(place),
-                                 me: here.me, bearing: here.me.flatMap { here.magnetic($0, place) },
-                                 slope: shown.on(.slope) ? slope(place) : nil, angles: angles, shown: shown) { panel = .formats(place) }
-                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { here.panel = $0 }
+                // The grid numbers keep clear of this stack (D-58).
+                VStack(alignment: .leading, spacing: 6) {
+                    if let place = here.place,
+                       let readout = Readout.companion.at(here: place, seen: here.seen, format: ReadoutPanel.format(format)) {
+                        ReadoutPanel(readout: readout, place: place, theme: theme, altitude: ReliefFiles.elevation(place),
+                                     me: here.me, bearing: here.me.flatMap { here.magnetic($0, place) },
+                                     slope: shown.on(.slope) ? slope(place) : nil, angles: angles, shown: shown) { panel = .formats(place) }
+                    }
+                    // In portrait the readout takes the width of the top: the pills go under it.
+                    if !landscape && quiet { pills(theme, .leading) }
                 }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { here.panel = $0 }
                 // Guiding and measuring side by side, out of the way while a panel is open (D-76).
                 if panel == nil, tools.draft == nil, !searching, let place = here.place {
                     HStack(alignment: .top, spacing: 6) {
@@ -82,10 +92,17 @@ struct MapScreen: View {
             }
             // At the top right, as on Android: Menu, Search, Maps; a row in landscape, a column in portrait (I1).
             if tools.draft == nil {
-                (height == .compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))) {
-                    round("line.3.horizontal", "Menu", palette) { panel = .menu }
-                    round("magnifyingglass", "Search", palette) { openSearch() }
-                    round("map", "Maps", palette) { openMaps() }
+                // In landscape the pills go under the buttons; their sheet takes the place of both, as a screen
+                // that low has no height for all.
+                VStack(alignment: .trailing, spacing: 6) {
+                    if !(landscape && quiet && skyOpen && !sky.none) {
+                        (height == .compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))) {
+                            round("line.3.horizontal", "Menu", palette) { panel = .menu }
+                            round("magnifyingglass", "Search", palette) { openSearch() }
+                            round("map", "Maps", palette) { openMaps() }
+                        }
+                    }
+                    if landscape && quiet { pills(theme, .trailing) }
                 }
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { here.buttons = $0 }
                 .padding(8)
@@ -119,7 +136,10 @@ struct MapScreen: View {
         }
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safe = $0 }
         .onChange(of: grid) { here.redraw?() }
-        .onChange(of: panel) { if case .maps = panel {} else { mapsNotice = nil } }
+        .onChange(of: panel) {
+            if panel != nil { skyOpen = false }
+            if case .maps = panel {} else { mapsNotice = nil }
+        }
         // A file opened with OSTIE (Files, AirDrop): installed, and the maps screen says how it went.
         .onOpenURL { url in
             Import.open(url)
@@ -169,6 +189,15 @@ extension MapScreen {
                 .background(p.panel, in: Circle())
         }
         .accessibilityLabel(label)
+    }
+
+    /// The pills of the sun and moon (F2), for the phone's position, or the crosshair before it is known (ADR 0009),
+    /// to about a kilometre so as not to compute at every movement.
+    @ViewBuilder private func pills(_ theme: MapTheme, _ side: HorizontalAlignment) -> some View {
+        if !sky.none, let at = here.me ?? here.place {
+            let place = LatLon(lat: (at.lat * 100).rounded() / 100, lon: (at.lon * 100).rounded() / 100)
+            SkyPills(place: place, atMe: here.me != nil, theme: theme, choice: sky, side: side, open: $skyOpen)
+        }
     }
 
     private func slope(_ place: LatLon) -> Slope? {
