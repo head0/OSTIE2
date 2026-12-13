@@ -211,12 +211,24 @@ private fun ColumnScope.Browsing(
                 Modifier
                     .fillMaxWidth()
                     .bringIntoViewRequester(inView)
-                    .background(if (selected) Look.SELECTED else Color.Transparent, Look.CORNERS)
+                    .touchable()
+                    .background(if (selected) Look.TEXT else Color.Transparent, Look.CORNERS)
                     .clickable { maps.select(i) }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
-                BasicText(name, style = TEXT.copy(fontWeight = FontWeight.Bold))
-                if (details.isNotEmpty()) BasicText(details.joinToString(" · "), style = MUTED)
+                // The line the keys are on is inverted (`docs/DESIGN.md`, *States*).
+                val ink = if (selected) Look.INVERTED else null
+                BasicText(name, style = TEXT.copy(color = ink ?: Look.TEXT, fontWeight = FontWeight.Bold))
+                if (details.isNotEmpty()) {
+                    BasicText(
+                        details.joinToString(" · "),
+                        style =
+                            MUTED.copy(
+                                color =
+                                    ink ?: Look.MUTED,
+                            ),
+                    )
+                }
             }
         }
         // Under the list: in landscape every line above it costs a map.

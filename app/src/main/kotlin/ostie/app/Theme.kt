@@ -33,7 +33,6 @@ data class Palette(
     /** The Actions button, the chosen action of the wheel, the edge of the readouts. */
     val accent: Color,
     val accentInk: Color,
-    val selected: Color,
     val error: Color,
     /** Laid over the whole map: nothing by day, darker at night, red in red night. */
     val mapFilter: Color,
@@ -50,7 +49,6 @@ fun palette(theme: Theme): Palette =
             line = Color(line),
             accent = Color(accent),
             accentInk = Color(accentInk),
-            selected = Color(selected),
             error = Color(error),
             mapFilter = Color(mapFilter),
         )

@@ -1,5 +1,6 @@
 package ostie.app
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,29 +9,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** Wide enough for the three groups side by side: a phone held in landscape. */
 private val SIDE_BY_SIDE = 480.dp
-
-/**
- * Height of a line. Side by side, the five lines of the tallest group fit the 360 dp of a phone's height
- * near the 48 dp Android advises for a touch; stacked, the 13 lines of expert mode must fit 640 dp.
- */
-private val ROW_SIDE_BY_SIDE = 44.dp
-private val ROW_STACKED = 27.dp
 
 /**
  * Every action of the app (D-44) in titled groups (D-59), one line each. Works by touch and, through
@@ -38,6 +36,7 @@ private val ROW_STACKED = 27.dp
  * Side by side when the screen is wide, one under the other when it is not; a line never wraps.
  * `lines` is flat, in the order of the groups' actions.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MenuPanel(
     groups: List<MenuGroup>,
@@ -54,7 +53,6 @@ fun MenuPanel(
     fun Group(
         group: MenuGroup,
         first: Int,
-        row: Dp,
         stacked: Boolean = false,
     ) {
         // Each group is a block of its own, a little lighter than the menu, with a white title (D-59).
@@ -74,11 +72,17 @@ fun MenuPanel(
             )
             for (i in first until first + group.actions.size) {
                 val line = lines[i]
+                val on = i == selected
+                val ink = if (on) text.copy(color = Look.INVERTED) else text
+                // Every line is 48 high (audit 6), so the menu may scroll: the line the keys are on stays in sight.
+                val inView = remember { BringIntoViewRequester() }
+                LaunchedEffect(on) { if (on) inView.bringIntoView() }
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(min = row)
-                        .background(if (i == selected) Look.SELECTED else Color.Transparent, Look.CORNERS)
+                        .bringIntoViewRequester(inView)
+                        .touchable()
+                        .background(if (on) Look.TEXT else Color.Transparent, Look.CORNERS)
                         .clickable { onChoose(i) }
                         .padding(horizontal = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -86,16 +90,16 @@ fun MenuPanel(
                 ) {
                     BasicText(
                         stringResource(line.label),
-                        style = text,
+                        style = ink,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier.weight(1f),
                     )
-                    // A setting that is on is in bold; white either way, so that it reads on a selected line too.
+                    // A setting that is on is in bold.
                     line.state?.let {
                         BasicText(
                             stringResource(it),
-                            style = if (it == R.string.state_on) text.copy(fontWeight = FontWeight.Bold) else text,
+                            style = if (it == R.string.state_on) ink.copy(fontWeight = FontWeight.Bold) else ink,
                             maxLines = 1,
                             softWrap = false,
                         )
@@ -110,6 +114,7 @@ fun MenuPanel(
         Column(
             Modifier
                 .background(Look.SHEET, Look.CORNERS)
+                .verticalScroll(rememberScrollState())
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -124,12 +129,12 @@ fun MenuPanel(
             if (wide) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     groups.forEachIndexed { g, group ->
-                        // Close sits under the shortest group, the last one, so that the lines can be taller.
+                        // Close sits under the shortest group, the last one.
                         if (g < groups.lastIndex) {
-                            Group(group, starts[g], ROW_SIDE_BY_SIDE)
+                            Group(group, starts[g])
                         } else {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Group(group, starts[g], ROW_SIDE_BY_SIDE)
+                                Group(group, starts[g])
                                 close()
                             }
                         }
@@ -138,7 +143,7 @@ fun MenuPanel(
             } else {
                 // One width for the three groups, so they line up.
                 Column(Modifier.width(IntrinsicSize.Max), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    groups.forEachIndexed { g, group -> Group(group, starts[g], ROW_STACKED, stacked = true) }
+                    groups.forEachIndexed { g, group -> Group(group, starts[g], stacked = true) }
                 }
                 close()
             }

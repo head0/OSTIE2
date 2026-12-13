@@ -204,8 +204,9 @@ fun MapScreen(
                     },
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                // Touching the position opens its formats (F-23).
-                if (position != null) {
+                // Touching the position opens its formats (F-23). The search and the wheel would cover part of it:
+                // it is taken away while they are open, never left half hidden (audit 5).
+                if (position != null && search == null && wheel == null) {
                     PositionReadout(position, fromMe, readout, Modifier.clickable(onClick = onOpenFormats))
                 }
                 // In portrait the readout takes the width of the top: the pills go under it.

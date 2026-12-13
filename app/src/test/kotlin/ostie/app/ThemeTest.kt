@@ -41,7 +41,7 @@ class ThemeTest {
     @Test
     fun redNightGivesOffRedLightOnly() {
         val p = palette(Theme.RED_NIGHT)
-        for (c in listOf(p.panel, p.button, p.ink, p.muted, p.accent, p.accentInk, p.line, p.selected, p.mapFilter)) {
+        for (c in listOf(p.panel, p.button, p.ink, p.muted, p.accent, p.accentInk, p.line, p.error, p.mapFilter)) {
             assertTrue(c.green <= c.red / 4 && c.blue <= c.red / 4, "$c is not red")
         }
     }
