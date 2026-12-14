@@ -312,6 +312,9 @@
 "source_invalid" = "It takes a name, and an address that starts with https:// and contains {z}, {x} and {y}.";
 "source_name" = "Name";
 "source_no_answer" = "This source gave no map image for this area. Check its address.";
+"open_photos_france" = "Aerial photos · France (IGN)";
+"open_map_france" = "IGN map (Plan IGN)";
+"open_photos_luxembourg" = "Aerial photos · Luxembourg";
 "source_open_terms" = "Check the provider's terms of use · %1$@";
 "source_rename_invalid" = "It takes a name that no other source has.";
 "source_rename_title" = "Rename %1$@";

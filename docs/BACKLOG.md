@@ -4,6 +4,7 @@ Parked ideas. Nothing here is decided or coded; an entry leaves this file by bec
 
 | Idea | Why parked | Source |
 | --- | --- | --- |
+| The photo views of the Map panel (photo, lines over a photo, see-through and its strength) on the iPhone; on Android, check they are easy to find now that photos can be cut from the open sources | Hugo, 14/12/2026: "remettre le réglage de la transparence et la possibilité d'afficher en trait ... pas ce soir mais à prévoir". The iPhone needs the stacking of maps by view moved from the Android app to the core first (STATUS). Not started | Hugo, 14/12/2026 |
 | Keep a drawing in progress (a line or an area not yet *Done*) across a restart of OSTIE | Today nothing is written before *Done*, so one event per shape; keeping the draft needs a place to store it outside the journal | Block L1a, 10/12/2026 |
 | Mobile Atlas Creator's other kinds of source in a file: WMS (`customWmsMapSource`), several layers (`customMultiLayerMapSource`), quadkey addresses (`{$q}`, Bing-like) and rows counted from the south (`invertYCoordinate`) | C7a reads the plain `customMapSource` only (ADR 0005, option A); each needs its own way of numbering or asking for tiles | Block C7a, 10/12/2026 |
 | A source server that answers only in `http`: OSTIE asks every source over `https` (F-24), so such a server gives no tiles | Allowing clear text would let anyone on the way see the area asked for; no real case yet | Block C7a, 10/12/2026 |

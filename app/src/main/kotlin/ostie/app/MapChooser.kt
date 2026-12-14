@@ -39,6 +39,8 @@ import ostie.core.map.MapPart
 import ostie.core.map.MapRow
 import ostie.core.map.MapTab
 import ostie.core.map.OnPhone
+import ostie.core.map.OpenSource
+import ostie.core.map.OpenSources
 import ostie.core.map.TileSource
 import ostie.core.map.action
 import ostie.core.map.fix
@@ -122,6 +124,16 @@ private fun headingText(
     MapHeading.SOURCES -> stringResource(R.string.maps_sources)
 }
 
+/** The plain name of an open source, in the phone's words; the provider's own name if the key is unknown. */
+@Composable
+private fun openName(open: OpenSource) =
+    when (open.nameKey) {
+        "open_photos_france" -> R.string.open_photos_france
+        "open_map_france" -> R.string.open_map_france
+        "open_photos_luxembourg" -> R.string.open_photos_luxembourg
+        else -> null
+    }?.let { stringResource(it) } ?: open.source.name
+
 /** The name of a line in front, its details smaller and paler under it. */
 @Composable
 private fun rowText(
@@ -165,8 +177,11 @@ private fun rowText(
                 )
         // D-103: who provides it, and the licence with the advice to read the terms.
         is MapRow.Open ->
-            row.open.source.name to
-                listOf(row.open.attribution, stringResource(R.string.source_open_terms, row.open.licence))
+            openName(row.open) to
+                listOf(
+                    "${row.open.source.name} · ${row.open.attribution}",
+                    stringResource(R.string.source_open_terms, row.open.licence),
+                )
         MapRow.Import -> stringResource(R.string.import_file) to emptyList()
         MapRow.AddSource -> stringResource(R.string.source_add) to emptyList()
     }
@@ -395,7 +410,8 @@ private fun Cutting(
     state: ChooserState.Cutting,
 ) {
     val tooMany = CutPlan.tooMany(state.area)
-    BasicText(stringResource(R.string.cut_title, state.source.name), style = TEXT.copy(fontWeight = FontWeight.Bold))
+    val name = OpenSources.all.find { it.source == state.source }?.let { openName(it) } ?: state.source.name
+    BasicText(stringResource(R.string.cut_title, name), style = TEXT.copy(fontWeight = FontWeight.Bold))
     BasicText(stringResource(R.string.cut_area), style = MUTED)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
