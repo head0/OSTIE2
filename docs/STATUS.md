@@ -28,6 +28,18 @@ Terms read for each source (December 2026):
 
 **For Hugo, on the S7:** Maps › Download: the two groups. Zoom on a small area in France, *BD ORTHO (IGN)* › Cut › Download: the photo, and its line in My maps says *IGN – Géoplateforme*.
 
+## *Other side* of a sector on iPhone (14/12/2026)
+
+**Done in code on iPhone, waiting for Hugo's check.** Screenshots: [`screenshots-sector-other-side-iphone/`](../screenshots-sector-other-side-iphone/README.md), landscape, half size.
+
+- **The short way round:** the iPhone has it from the core alone. On the simulator, the right edge set first, then the left one across north, saved 319° to 036° magnetic: the small side.
+- **Other side** (*Autre côté*, Android's `sector_flip`) is next to *Set this edge*: it flips the preview to the other side before the second edge is set, and the second edge saves the side shown.
+- **Red night and a tap on a stand:** the iPhone opens nothing on a tap on the map, in any theme (no tap is handled there; the code of the Android app shows none either). A stand's sheet opens by a long press, then *Point* on the wheel: in red night, the wheel's *Point* opened it. Nothing to fix on the iPhone.
+
+**Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test`, simulator build; screenshots on the iPhone 16e simulator, the edges set by a temporary launch argument. **Not checked:** a real iPhone; **any touch** (the *Other side* button was not pressed: its flag was set by the same temporary argument).
+
+**For Hugo, on your iPhone** (landscape): a stand, *Sector*, set the right edge first, then the left one: the small sector. Once more with *Other side* before the second edge: the wide one.
+
 ## A sector takes the short way round (Android and core, 14/12/2026)
 
 **Done in code on Android, waiting for Hugo's check.** Screenshots: [`screenshots-sector-short-way/`](../screenshots-sector-short-way/README.md), half size.
