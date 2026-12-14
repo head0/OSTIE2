@@ -144,7 +144,9 @@
     <string name="hunt_point">Affût</string>
     <string name="maps_official">Cartes officielles</string>
     <string name="maps_own">Mes cartes perso</string>
-    <string name="maps_sources">Depuis une source de carte</string>
+    <string name="maps_sources">Mes sources</string>
+    <string name="maps_open">Sources ouvertes · %1$s</string>
+    <string name="source_open_terms">Vérifie les conditions d\'utilisation du fournisseur · %1$s</string>
     <string name="map_photo_mark">Photo</string>
     <string name="maps_available">Régions toutes faites</string>
     <!-- Groups of the list of regions (D-82): the ids of the catalogue the app knows. -->

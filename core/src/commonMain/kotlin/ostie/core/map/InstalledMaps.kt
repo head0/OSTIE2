@@ -32,7 +32,20 @@ data class InstalledMap(
      * files kept; putting it on top tries it again.
      */
     val leftOut: Boolean = false,
+    /** What the provider of a cut asks to be shown with its images (D-103); `null` when it asked nothing. */
+    val attribution: String? = null,
 ) {
+    /** The signature before D-103, for Swift, which does not see Kotlin's default arguments. */
+    constructor(
+        stem: String,
+        name: String,
+        regionId: String?,
+        catalogued: Map<String, String>?,
+        seeThrough: SeeThrough,
+        linesOnly: Boolean,
+        leftOut: Boolean,
+    ) : this(stem, name, regionId, catalogued, seeThrough, linesOnly, leftOut, null)
+
     val family: MapFamily get() = if (regionId != null) MapFamily.OFFICIAL else MapFamily.OWN
 
     /** When the map was installed, from the name of its files; `null` for a map installed before names said so. */

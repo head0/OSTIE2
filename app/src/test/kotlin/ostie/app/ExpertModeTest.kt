@@ -6,6 +6,7 @@ import ostie.core.map.InstalledMap
 import ostie.core.map.MapRow
 import ostie.core.map.MapTab
 import ostie.core.map.OnPhone
+import ostie.core.map.OpenSources
 import ostie.core.map.TileSource
 import java.nio.file.Files
 import kotlin.test.Test
@@ -15,7 +16,7 @@ import kotlin.test.assertTrue
 class ExpertModeTest {
     private val region =
         CatalogueEntry("lux", "Luxembourg", "lux.pmtiles", "https://x/lux", 1, "00", listOf(5.0, 49.0, 7.0, 50.0), 14)
-    private val source = TileSource("Aerial", "https://x/{z}/{x}/{y}.png")
+    private val source = TileSource("Aerial", "https://x.invalid/{z}/{x}/{y}.png")
     private val onPhone = OnPhone(InstalledMap("cut", "A cut area"), emptySet(), 1_000_000)
 
     private fun browsing() =
@@ -30,7 +31,8 @@ class ExpertModeTest {
     fun D72_myMapsShowsEveryWayToGetAMapToEveryone() {
         assertEquals(listOf(MapRow.Installed::class, MapRow.Import::class), browsing().rows.map { it::class })
         assertEquals(
-            listOf(MapRow.Region::class, MapRow.Source::class, MapRow.AddSource::class),
+            listOf(MapRow.Region::class) + List(OpenSources.all.size) { MapRow.Open::class } +
+                listOf(MapRow.Source::class, MapRow.AddSource::class),
             browsing().copy(tab = MapTab.DOWNLOAD).rows.map { it::class },
         )
     }
@@ -39,7 +41,8 @@ class ExpertModeTest {
     fun D72_withNoMapAndNoCatalogueOnesOwnMapsAreStillThere() {
         val empty = ChooserState.Browsing(regions = null, installed = emptyList(), sources = emptyList(), selected = 0)
         assertEquals(listOf(MapRow.Import), empty.rows)
-        assertEquals(listOf(MapRow.AddSource), empty.copy(tab = MapTab.DOWNLOAD).rows)
+        // The open sources (D-103) need no catalogue either.
+        assertEquals(OpenSources.all.map(MapRow::Open) + MapRow.AddSource, empty.copy(tab = MapTab.DOWNLOAD).rows)
     }
 
     @Test

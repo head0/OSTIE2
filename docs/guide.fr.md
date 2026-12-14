@@ -184,25 +184,21 @@ ATAK utilise les mêmes fichiers sources : un fichier reçu d'un utilisateur d'A
 
 #### 4. Des photos aériennes d'une source ouverte
 
-Deux services publics donnent des photos aériennes et une carte sans clé. Voici toutes les adresses ouvertes que nous connaissons. Copie une adresse exactement comme elle est écrite. **Tu la colles à tes risques et périls** : OSTIE ne fournit aucune de ces adresses, ne les remplit jamais à ta place, et ne garantit ni qu'elles répondent encore ni ce que leur fournisseur autorise. **Vérifie les conditions d'utilisation du fournisseur** avant de garder ses images : ce choix est le tien.
+OSTIE propose lui-même les photos aériennes ouvertes de la France et du Luxembourg (D-103) : **Cartes** → **Télécharger**, sous *Sources ouvertes · France* et *Sources ouvertes · Luxembourg*, au-dessus de *Mes sources*. Chaque ligne dit qui fournit les images et sous quelle licence. Il ne faut ni clé ni compte, et rien n'est téléchargé avant que tu choisisses une source et découpes une zone.
 
-- France, photos aériennes de l'IGN (20 cm, Licence Ouverte) :
-  ```
-  https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}
-  ```
-- France, Plan IGN (la carte dessinée de l'IGN, ouverte) :
-  ```
-  https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}
-  ```
-- Luxembourg, dernières photos aériennes (CC0) :
-  ```
-  https://wmts1.geoportail.lu/opendata/wmts/ortho_latest/GLOBAL_WEBMERCATOR_4_V3/{z}/{x}/{y}.jpeg
-  ```
+| Dans OSTIE | Ce que c'est | Licence | Conditions du fournisseur |
+| --- | --- | --- | --- |
+| **BD ORTHO (IGN)** | Les photos aériennes de la France par l'IGN, 20 cm | Licence Ouverte 2.0 | [cartes.gouv.fr/cgu](https://cartes.gouv.fr/cgu/) |
+| **Plan IGN** | La carte dessinée de l'IGN | Licence Ouverte 2.0 | [cartes.gouv.fr/cgu](https://cartes.gouv.fr/cgu/) |
+| **Orthophoto (ACT)** | Les dernières photos aériennes du Luxembourg, par l'Administration du cadastre et de la topographie, 10 cm | CC0 1.0 | [data.public.lu](https://data.public.lu/fr/datasets/bd-l-ortho-webservices-wms-et-wmts/) |
 
-1. Mets l'adresse sur le téléphone : envoie-toi ce guide ou l'adresse par mail ou message, puis copie-la là-bas (appui long → **Copier**).
-2. Dans OSTIE : **Cartes** → **Ajouter une source de carte…**. Donne un nom (*Photos IGN*), colle l'adresse, valide. Tu dois voir sa ligne parmi les sources.
-3. Mets ta zone à l'écran, puis continue comme aux étapes 3 et 4 d'*Une carte venue d'un autre serveur* : **Découper cette vue**, choisis le détail, **Télécharger**. Une zone de 10 km × 10 km jusqu'à *fin* (zoom 17, 0,8 m par point) fait environ 3 400 tuiles et 75 Mo.
-4. Tu dois voir *Carte installée* et la photo au-dessus. Pour voir la carte dessinée par-dessus, voir *Voir deux cartes à la fois* plus haut.
+**Vérifie les conditions d'utilisation du fournisseur** avant de garder ses images : OSTIE les a lues en ajoutant chaque source (décembre 2026) et ne garantit ni qu'elles restent les mêmes ni que le service répond encore.
+
+1. Mets ta zone à l'écran, au zoom d'où tu veux partir.
+2. **Cartes** → **Télécharger** → la ligne de la source → **A · Découper**. Choisis le détail, puis **Télécharger**, comme aux étapes 4 et 5 d'*Une carte venue d'un autre serveur*. Une zone de 10 km × 10 km jusqu'à *fin* (zoom 17, 0,8 m par point) fait environ 3 400 tuiles et 75 Mo.
+3. Tu dois voir *Carte installée* et la photo au-dessus. Sa ligne dans **Mes cartes** dit *Photo* et qui la fournit (*IGN – Géoplateforme*). Pour voir la carte dessinée par-dessus, voir *Voir deux cartes à la fois* plus haut.
+
+Un autre serveur que tu connais s'ajoute toujours à la main sous *Mes sources* (**Ajouter une source de carte…**, avec un nom).
 
 ### Garder OSTIE utilisable par-dessus l'écran de verrouillage
 
@@ -238,7 +234,7 @@ Touche une action pour la faire ; touche la carte autour, ou **Retour**, pour fe
 | **Y aller** | Lance le guidage vers le réticule ; devient **Arrêter le guidage** pendant le guidage. |
 | **Mesurer** | Lance une mesure depuis le réticule ; devient **Fin de mesure** pendant une mesure. |
 | **Ligne**, **Zone** | Dessine une ligne ou une zone au réticule, point par point : voir *Lignes et zones* (partie 5). Pendant une mesure, **Ligne** devient **Garder en ligne** (partie 6). |
-| **Garder la carte** | *Garder cette zone hors ligne* : avec une seule source de carte, directement à ce que pèse la zone à l'écran, entourée d'un cadre orange sur la carte, puis **Télécharger** ; avec plusieurs, **Mes cartes** sur les sources pour en choisir une. Une source doit avoir été ajoutée avant (voir *Une carte venue d'un autre serveur*). |
+| **Garder la carte** | *Garder cette zone hors ligne* : **Mes cartes** s'ouvre sur les sources (les sources ouvertes, puis les tiennes) pour en choisir une ; puis ce que pèse la zone à l'écran, entourée d'un cadre orange sur la carte, puis **Télécharger**. |
 | **Trace** | Lance l'enregistrement de ta trace ; devient **Arrêter la trace** pendant l'enregistrement. |
 | **Copier position** | Copie la position du réticule, dans le format montré en haut à gauche, prête à coller dans un message. |
 

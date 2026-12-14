@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 class CutPlanTest {
     private val sw = LatLon(49.60, 6.10)
     private val ne = LatLon(49.62, 6.14)
-    private val any = TileSource("Aerial", "https://x/{z}/{x}/{y}.png")
+    private val any = TileSource("Aerial", "https://x.invalid/{z}/{x}/{y}.png")
 
     @Test
     fun F25_theAreaIsTheViewFromItsZoomToThreeLevelsCloser() {

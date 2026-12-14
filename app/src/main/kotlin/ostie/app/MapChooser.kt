@@ -109,21 +109,18 @@ private fun Where(
     }
 }
 
-/** A heading of the Maps screen: the panels' one kind of heading, with no accent edge (audit 3). */
+/** The words of a heading of the Maps screen; above the open sources, with the country of [row] (D-103). */
 @Composable
-private fun Heading(
-    title: Int,
-    first: Boolean,
-) = Section(stringResource(title), first)
-
-/** The words of a heading of the Maps screen. */
-private fun headingText(heading: MapHeading) =
-    when (heading) {
-        MapHeading.OFFICIAL -> R.string.maps_official
-        MapHeading.OWN -> R.string.maps_own
-        MapHeading.AVAILABLE -> R.string.maps_available
-        MapHeading.SOURCES -> R.string.maps_sources
-    }
+private fun headingText(
+    heading: MapHeading,
+    row: MapRow,
+) = when (heading) {
+    MapHeading.OFFICIAL -> stringResource(R.string.maps_official)
+    MapHeading.OWN -> stringResource(R.string.maps_own)
+    MapHeading.AVAILABLE -> stringResource(R.string.maps_available)
+    MapHeading.OPEN -> stringResource(R.string.maps_open, groupName((row as? MapRow.Open)?.open?.country.orEmpty()))
+    MapHeading.SOURCES -> stringResource(R.string.maps_sources)
+}
 
 /** The name of a line in front, its details smaller and paler under it. */
 @Composable
@@ -142,6 +139,7 @@ private fun rowText(
                     ).takeIf { row.missing.isNotEmpty() },
                     stringResource(R.string.map_update_available).takeIf { row.update },
                     stringResource(R.string.map_photo_mark).takeIf { row.photo },
+                    row.map.attribution,
                     sizeText(row.bytes),
                     row.map.addedAt?.let { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it)) },
                 )
@@ -165,6 +163,10 @@ private fun rowText(
                         null
                     },
                 )
+        // D-103: who provides it, and the licence with the advice to read the terms.
+        is MapRow.Open ->
+            row.open.source.name to
+                listOf(row.open.attribution, stringResource(R.string.source_open_terms, row.open.licence))
         MapRow.Import -> stringResource(R.string.import_file) to emptyList()
         MapRow.AddSource -> stringResource(R.string.source_add) to emptyList()
     }
@@ -195,7 +197,7 @@ private fun ColumnScope.Browsing(
             val inView = remember { BringIntoViewRequester() }
             LaunchedEffect(selected) { if (selected) inView.bringIntoView() }
             val heading = headingAbove(row, rows.getOrNull(i - 1))
-            heading?.let { Heading(headingText(it), first = i == 0) }
+            heading?.let { Section(headingText(it, row), first = i == 0) }
             val (name, details) = rowText(row, state.installed)
             Column(
                 Modifier
@@ -211,7 +213,8 @@ private fun ColumnScope.Browsing(
                 BasicText(name, style = TEXT.copy(color = ink ?: Look.TEXT, fontWeight = FontWeight.Bold))
                 if (details.isNotEmpty()) {
                     BasicText(
-                        details.joinToString(" · "),
+                        // An open source's terms go on a line of their own.
+                        details.joinToString(if (row is MapRow.Open) "\n" else " · "),
                         style =
                             MUTED.copy(
                                 color =
@@ -413,6 +416,8 @@ private fun Cutting(
         style = TEXT,
     )
     if (tooMany) BasicText(stringResource(R.string.cut_too_many), style = ERROR)
+    // An open source (D-103) says whose images these are; the cut keeps it.
+    state.source.attribution?.let { BasicText(it, style = MUTED) }
     BasicText(stringResource(R.string.source_terms), style = MUTED)
     state.message?.let { BasicText(it, style = ERROR) }
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

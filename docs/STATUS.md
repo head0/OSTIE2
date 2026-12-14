@@ -3,6 +3,31 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## Open aerial photos of France and Luxembourg (D-103, Android and core, 14/12/2026)
+
+**Done in code on Android, waiting for Hugo's check.** Screenshots: [`screenshots-open-sources/`](../screenshots-open-sources/README.md), half size.
+
+**Maps › Download** now has two groups: *Open sources* by country (*Open sources · France*: BD ORTHO (IGN), Plan IGN; *Open sources · Luxembourg*: Orthophoto (ACT)), each line with who provides it and *Check the provider's terms of use · <licence>*; then *My sources*, the user's own, always named. An open source is cut like one's own; the cut keeps the attribution, shown on its *My maps* line and in Settings › About (credits). *Keep the map* now always opens the list on the sources, since there is always a choice. The size limits of a cut are unchanged. Nothing is downloaded until a source is chosen and an area cut.
+
+The list is data, once, in the core: `core/…/map/OpenSources.kt` (name, country, address, zooms, attribution, licence, link to the terms). It is the only place in code where a real tile address may appear: `NoTileAddressElsewhereTest` reads `core`, `app`, `transport` and `ios` and fails on any other tile address whose host does not end in `.invalid`.
+
+Terms read for each source (December 2026):
+
+| Source | Licence | Kept offline, personal use | Attribution | Limits | Key |
+| --- | --- | --- | --- | --- | --- |
+| BD ORTHO (IGN), `data.geopf.fr/wmts` | Licence Ouverte 2.0 (data.gouv.fr) | yes: free reuse, no clause against keeping | source and date: *IGN – Géoplateforme* | CGU of cartes.gouv.fr, annex 3: public WMTS *not subject to a usage limit*; abusive use may be blocked | none |
+| Plan IGN, same service | Licence Ouverte 2.0 | yes | *IGN – Géoplateforme* | same | none |
+| Orthophoto (ACT), `wmts1.geoportail.lu/opendata` | CC0 1.0 (data.public.lu) | yes | none asked; *ACT – geoportail.lu* given | geoportal.lu T&C: refrain from abusive use; capabilities: no fees, no access constraints | none |
+
+**Checked:** `ktlintCheck`, `:transport:build`, `:app:testDebugUnitTest`, `:app:assembleDebug`, `:core:jvmTest` (only the two `MapStyleSameAsAndroidTest` tests fail, as before on this PC); on the emulator at the S7's size, landscape: a real cut from BD ORTHO of a small area south of Metz (119 tiles, about 2 MB), the photo drawn, its *My maps* line with the attribution; French; red night. **Not checked:** the S7; a cut from Plan IGN or Luxembourg in the app (their tiles answer 200 to `curl`); portrait.
+
+**For the iPhone session:**
+- `MapRow.Open` (Swift `MapRowOpen`) is new in the core's Download rows, before the user's sources. `MapsPanel.swift` falls to its `default` cases today: an open line reads like *Add a map source* and its heading like *My sources*. Add it to `rowText` (name, then `open.attribution` and `source_open_terms` with `open.licence`), `act` (start the cut with `open.source`, as for a source) and the heading (`MapHeading.open`: `maps_open` with the country's name, as Android's `groupName`).
+- New keys to copy from Android: `maps_open`, `source_open_terms`; `maps_sources` already reads *My sources* / *Mes sources*.
+- Keep the attribution with the cut (`InstalledMap.attribution`, from `TileSource.attribution`), show it on the *My maps* line and on the cutting panel. *Keep the map* opens the list on the sources (Android's `keep_map_which`).
+
+**For Hugo, on the S7:** Maps › Download: the two groups. Zoom on a small area in France, *BD ORTHO (IGN)* › Cut › Download: the photo, and its line in My maps says *IGN – Géoplateforme*.
+
 ## *Other side* of a sector on iPhone (14/12/2026)
 
 **Done in code on iPhone, waiting for Hugo's check.** Screenshots: [`screenshots-sector-other-side-iphone/`](../screenshots-sector-other-side-iphone/README.md), landscape, half size.
