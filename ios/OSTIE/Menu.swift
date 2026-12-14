@@ -36,6 +36,10 @@ struct PanelView: View {
     /// The map screen's own actions: those of the wheel, and the search.
     let choose: (WheelAction) -> Void
     let search: () -> Void
+    /// *Stand*: the map screen drops the hunting point and opens its sheet.
+    let stand: () -> Void
+    /// The point whose sheet starts with its hunting tools, `nil` for the usual order.
+    let hunted: String?
     @ObservedObject var notebook = Notebook.shared
     @ObservedObject var downloads = Downloads.shared
     @State var mapIndex = MapFolder.index()
@@ -184,6 +188,7 @@ struct PanelView: View {
         case let .renameSource(source): renameSource(source, p)
         default:
             line(tr("my_things"), value: "›") { panel = .things(.points) }
+            line(tr("hunt_point")) { stand() }
             line(tr("send_paste"), value: "›") {
                 exchangeFrom = nil
                 panel = .exchange
@@ -220,6 +225,7 @@ struct PanelView: View {
             }
         }
         line(tr("point_symbol")) { panel = .symbols(here.map.flatMap(notebook.pointUnder).map { "\($0.id)" }) }
+        line(tr("hunt_point")) { stand() }
         action(Tools.shared.target == nil ? tr("go_there") : tr("stop_navigation"), .goThere)
         action(Tools.shared.measureFrom == nil ? tr("measure") : tr("stop_measure"), .measure)
         action(Track.shared.recording ? tr("stop_track") : tr("record_track"), .track)

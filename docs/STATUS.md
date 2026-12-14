@@ -3,6 +3,19 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## *Stand* on iPhone (14/12/2026)
+
+**Done in code on iPhone, waiting for Hugo's check.** Screenshots: [`screenshots-stand-iphone/`](../screenshots-stand-iphone/README.md), landscape, half size.
+
+What the section below lists *For the iPhone session*: *Stand* (*Affût*, Android's string `hunt_point`) is the second line of the short menu and follows *Symbol point…* in *All actions*. It drops a point at the crosshair with the hunt's *hide* symbol and opens its sheet with **Rings** and **Sector** first. The same point opened from its list or the wheel shows the usual sheet. Swift and iPhone strings only: no core change, no new object type, no format change.
+
+- **Short menu in landscape:** the last line, *All actions*, is under the fold (its top edge shows); the panel scrolls, as on Android.
+- **‹ on that sheet** goes to the points list, as on the iPhone's sheet opened from the wheel (on Android, Back closes it).
+
+**Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test`, simulator build; screenshots on the iPhone 16e simulator. **Not checked:** a real iPhone; **any touch** (the screens were opened by launch arguments, `-tool stand` for the sheet).
+
+**For Hugo, on the iPhone** (landscape): Menu → *Affût*: a point with the *Affût* symbol appears under the crosshair and its sheet opens on *Cercles* then *Secteur*; press *Cercles* twice: 100 and 200 m around it.
+
 ## *Stand* on Android: the hunting tools from the short menu
 
 **Done in code on Android, waiting for Hugo's check.** Screenshots: [`screenshots-stand-android/`](../screenshots-stand-android/README.md), landscape, half size.
