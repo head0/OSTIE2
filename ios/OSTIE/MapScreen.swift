@@ -135,11 +135,12 @@ struct MapScreen: View {
             }
             if panel != nil {
                 // Beside the map in landscape, from the bottom in portrait, as on Android (I2).
-                PanelView(panel: $panel, place: here.place, theme: theme, here: here,
+                PanelView(panel: $panel, place: here.place, theme: theme, landscape: landscape, here: here,
                           notice: mapsNotice, see: see, choose: choose, search: openSearch,
                           stand: stand, hunted: hunted)
                     .frame(maxWidth: landscape ? Look.sidePanel : .infinity, maxHeight: landscape ? .infinity : height0 * Look.portraitPanelMax)
-                    .padding(Look.gap)
+                    .padding(.horizontal, Look.gap)
+                    .padding(.vertical, landscape && panel == .menu ? Look.shortMenuGap : Look.gap)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: landscape ? .trailing : .bottom)
             }
             if tools.draft != nil {
