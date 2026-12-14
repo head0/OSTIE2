@@ -3,6 +3,16 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## Plain names for the open sources on iPhone (14/12/2026)
+
+**Done in code on iPhone, waiting for Hugo's check.** Screenshots: [`screenshots-open-sources-names-iphone/`](../screenshots-open-sources-names-iphone/README.md), half size.
+
+As Android: **Maps › Download** reads *Aerial photos · France (IGN)*, *IGN map (Plan IGN)*, *Aerial photos · Luxembourg*, with the provider's own name first in the small line. The cutting screen's title and a newly cut map take the same name; a map already cut keeps its name. Every panel line now has 6 above and under its words, as Android's, so lines of three rows no longer touch (lines of one or two rows are unchanged). A panel title too long for two lines is set smaller instead of being cut off.
+
+**Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test`, simulator build; screenshots on the iPhone 16e simulator, the panel scrolled and the cutting screen opened by temporary launch code. **Not checked:** a real iPhone; **any touch**; a real cut under the new name; red night.
+
+**For Hugo, on your iPhone:** Menu → *My maps* → *Download*: the new names. Cut a small area from *Aerial photos*: its line in *My maps* has the same name.
+
 ## The map views move to the core (Android and core, 14/12/2026)
 
 **Done in code, Android unchanged, waiting for the iPhone session.** Screenshots: [`screenshots-map-views-core/`](../screenshots-map-views-core/README.md), half size.
@@ -34,10 +44,7 @@ How: each `OpenSource` has a `nameKey` (`open_photos_france`, `open_map_france`,
 
 **Checked:** `ktlintCheck`, `:transport:build`, `:app:testDebugUnitTest`, `:app:assembleDebug`, `:core:jvmTest` (only the two `MapStyleSameAsAndroidTest` tests fail, as before on this PC); the list on the emulator in English, in French and in red night. **Not checked:** the S7; portrait.
 
-**For the iPhone session** (the words are already in both `Localizable.strings`; until then the iPhone shows the provider's name, *BD ORTHO*, as the line's name):
-- `MapsPanel.swift`, `rowText`, `case let open as MapRowOpen`: the name is `tr(open.open.nameKey)`; the first small line is `"\(open.open.source.name) · \(open.open.attribution)"`, then `tr("source_open_terms", open.open.licence)` as today.
-- `Menu.swift`, `case let .cut(source, _)`: the title takes `tr(open.nameKey)` when `OpenSources.shared.all` has an entry whose `source` equals `source`, else `source.name`.
-- `Cutter.swift` names the map it installs `source.name`: for an open source use the plain name the same way, so the *My maps* line does not read *BD ORTHO*.
+**iPhone:** done, see *Plain names for the open sources on iPhone*.
 
 ## READMEs and user guides brought up to date (docs only, 14/12/2026)
 

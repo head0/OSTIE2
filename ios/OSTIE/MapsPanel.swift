@@ -373,7 +373,7 @@ extension PanelView {
             return (s.name, [tr("source_cut_here"), zooms].compactMap { $0 })
         // D-103: who provides it, and the licence with the advice to read the terms.
         case let open as MapRowOpen:
-            return (open.open.source.name, [open.open.attribution, tr("source_open_terms", open.open.licence)])
+            return (tr(open.open.nameKey), ["\(open.open.source.name) · \(open.open.attribution)", tr("source_open_terms", open.open.licence)])
         case is MapRowImport: return (tr("import_file"), [])
         default: return (tr("source_add"), [])
         }
