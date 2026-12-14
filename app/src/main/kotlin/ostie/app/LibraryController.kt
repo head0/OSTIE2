@@ -32,11 +32,15 @@ sealed interface LibraryScreen {
         val tab: LibraryTab,
     ) : LibraryScreen
 
-    /** `back` is the list it was opened from; `null` when it came from the wheel, and Back closes it. */
+    /**
+     * `back` is the list it was opened from; `null` when it came from the wheel, and Back closes it. `huntFirst`:
+     * opened by the hunting point of the short menu, Rings and Sector come first.
+     */
     data class Sheet(
         val id: ObjectId,
         val tab: LibraryTab,
         val back: Lists?,
+        val huntFirst: Boolean = false,
     ) : LibraryScreen
 
     data class Rename(
@@ -120,6 +124,9 @@ class LibraryController(
         fun openMaps()
 
         fun openAllActions()
+
+        /** Drops the hunting point at the crosshair and opens its sheet with [openSheet]. */
+        fun dropHuntPoint()
 
         fun goThere(place: LatLon)
 
@@ -269,7 +276,10 @@ class LibraryController(
     }
 
     /** The sheet of a point, from the wheel: Back closes it. */
-    fun openSheet(point: MapObject) = show(LibraryScreen.Sheet(point.id, LibraryTab.POINTS, back = null))
+    fun openSheet(
+        point: MapObject,
+        huntFirst: Boolean = false,
+    ) = show(LibraryScreen.Sheet(point.id, LibraryTab.POINTS, back = null, huntFirst = huntFirst))
 
     fun close() {
         screen = null
@@ -283,7 +293,20 @@ class LibraryController(
         return libraryItems(session().state().objects.values, tab, from, host::bearing, hidden)
     }
 
-    fun actions(o: MapObject): List<SheetAction> = sheetActions(LibraryTab.of(o.kind), session().mayDecide(o.id))
+    fun actions(o: MapObject): List<SheetAction> =
+        sheetActions(
+            LibraryTab.of(o.kind),
+            session().mayDecide(o.id),
+            (sheetNow() as? LibraryScreen.Sheet)?.huntFirst == true,
+        )
+
+    /** The sheet on screen, or the one a rename or a delete question came from. */
+    private fun sheetNow(): LibraryScreen? =
+        when (val s = screen) {
+            is LibraryScreen.Rename -> s.sheet
+            is LibraryScreen.Confirm -> s.sheet
+            else -> s
+        }
 
     /** Touching a line: it is selected, then done. */
     fun choose(index: Int) {
@@ -349,6 +372,7 @@ class LibraryController(
             LibraryScreen.Menu ->
                 when (ShortMenuLine.entries.getOrNull(selected)) {
                     ShortMenuLine.MY_THINGS -> show(LibraryScreen.Lists(LibraryTab.POINTS))
+                    ShortMenuLine.HUNT_POINT -> host.dropHuntPoint()
                     ShortMenuLine.SEND_PASTE -> show(LibraryScreen.Exchange(LibraryScreen.Menu))
                     ShortMenuLine.MY_MAPS -> host.openMaps()
                     ShortMenuLine.SETTINGS -> openSettings()

@@ -142,6 +142,8 @@
     <string name="stop_navigation">Stop navigating</string>
     <string name="lock_screen_warning">Anyone who wakes the phone sees your map and points, no password.</string>
     <string name="drop_point">Drop a point</string>
+    <!-- Hugo's name for now (14/12/2026), expected to change: kept in this string only. -->
+    <string name="hunt_point">Stand</string>
     <string name="maps_official">Official maps</string>
     <string name="maps_own">My own maps</string>
     <string name="maps_sources">From a map source</string>

@@ -1017,6 +1017,8 @@ class MainActivity : ComponentActivity() {
 
                 override fun openAllActions() = this@MainActivity.openAllActions()
 
+                override fun dropHuntPoint() = this@MainActivity.dropHuntPoint()
+
                 override fun goThere(place: LatLon) = navigateTo(place)
 
                 override fun seeOnMap(places: List<LatLon>) = showOnMap(places)
@@ -1503,6 +1505,7 @@ class MainActivity : ComponentActivity() {
     private fun perform(actionId: String) {
         when (actionId) {
             BuiltinModules.DROP_POINT -> dropPointAtCenter()
+            BuiltinModules.HUNT_POINT -> dropHuntPoint()
             BuiltinModules.NEXT_MAP -> nextMapOnTop()
             BuiltinModules.RECENTER -> recenter()
             BuiltinModules.NAVIGATE -> toggleNavigation()
@@ -1527,25 +1530,36 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The short menu's hunting point: the drop below with the hunt's *hide*, then its sheet, Rings and Sector first. */
+    private fun dropHuntPoint() {
+        val id = dropPointAtCenter(PointSymbols.fields("hide", "", change = false)) ?: return
+        val point = session.state().objects[id] ?: return
+        closePanels()
+        keyCatcher.requestFocus()
+        library.openSheet(point, huntFirst = true)
+    }
+
     /** Drops a point under the crosshair: a plain one, unless the symbol panel gives its fields. */
-    private fun dropPointAtCenter(symbol: Map<String, String> = emptyMap()) {
-        val target = map?.cameraPosition?.target ?: return
+    private fun dropPointAtCenter(symbol: Map<String, String> = emptyMap()): ObjectId? {
+        val target = map?.cameraPosition?.target ?: return null
         val count =
             session
                 .state()
                 .objects.values
                 .count { it.kind == Kinds.POI } + 1
-        points.drop(
-            mapOf(
-                Fields.NAME to getString(R.string.point_name, count),
-                Fields.LAT to target.latitude.toString(),
-                Fields.LON to target.longitude.toString(),
-            ) + symbol,
-        )
+        val id =
+            points.drop(
+                mapOf(
+                    Fields.NAME to getString(R.string.point_name, count),
+                    Fields.LAT to target.latitude.toString(),
+                    Fields.LON to target.longitude.toString(),
+                ) + symbol,
+            )
         refreshPoints()
         val where = positionAt(target, map?.projection?.visibleRegion?.latLngBounds)
         val text = listOfNotNull(where?.short, where?.full).joinToString(" · ")
         toast(getString(R.string.point_dropped, count, text))
+        return id
     }
 
     // --- Position under the crosshair (F-03, F-15) ---

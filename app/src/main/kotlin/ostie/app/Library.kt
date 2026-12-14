@@ -13,6 +13,9 @@ enum class ShortMenuLine(
 ) {
     MY_THINGS(R.string.my_things),
 
+    /** A point for the hunting tools, its sheet open on them (Hugo found none on either phone, 14/12/2026). */
+    HUNT_POINT(R.string.hunt_point),
+
     /** Mission elements as a text to paste (F-30, block X1). */
     SEND_PASTE(R.string.send_paste),
     MY_MAPS(R.string.my_maps),
@@ -58,6 +61,7 @@ enum class SheetAction(
 fun sheetActions(
     tab: LibraryTab,
     canDelete: Boolean,
+    huntFirst: Boolean = false,
 ): List<SheetAction> {
     val all =
         when (tab) {
@@ -90,7 +94,8 @@ fun sheetActions(
                     SheetAction.DELETE,
                 )
         }
-    return if (canDelete) all else all - SheetAction.DELETE
+    val first = if (huntFirst) listOf(SheetAction.RINGS, SheetAction.SECTOR).filter { it in all } else emptyList()
+    return (first + (all - first.toSet())).let { if (canDelete) it else it - SheetAction.DELETE }
 }
 
 /** What a key does in the short menu, a list, a sheet or the question before deleting. */
