@@ -247,12 +247,14 @@ private fun ColumnScope.Browsing(
     ) {
         if (action != null) PanelButton(keyLabel("A", stringResource(action)), primary = true, maps::confirm)
         when (current) {
-            is MapRow.Source ->
+            is MapRow.Source -> {
+                PanelButton(keyLabel("Y", stringResource(R.string.rename)), primary = false, maps::renameSelected)
                 PanelButton(
                     keyLabel("X", stringResource(R.string.source_forget)),
                     primary = false,
                     maps::removeSelected,
                 )
+            }
             is MapRow.Installed -> {
                 val row = current
                 // Y: the region again if the catalogue has a newer one, else only the files it lacks; the weight comes first.
@@ -317,13 +319,25 @@ private fun AddingSource(
     maps: MapsController,
     state: ChooserState.AddingSource,
 ) {
-    BasicText(stringResource(R.string.source_explain), style = MUTED)
+    // Renaming (D-101): the name alone; the address stays as it was.
+    val renaming = state.renaming
+    if (renaming == null) {
+        BasicText(stringResource(R.string.source_explain), style = MUTED)
+    } else {
+        BasicText(
+            stringResource(R.string.source_rename_title, renaming.name),
+            style = TEXT.copy(fontWeight = FontWeight.Bold),
+        )
+    }
     Field(state.name, stringResource(R.string.source_name)) { maps.edit(it, state.address) }
-    Field(state.address, "https://…/{z}/{x}/{y}.png") { maps.edit(state.name, it) }
-    BasicText(stringResource(R.string.source_terms), style = MUTED)
+    if (renaming == null) {
+        Field(state.address, "https://…/{z}/{x}/{y}.png") { maps.edit(state.name, it) }
+        BasicText(stringResource(R.string.source_terms), style = MUTED)
+    }
     state.message?.let { BasicText(it, style = ERROR) }
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PanelButton(keyLabel("A", stringResource(R.string.source_add_confirm)), primary = true, maps::confirm)
+        val confirm = if (renaming == null) R.string.source_add_confirm else R.string.rename
+        PanelButton(keyLabel("A", stringResource(confirm)), primary = true, maps::confirm)
         PanelButton(keyLabel("B", stringResource(R.string.back)), primary = false, maps::back)
     }
 }

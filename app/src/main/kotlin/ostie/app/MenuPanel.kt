@@ -4,11 +4,13 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -25,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ostie.core.design.Size
 
 /** Wide enough for the three groups side by side: a phone held in landscape. */
 private val SIDE_BY_SIDE = 480.dp
@@ -53,16 +56,14 @@ fun MenuPanel(
         first: Int,
         stacked: Boolean = false,
     ) {
-        // Each group is a block of its own, a little lighter than the menu, with a white title (D-59).
+        // Each group is a block of its own, a little lighter than the menu (D-59).
         Column(
             Modifier
                 .then(if (stacked) Modifier.fillMaxWidth() else Modifier.width(IntrinsicSize.Max))
                 .background(Look.RAISED, Look.CORNERS)
                 .padding(vertical = 2.dp),
         ) {
-            // A title is not a line: it is never selected and does nothing when touched.
-            // Each group is a block of its own: its title needs no rule to set it off.
-            Section(stringResource(group.title), first = true)
+            GroupTitle(stringResource(group.title))
             for (i in first until first + group.actions.size) {
                 val line = lines[i]
                 val on = i == selected
@@ -143,3 +144,26 @@ fun MenuPanel(
         }
     }
 }
+
+/**
+ * A group title of *All actions* (DESIGN.md, *Parts* → *Group title*, D-101): larger and bolder than the lines, in full
+ * ink, over a thick rule across its block. It is not a line: never selected, does nothing when touched.
+ */
+@Composable
+private fun GroupTitle(title: String) =
+    Column(Modifier.fillMaxWidth()) {
+        BasicText(
+            title,
+            style = TextStyle(color = Look.TEXT, fontSize = Look.TITLE, fontWeight = FontWeight.Bold),
+            // The lines set the block's width, not the title: a long title takes two lines rather than squeeze the
+            // last block (fillMaxWidth then IntrinsicSize.Min: its width counts only its longest word).
+            modifier =
+                Modifier.fillMaxWidth().width(IntrinsicSize.Min).padding(
+                    start = Size.SECTION_INSET.dp,
+                    end = Size.SECTION_INSET.dp,
+                    top = Size.GROUP_TITLE_ABOVE.dp,
+                    bottom = Size.GROUP_TITLE_BELOW.dp,
+                ),
+        )
+        Box(Modifier.fillMaxWidth().height(Size.GROUP_RULE.dp).background(Look.MUTED))
+    }
