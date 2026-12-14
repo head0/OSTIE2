@@ -13,6 +13,27 @@ As Android: **Maps › Download** reads *Aerial photos · France (IGN)*, *IGN ma
 
 **For Hugo, on your iPhone:** Menu → *My maps* → *Download*: the new names. Cut a small area from *Aerial photos*: its line in *My maps* has the same name.
 
+## The map views move to the core (Android and core, 14/12/2026)
+
+**Done in code, Android unchanged, waiting for the iPhone session.** Screenshots: [`screenshots-map-views-core/`](../screenshots-map-views-core/README.md), half size.
+
+Hugo looked on his iPhone for the see-through and the lines over a photo: they were Android's only, because the stacking of the maps by view lived in `app/`. It is now pure code in the core, `core/…/map/MapViews.kt`:
+- `MapViewMode` (`MAP`, `PHOTO`, `LINES_OVER_PHOTO`, `SEE_THROUGH`) and `MapViewMode.stored(name)`: the kept view by its name, the map when nothing or an unknown name is kept;
+- `arrange(vectors, mode, alpha)`, and `arranged(maps, mode, alpha)`, which takes the `StyleMap`s top first and gives them lowest first with the look of the view;
+- `nextView(mode, hasPhoto)`, for Volume −;
+- `PhotoPercent` (*Photo visible at*: `pressed`, `by`, 10 % to 90 % by 10);
+- `MapLayers`, `LayerLine`, `layerLines`: the lines of the Map panel.
+
+Android calls them; only the views' names (`MapViewMode.label`, Android strings) and the file setting (`MapViewSetting`, same files `map-view`, `no-relief`, `no-contours`, `see-through-own`) stay in `app/`. Same views, order, words and stored settings: no migration. The tests of the views moved to the core (`MapViewsTest`); Android keeps those of the names and the setting.
+
+**Checked:** `ktlintCheck`, `:transport:build`, `:app:testDebugUnitTest`, `:app:assembleDebug`, `:core:jvmTest` (only the two `MapStyleSameAsAndroidTest` tests fail, as before on this PC); on the emulator at the S7's size, landscape, on a BD ORTHO cut over Thionville-Metz: *See-through photo* and *Lines over photo* are pixel for pixel the same map as with the APK built from `main`. **Not checked:** the S7.
+
+**For the iPhone session** (no Swift was changed; all of this is in `ostie.core.map`, reached from Swift as in the other files):
+- **Draw:** in `MapScreen.swift`, `installed()` builds the `StyleMap`s lowest first with `MapLook(opacity: 1, linesOnly: false)`. Build them top first instead (the index order, without `.reversed()`), then pass them through `MapViewsKt.arranged(maps:mode:alpha:)` with the kept view and percent; give the result to `MapStyle.shared.compose` as today. The style already draws `MapLook.opacity` and `linesOnly`.
+- **Keep:** the view as its `name` (UserDefaults, e.g. `map-view`), read with `MapViewMode.companion.stored(name:)`; the percent as an Int, default `SeeThrough.companion.OWN_DEFAULT` (50).
+- **Map panel:** its lines are `MapViewsKt.layerLines(l: MapLayers(view:alpha:grid:relief:contours:hasPhoto:))`; `hasPhoto` is whether a map on the phone is not `vector`. Draw `LayerLineView` with the view's name (Android's keys `view_map`, `view_photo`, `view_lines_over_photo`, `view_see_through`), a check on the current one; `LayerLineAlpha` as *Photo visible at* (`photo_visible_at`) with the percent and − / + calling `PhotoPercent.shared.by(alpha:by:)`, a press calling `pressed(alpha:)`. Grid, relief, contours, keep the area and all my maps as the iPhone has them now. A change of view or percent restyles the map.
+- **Next view:** where the iPhone has Android's Volume −, `MapViewsKt.nextView(mode:hasPhoto:)`; `null` means no photo (`no_photo`), else say `view_now` with the view's name.
+
 ## The open sources get plain names (Android and core, 14/12/2026)
 
 **Done in code on Android, waiting for Hugo's check.** Screenshots: [`screenshots-open-sources-names/`](../screenshots-open-sources-names/README.md), half size.
@@ -194,7 +215,7 @@ Lines left out, and why:
 
 | Line | Where | Why |
 |---|---|---|
-| *Photo*, *Lines over photo*, *See-through photo*, *Photo visible at* | Map panel | The iPhone has no photo views: the stacking of the maps by view (`arrange`, `MapViewMode`) is in the Android app. Moving it to the core is a small change to both apps |
+| *Photo*, *Lines over photo*, *See-through photo*, *Photo visible at* | Map panel | The iPhone has no photo views yet: the stacking of the maps by view is in the core since 14/12/2026 (see *The map views move to the core*); the iPhone has to draw it |
 | *Map* (the view) | Map panel | The only view left, so a line that does nothing |
 | *Next view* | *All actions* | Same reason as the photo views |
 | *Over lock screen*, *Volume keys* | *All actions*, Settings | Android only |

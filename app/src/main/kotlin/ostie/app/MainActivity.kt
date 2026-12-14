@@ -84,10 +84,12 @@ import ostie.core.grid.UtmProjection
 import ostie.core.map.ChooserState
 import ostie.core.map.MapFile
 import ostie.core.map.MapInfo
+import ostie.core.map.MapLayers
 import ostie.core.map.MapStyle
 import ostie.core.map.Slope
 import ostie.core.map.SourceFile
 import ostie.core.map.Terrain
+import ostie.core.map.nextView
 import ostie.core.module.BuiltinModules
 import ostie.core.search.Hit
 import ostie.core.search.Place

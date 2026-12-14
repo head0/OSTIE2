@@ -75,7 +75,9 @@ import ostie.core.app.placesOf
 import ostie.core.design.Design
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
+import ostie.core.map.LayerLine
 import ostie.core.map.MapNight
+import ostie.core.map.layerLines
 import ostie.core.paste.PasteResult
 import ostie.core.sky.offsetText
 import java.time.LocalDate

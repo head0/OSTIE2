@@ -19,6 +19,10 @@ import ostie.core.app.placesOf
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
 import ostie.core.grid.UtmProjection
+import ostie.core.map.LayerLine
+import ostie.core.map.MapLayers
+import ostie.core.map.PhotoPercent
+import ostie.core.map.layerLines
 import ostie.core.paste.PasteObjects
 import ostie.core.paste.PasteReader
 import ostie.core.paste.PasteResult
@@ -402,19 +406,7 @@ class LibraryController(
                 when (val line = layerLines(l).getOrNull(selected)) {
                     is LayerLine.View -> setLayers(l.copy(view = line.mode))
                     // A press goes up by 10 %, and from the top back to the bottom.
-                    LayerLine.Alpha ->
-                        setLayers(
-                            l.copy(
-                                alpha =
-                                    if (l.alpha >=
-                                        ALPHA_MAX
-                                    ) {
-                                        ALPHA_STEP
-                                    } else {
-                                        l.alpha + ALPHA_STEP
-                                    },
-                            ),
-                        )
+                    LayerLine.Alpha -> setLayers(l.copy(alpha = PhotoPercent.pressed(l.alpha)))
                     LayerLine.Grid -> setLayers(l.copy(grid = !l.grid))
                     LayerLine.Relief -> setLayers(l.copy(relief = !l.relief))
                     LayerLine.Contours -> setLayers(l.copy(contours = !l.contours))
@@ -693,12 +685,7 @@ class LibraryController(
         selected = line
         val l = host.layers()
         if (layerLines(l).getOrNull(selected) != LayerLine.Alpha) return
-        setLayers(l.copy(alpha = (l.alpha + by * ALPHA_STEP).coerceIn(ALPHA_STEP, ALPHA_MAX)))
-    }
-
-    private companion object {
-        const val ALPHA_STEP = 10
-        const val ALPHA_MAX = 90
+        setLayers(l.copy(alpha = PhotoPercent.by(l.alpha, by)))
     }
 
     private fun toggled(
