@@ -56,14 +56,14 @@ enum MapFolder {
     /// name), with the files that go `beside` it; a region replaces its earlier copy. Returns `false` if the map could
     /// not be moved.
     @discardableResult
-    static func add(_ file: URL, name: String, entry: CatalogueEntry? = nil, beside: [Ending: URL] = [:]) -> Bool {
+    static func add(_ file: URL, name: String, entry: CatalogueEntry? = nil, beside: [Ending: URL] = [:], attribution: String? = nil) -> Bool {
         let index = index()
         let stem = "\(MapIndex.companion.STEM_PREFIX)\(Int64(Date().timeIntervalSince1970 * 1000))"
         guard move(file, to: self.file(stem, .pmtiles)) else { return false }
         for (ending, url) in beside { move(url, to: self.file(stem, ending)) }
         let map = InstalledMap(
             stem: stem, name: entry?.name ?? name, regionId: entry?.id, catalogued: entry?.shas(),
-            seeThrough: .opaque, linesOnly: false, leftOut: false
+            seeThrough: .opaque, linesOnly: false, leftOut: false, attribution: attribution
         )
         write(index.install(map: map))
         NotificationCenter.default.post(name: .showMap, object: stem)
