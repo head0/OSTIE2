@@ -141,6 +141,7 @@
     <string name="stop_navigation">Arrêter la navigation</string>
     <string name="lock_screen_warning">Qui rallume le téléphone voit ta carte et tes points, sans code.</string>
     <string name="drop_point">Poser un point</string>
+    <string name="hunt_point">Affût</string>
     <string name="maps_official">Cartes officielles</string>
     <string name="maps_own">Mes cartes perso</string>
     <string name="maps_sources">Depuis une source de carte</string>

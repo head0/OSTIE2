@@ -29,6 +29,7 @@ class MenuTest {
                 listOf(
                     BuiltinModules.DROP_POINT,
                     BuiltinModules.POINT_SYMBOL,
+                    BuiltinModules.HUNT_POINT,
                     BuiltinModules.NAVIGATE,
                     BuiltinModules.MEASURE,
                     BuiltinModules.TRACK,
@@ -115,13 +116,13 @@ class MenuTest {
 
     @Test
     fun D59_leftAndRightMoveToTheNeighbouringGroupOnTheSameRow() {
-        val groups = menuGroups() // 6, 5, 4 lines: flat indexes 0..5, 6..10, 11..14
+        val groups = menuGroups() // 6, 6, 4 lines: flat indexes 0..5, 6..11, 12..15
         assertEquals(7, menuAcross(groups, 1, +1))
         assertEquals(1, menuAcross(groups, 7, -1))
-        assertEquals(10, menuAcross(groups, 5, +1), "the last row of a shorter group")
-        assertEquals(14, menuAcross(groups, 10, +1), "the last row of a shorter group")
+        assertEquals(11, menuAcross(groups, 5, +1))
+        assertEquals(15, menuAcross(groups, 11, +1), "the last row of a shorter group")
         assertEquals(0, menuAcross(groups, 0, -1), "nothing left of the first group")
-        assertEquals(14, menuAcross(groups, 14, +1), "nothing right of the last group")
+        assertEquals(15, menuAcross(groups, 15, +1), "nothing right of the last group")
     }
 
     // --- Gamepad letters (D-59) ---

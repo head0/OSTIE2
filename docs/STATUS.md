@@ -3,6 +3,25 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## *Stand* on Android: the hunting tools from the short menu
+
+**Done in code on Android, waiting for Hugo's check.** Screenshots: [`screenshots-stand-android/`](../screenshots-stand-android/README.md), landscape, half size.
+
+Hugo found no hunting tools on either phone (14/12/2026): they were only inside a point's sheet. He chose an entry in the short menu and its name for now, *Stand* / *Affût*, "même si on le changera plus tard".
+
+- **Short menu:** *Stand* is the second line, under *My points and tracks* (not the first, so that A on a menu just opened does not drop a point). It drops a point at the crosshair, as *Drop a point* does (same name *Point N*, same message), with the hunt's **hide** symbol (*Affût* in French, already in the symbol set), and opens that point's sheet with **Rings** and **Sector** as its first two lines, Rings selected. Every other line of the sheet is there, in its usual order. The same point opened from its list or the wheel shows the usual sheet. B or ✕ closes it, as a sheet opened from the wheel.
+- ***All actions*:** *Stand* under *Points and measures*, after *Symbol point…*.
+- **Six lines in landscape:** `docs/DESIGN.md` gives the short menu no fixed number of lines (*Short menu* is now written there). In landscape the sixth, *All actions*, falls under the fold: the panel scrolls, its bar shows it, and the arrows reach it. Nothing was moved.
+- **The name in one place:** the words are in the strings `hunt_point` (`Stand`, `Affût`) alone; the code says `HUNT_POINT` (`notebook.hunt-point`), so a new name is a change of two strings. No new object type, no format change, no new symbol.
+
+**Checked:** `ktlintCheck`, `:transport:build`, `:app:testDebugUnitTest` (new: `theHuntingPointOfTheShortMenuOpensItsSheetOnRingsThenSector`), `:app:assembleDebug`, `:core:jvmTest` (all but the two `MapStyleSameAsAndroidTest` tests known to fail on this PC only). On the emulator in landscape: *Stand* by touch, its sheet, rings set; *All actions*; red night; French. **Not checked:** the S7; a gamepad; Sector drawn from this sheet (the sheet's Sector line is the one F4 already has).
+
+**For the iPhone session:**
+- A short-menu line *Stand* (Android string `hunt_point`: `Stand`, `Affût`) after *My points and tracks*, and the same in *All actions* under *Points and measures* after *Symbol point…*.
+- It drops a point at the crosshair as the existing drop does, with the symbol `hide` (`PointSymbols.fields("hide", "", change = false)`), then opens its sheet with Rings and Sector first (Android: `sheetActions(..., huntFirst = true)` in `app/.../Library.kt`, the rest of the lines in their usual order). Nothing in the core changed but the action id `BuiltinModules.HUNT_POINT`.
+
+**For Hugo, on the S7** (landscape): Menu → *Affût*: a point with the *Affût* symbol appears under the crosshair and its sheet opens on *Cercles* then *Secteur*; press *Cercles* twice: 100 and 200 m around it.
+
 ## D-101 on Android: titles in *All actions*, several map sources
 
 **Done in code on Android, waiting for Hugo's check.** Screenshots: [`screenshots-actions-sources-android/`](../screenshots-actions-sources-android/README.md), landscape, half size.

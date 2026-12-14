@@ -16,6 +16,7 @@ object BuiltinModules {
                 Action(DROP_POINT, "Drop a point here", Button.VOLUME_UP),
                 Action(TRACK, "Record my track, or stop"),
                 Action(POINT_SYMBOL, "Drop a point with a symbol, or change the point under the crosshair"),
+                Action(HUNT_POINT, "Drop a hunting point and open its rings and sector"),
             )
     }
 
@@ -86,6 +87,9 @@ object BuiltinModules {
     const val LOCK_SCREEN = "navigation.lock-screen"
     const val TRACK = "notebook.track"
     const val POINT_SYMBOL = "notebook.point-symbol"
+
+    /** Its words (*Stand*, *Affût*) may change (Hugo, 14/12/2026): they live in the strings only. */
+    const val HUNT_POINT = "notebook.hunt-point"
     const val SOS_TRIGGER = "sos.trigger"
     const val PTT_TALK = "ptt.talk"
 

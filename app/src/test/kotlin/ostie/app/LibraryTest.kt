@@ -54,11 +54,18 @@ class LibraryTest {
     @Test
     fun theShortMenuLeadsToMyThingsMyMapsAndEveryOtherAction() {
         assertEquals(
-            listOf("My points and tracks", "Send or paste", "My maps", "Settings", "All actions"),
+            listOf("My points and tracks", "Stand", "Send or paste", "My maps", "Settings", "All actions"),
             ShortMenuLine.entries.map { textOf(it.label) },
         )
         assertEquals(
-            listOf("Mes points et traces", "Envoyer ou coller", "Mes cartes", "Réglages", "Toutes les actions"),
+            listOf(
+                "Mes points et traces",
+                "Affût",
+                "Envoyer ou coller",
+                "Mes cartes",
+                "Réglages",
+                "Toutes les actions",
+            ),
             ShortMenuLine.entries.map { textOf(it.label, "values-fr") },
         )
     }
@@ -146,6 +153,13 @@ class LibraryTest {
 
                 override fun openAllActions() {
                     did += "all"
+                }
+
+                // As MainActivity does: the drop, then the sheet.
+                override fun dropHuntPoint() {
+                    did += "hunt"
+                    val id = point("Point 1", 49.801, 6.30)
+                    openHuntSheet(session.state().objects.getValue(id))
                 }
 
                 override fun goThere(place: LatLon) {
@@ -254,6 +268,32 @@ class LibraryTest {
         )
 
     private fun keys(vararg codes: Int) = codes.forEach { lib.handleKey(it) }
+
+    private fun openHuntSheet(o: MapObject) {
+        lib.openSheet(o, huntFirst = true)
+    }
+
+    @Test
+    fun theHuntingPointOfTheShortMenuOpensItsSheetOnRingsThenSector() {
+        lib.openMenu(ShortMenuLine.HUNT_POINT.ordinal)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(listOf("hunt"), did)
+        val sheet = lib.screen as LibraryScreen.Sheet
+        val o = lib.objectOf(sheet.id)!!
+        assertEquals(listOf(SheetAction.RINGS, SheetAction.SECTOR), lib.actions(o).take(2))
+        // Every other line of a point's sheet is still there, in its order.
+        assertEquals(sheetActions(LibraryTab.POINTS, canDelete = true).toSet(), lib.actions(o).toSet())
+        // A at once sets the first rings; down then A draws the sector.
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals("50 100", lib.objectOf(sheet.id)!!.fields[Fields.RINGS])
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(listOf("hunt", "sector"), did)
+        // The same point opened from its list keeps the usual order.
+        lib.openSheet(o)
+        assertEquals(SheetAction.GO_THERE, lib.actions(o).first())
+        // In All actions too, under Points and measures.
+        assertTrue(ostie.core.module.BuiltinModules.HUNT_POINT in menuGroups()[1].actions)
+    }
 
     @Test
     fun F3_eachPressOnRingsGivesTheNextAndKeepsThemOnThePoint() {
@@ -400,8 +440,9 @@ class LibraryTest {
     @Test
     fun I4_settingsWithKeysOnly() {
         lib.openMenu()
-        // Settings is the fourth line of the short menu; it opens on the theme in use.
+        // Settings is the fifth line of the short menu; it opens on the theme in use.
         keys(
+            KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_DOWN,
