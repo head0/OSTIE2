@@ -23,10 +23,11 @@ extension PanelView {
         .padding(EdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10))
         if items.isEmpty {
             Text(tr("nothing_yet")).font(.system(size: Look.small)).foregroundStyle(p.muted).padding(Look.padding)
+            sendOrPaste(tab)
         } else {
             ForEach(items, id: \.self) { item in
                 HStack(spacing: 0) {
-                    line(item.name, sub: measured(item), value: whereIs(item)) { panel = .sheet("\(item.id)") }
+                    line(item.name, sub: measured(item), value: whereIs(item), icon: mark(item, tab)) { panel = .sheet("\(item.id)") }
                     Button { notebook.eye(item.id) } label: {
                         Icon(name: "ic_eye")
                             .opacity(item.shown ? 1 : Double(Design.shared.HIDDEN_ALPHA))
@@ -35,11 +36,31 @@ extension PanelView {
                     .accessibilityLabel(tr("on_the_map"))
                 }
             }
-            line(items.contains { $0.shown } ? tr("hide_all") : tr("show_all")) {
+            line(items.contains { $0.shown } ? tr("hide_all") : tr("show_all"), icon: Image(uiImage: Drawings.icon("ic_eye", box: Look.icon))) {
                 let ids = items.map { $0.id as! AnyHashable }
                 if items.contains(where: \.shown) { notebook.hidden.formUnion(ids) } else { notebook.hidden.subtract(ids) }
             }
+            sendOrPaste(tab)
         }
+    }
+
+    /// The last line of a list, as on Android.
+    private func sendOrPaste(_ tab: LibraryTab) -> some View {
+        line(tr("send_paste"), value: "›", icon: Image(uiImage: Drawings.icon("ic_share", box: Look.icon))) {
+            exchangeFrom = tab
+            panel = .exchange
+        }
+    }
+
+    /// What a line of a list starts with: a point's symbol; a line's or an area's shape in its colour; a track.
+    private func mark(_ item: OstieCore.LibraryItem, _ tab: LibraryTab) -> Image {
+        if tab == .points {
+            let symbol = item.symbol.flatMap { $0.isEmpty ? nil : $0 } ?? PointSymbols.shared.POINT
+            return Image(uiImage: SymbolIcons.image(symbol, glyph: symbol == PointSymbols.shared.CUSTOM ? item.glyph : nil, theme: theme))
+        }
+        guard let colour = item.colour else { return Image(uiImage: Drawings.icon("ic_track", box: Look.icon)) }
+        let ink = Grid.screenColour(DrawnKt.colourHex(colour: colour), theme)
+        return Image(uiImage: Drawings.icon(item.surface != nil ? "ic_area" : "ic_line", box: Look.icon, colour: ink)).renderingMode(.original)
     }
 
     /// What the thing measures, under its name: one value fits beside the distance, an area's surface or a line's

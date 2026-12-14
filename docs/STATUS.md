@@ -3,6 +3,23 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## iPhone: what Android had and the iPhone had not (14/12/2026)
+
+The short menu's fifth line, *All actions*, with Android's groups and words; the **Map** panel behind the Map button (it opened *My maps* before, now its last line, *All my maps*); lists end with *Send or paste*, and each line starts with the point's symbol, the line's or area's shape in its colour, or the track. Screenshots: `screenshots-parity-iphone/`. Swift and iPhone strings only, no core change. Nothing was redesigned.
+
+Lines left out, and why:
+
+| Line | Where | Why |
+|---|---|---|
+| *Photo*, *Lines over photo*, *See-through photo*, *Photo visible at* | Map panel | The iPhone has no photo views: the stacking of the maps by view (`arrange`, `MapViewMode`) is in the Android app. Moving it to the core is a small change to both apps |
+| *Map* (the view) | Map panel | The only view left, so a line that does nothing |
+| *Next view* | *All actions* | Same reason as the photo views |
+| *Over lock screen*, *Volume keys* | *All actions*, Settings | Android only |
+
+For Hugo, on the iPhone: the Map button; *Relief* and *Contour lines* off and on; *Next map on top* with two maps; a list, its last line, then ‹ comes back to that list.
+
+Not done: no real iPhone, and nothing was touched on the simulator (screens opened by launch arguments), so no tap of *All actions* or the Map panel was tried. *All actions* is longer than a landscape panel and scrolls; Android shows it in three columns over the map.
+
 ## Hugo's remarks of 13/12/2026, iPhone side
 
 **Done in code on iPhone.** Screenshots: [`screenshots-remarks-iphone/`](../screenshots-remarks-iphone/README.md).

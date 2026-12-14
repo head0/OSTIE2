@@ -10,6 +10,8 @@
 "aff_hostile" = "Hostile";
 "aff_neutral" = "Neutral";
 "aff_unknown" = "Unknown";
+"all_actions" = "All actions";
+"all_my_maps" = "All my maps";
 "already_here" = "Already on the phone, skipped: %1$ld";
 "altitude_short" = "%1$ld m alt.";
 "angles" = "Angles";
@@ -66,6 +68,7 @@
 "draw_line_needs" = "A line needs 2 points";
 "draw_undo" = "Undo";
 "drop" = "Drop";
+"drop_point" = "Drop a point";
 "facing_E" = "E";
 "facing_N" = "N";
 "facing_NE" = "NE";
@@ -122,7 +125,10 @@
 "ios_screen_stays_on" = "Stays on while OSTIE is in front";
 "ios_sector_aim_no_bearing" = "From the point: %1$@";
 "keep_map_notice" = "Keep the map: pick a map source below, then Cut this view. No source yet? Add a map source… at the bottom of the list.";
+"keep_this_area" = "Keep this area offline";
 "kept_as_line" = "Kept: %1$@, in My points and tracks, tab Lines";
+"layer_contours" = "Contour lines";
+"layer_relief" = "Relief";
 "magnetic_bearing" = "%1$@ mag";
 "map_copy_failed" = "The map could not be copied";
 "map_cut_missing" = "Map installed with holes: %1$ld of its %2$ld tiles are missing.";
@@ -135,7 +141,11 @@
 "map_installed" = "Map installed";
 "map_installed_mark" = "Installed";
 "map_missing" = "Missing: %1$@";
+"map_next_on_top" = "Map on top: %1$@";
 "map_on_top" = "Shown first";
+"map_only_one" = "Only one map: nothing to swap";
+"map_panel_button" = "Map";
+"map_panel_title" = "Map";
 "map_photo_mark" = "Photo";
 "map_update_action" = "Update · %1$ld MB";
 "map_update_available" = "Update available";
@@ -160,6 +170,11 @@
 "measure_surface" = "Surface %1$@";
 "menu_button" = "Menu";
 "menu_grid" = "Grid";
+"menu_group_map" = "Map";
+"menu_group_points" = "Points and measures";
+"menu_group_settings" = "Settings";
+"menu_map_panel" = "Map view and layers";
+"menu_next_map" = "Next map on top";
 "menu_theme" = "Theme";
 "message_k_of_n" = "Message %1$ld of %2$ld";
 "messages_damaged" = "Damaged, ask for it again: message %1$@";
@@ -212,10 +227,12 @@
 "paste_again" = "Paste again";
 "point_deleted" = "Point deleted";
 "point_name" = "Point %1$ld";
+"point_symbol" = "Symbol point…";
 "position_copied" = "Position copied · %1$@";
 "position_format" = "Position format";
 "position_formats" = "Position formats";
 "put_on_top" = "Show first";
+"record_track" = "Record my track";
 "rename" = "Rename";
 "retry" = "Retry";
 "rings" = "Rings";
@@ -295,8 +312,13 @@
 "source_terms" = "Check the provider's terms of use.";
 "source_zooms" = "zooms %1$ld to %2$ld";
 "state_no" = "no";
+"state_off" = "off";
+"state_on" = "on";
 "state_yes" = "yes";
 "status_pills" = "Sun and moon";
+"stop_measure" = "End measure";
+"stop_navigation" = "Stop navigating";
+"stop_track" = "Stop the track";
 "sym_blood" = "Blood";
 "sym_custom" = "Custom symbol";
 "sym_danger" = "Danger";
@@ -328,6 +350,7 @@
 "under_the_position" = "Under the position";
 "waiting_gps" = "Waiting for GPS…";
 "walk" = "Walk %1$@";
+"what_i_see" = "What I see";
 "wheel_area" = "Area";
 "wheel_copy" = "Copy position";
 "wheel_end_measure" = "End measure";
