@@ -4,6 +4,8 @@ import SwiftUI
 /// What the panel over the map shows, as Android's `LibraryScreen` (blocks I2, I4).
 enum Panel: Equatable {
     case menu, settings, about
+    /// *All actions* (D-59) and the Map panel behind the Map button (block I3).
+    case actions, layers
     /// *What is shown on the map*, under Settings.
     case shown
     /// The position under the crosshair in every format, to copy one or show it in the readout (F-23).
@@ -17,7 +19,7 @@ enum Panel: Equatable {
     /// The maps screen (U1): a tab (`nil`: the core chooses), the groups opened in *Download*; the question before deleting a map.
     case maps(MapTab?, [String]), deleteMap(String)
     /// Cutting the view out of a source (F-25), and typing a source in (F-24).
-    case cut(TileSource, TileArea), addSource
+    case cut(TileSource, TileArea), addSource, renameSource(TileSource)
 }
 
 /// The panel of the mock-up, as Android's `LibraryPanel.kt`: a side panel in landscape, from the bottom in portrait;
@@ -31,6 +33,9 @@ struct PanelView: View {
     let notice: String?
     /// Frames an object's places on the map (*See on the map*).
     let see: ([LatLon]) -> Void
+    /// The map screen's own actions: those of the wheel, and the search.
+    let choose: (WheelAction) -> Void
+    let search: () -> Void
     @ObservedObject var notebook = Notebook.shared
     @ObservedObject var downloads = Downloads.shared
     @State var mapIndex = MapFolder.index()
@@ -45,6 +50,10 @@ struct PanelView: View {
     @AppStorage("theme") private var themeName = "DAY"
     @AppStorage("coordinate-format") var format = "MGRS"
     @AppStorage("grid") private var grid = true
+    @AppStorage("relief") private var relief = true
+    @AppStorage("contours") private var contours = true
+    /// The list *Send or paste* was opened from, to go back to it; `nil`: the short menu.
+    @State var exchangeFrom: LibraryTab?
     @AppStorage("angles") var anglesName = "DEGREES"
     private let shown = ShownChoice()
     private let sky = SkyChoice()
@@ -104,6 +113,8 @@ struct PanelView: View {
     private var title: String {
         switch panel {
         case .settings: tr("settings")
+        case .actions: tr("all_actions")
+        case .layers: tr("map_panel_title")
         case .about: tr("about")
         case .shown: tr("shown_on_map")
         case .formats: tr("position_formats")
@@ -119,21 +130,22 @@ struct PanelView: View {
         case .deleteMap: tr("ios_delete_map_title")
         case let .cut(source, _): tr("cut_title", source.name)
         case .addSource: tr("ios_add_source_title")
+        case let .renameSource(source): tr("source_rename_title", source.name)
         default: "OSTIE"
         }
     }
 
     private var back: Panel? {
         switch panel {
-        case .settings: .menu
+        case .settings, .actions, .things: .menu
         case .about, .shown: .settings
-        case .things, .exchange: .menu
+        case .exchange: exchangeFrom.map { .things($0) } ?? .menu
         case .choose, .sent, .pasted: .exchange
         case let .sheet(id): .things(notebook.object(id).map { LibraryTab.companion.of(kind: $0.kind) } ?? .points)
         case let .rename(id), let .delete(id), let .symbols(id?): .sheet(id)
         case let .maps(_, path) where !path.isEmpty: .maps(MapTab.download, Array(path.dropLast()))
         case .deleteMap: .maps(MapTab.mine, [])
-        case .cut, .addSource: .maps(MapTab.download, [])
+        case .cut, .addSource, .renameSource: .maps(MapTab.download, [])
         default: nil
         }
     }
@@ -141,6 +153,8 @@ struct PanelView: View {
     @ViewBuilder private func content(_ p: Palette) -> some View {
         switch panel {
         case .settings: settings(p)
+        case .actions: allActions(p)
+        case .layers: layers(p)
         case .about: about
         case .shown:
             section(tr("under_the_position"), first: true)
@@ -167,12 +181,101 @@ struct PanelView: View {
         case let .deleteMap(stem): deleteMap(stem, p)
         case let .cut(source, area): cut(source, area, p)
         case .addSource: addSource(p)
+        case let .renameSource(source): renameSource(source, p)
         default:
             line(tr("my_things"), value: "›") { panel = .things(.points) }
-            line(tr("send_paste"), value: "›") { panel = .exchange }
+            line(tr("send_paste"), value: "›") {
+                exchangeFrom = nil
+                panel = .exchange
+            }
             line(tr("my_maps"), value: "›") { panel = .maps(MapTab.mine, []) }
             line(tr("settings"), value: "›") { panel = .settings }
+            line(tr("all_actions"), value: "›") { panel = .actions }
         }
+    }
+
+    /// Android's *All actions* (D-59): its three groups and words, less *Next view* (no photo views here yet) and *Over
+    /// lock screen* (Android only).
+    @ViewBuilder private func allActions(_ p: Palette) -> some View {
+        groupTitle(tr("menu_group_map"))
+        line(tr("my_position")) {
+            panel = nil
+            here.recenter()
+        }
+        line(tr("search_button")) {
+            panel = nil
+            search()
+        }
+        line(tr("menu_map_panel")) { panel = .layers }
+        line(tr("my_maps")) { panel = .maps(MapTab.mine, []) }
+        line(tr("menu_next_map")) {
+            panel = nil
+            nextMapOnTop()
+        }
+        groupTitle(tr("menu_group_points"))
+        line(tr("drop_point")) {
+            panel = nil
+            if let place {
+                notebook.drop(at: place, readout: Readout.companion.at(here: place, seen: here.seen, format: ReadoutPanel.format(format)))
+            }
+        }
+        line(tr("point_symbol")) { panel = .symbols(here.map.flatMap(notebook.pointUnder).map { "\($0.id)" }) }
+        action(Tools.shared.target == nil ? tr("go_there") : tr("stop_navigation"), .goThere)
+        action(Tools.shared.measureFrom == nil ? tr("measure") : tr("stop_measure"), .measure)
+        action(Track.shared.recording ? tr("stop_track") : tr("record_track"), .track)
+        groupTitle(tr("menu_group_settings"))
+        line(tr("menu_grid"), value: grid ? tr("state_on") : tr("state_off")) {
+            panel = nil
+            grid.toggle()
+        }
+        line(tr("position_formats")) { if let place { panel = .formats(place) } }
+        line(tr("settings")) { panel = .settings }
+    }
+
+    /// *Group title* of `docs/DESIGN.md` (D-101), for *All actions* alone: as large as a panel's title, over a rule
+    /// right above its first line.
+    private func groupTitle(_ text: String) -> some View {
+        let p = Palette.of(theme)
+        return VStack(alignment: .leading, spacing: Look.groupTitleBelow) {
+            Text(text).font(.system(size: Look.title, weight: .bold)).foregroundStyle(p.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, Look.sectionInset)
+                .accessibilityAddTraits(.isHeader)
+            Rectangle().fill(p.muted).frame(height: Look.groupRule)
+        }
+        .padding(.top, Look.groupTitleAbove)
+    }
+
+    private func action(_ label: String, _ action: WheelAction) -> some View {
+        line(label) {
+            panel = nil
+            choose(action)
+        }
+    }
+
+    private func nextMapOnTop() {
+        let index = MapFolder.index()
+        let next = index.nextOnTop()
+        guard next != index, let top = next.maps.first else { return here.show(tr("map_only_one")) }
+        MapFolder.write(next)
+        here.show(tr("map_next_on_top", top.name))
+    }
+
+    /// Android's Map panel (block I3), less the photo views and the see-through share: the core has no stacking of
+    /// the maps by view yet (`arrange` is in the Android app).
+    @ViewBuilder private func layers(_ p: Palette) -> some View {
+        section(tr("what_i_see"), first: true)
+        line(tr("menu_grid"), value: grid ? tr("state_yes") : tr("state_no")) { grid.toggle() }
+        line(tr("layer_relief"), value: relief ? tr("state_yes") : tr("state_no")) {
+            relief.toggle()
+            NotificationCenter.default.post(name: .mapsChanged, object: nil) // the style is built again
+        }
+        line(tr("layer_contours"), value: contours ? tr("state_yes") : tr("state_no")) {
+            contours.toggle()
+            NotificationCenter.default.post(name: .mapsChanged, object: nil)
+        }
+        line(tr("keep_this_area"), value: "›") { choose(.keepMap) }
+        line(tr("all_my_maps"), value: "›") { panel = .maps(nil, []) }
     }
 
     /// Android's Settings (block I4), less what the iPhone has not: the volume keys, the lock screen (D-89).
@@ -282,12 +385,13 @@ struct PanelView: View {
         }
     }
 
-    func line(_ text: String, sub: String? = nil, value: String? = nil, picked: Bool = false,
+    func line(_ text: String, sub: String? = nil, value: String? = nil, picked: Bool = false, icon: Image? = nil,
                       _ action: @escaping () -> Void) -> some View {
         let p = Palette.of(theme)
         // The line last touched, in a list with buttons under it, is inverted over its whole width (audit 2).
         return Button(action: action) {
             HStack {
+                if let icon { icon.padding(.trailing, 4) }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(text).font(.system(size: Look.text))
                     if let sub {

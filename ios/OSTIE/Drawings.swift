@@ -49,12 +49,12 @@ enum Drawings {
         c.restoreGState()
     }
 
-    /// An icon of the interface, tinted by the view that shows it.
-    static func icon(_ name: String, box: CGFloat) -> UIImage {
+    /// An icon of the interface, tinted by the view that shows it; or in a `colour` of its own (a line's, in a list).
+    static func icon(_ name: String, box: CGFloat, colour: UIColor? = nil) -> UIImage {
         let size = CGSize(width: box, height: box)
         return UIGraphicsImageRenderer(size: size).image { c in
-            draw(paths(name) ?? [], in: CGRect(origin: .zero, size: size), c.cgContext, .label)
+            draw(paths(name) ?? [], in: CGRect(origin: .zero, size: size), c.cgContext, colour ?? .label)
         }
-        .withRenderingMode(.alwaysTemplate)
+        .withRenderingMode(colour == nil ? .alwaysTemplate : .alwaysOriginal)
     }
 }

@@ -1,0 +1,1 @@
+`after` shots, iPhone 16e simulator, half size, landscape, 14/12/2026. `1`, `2`, `6`, `7` and `9` are as of D-101 (group titles, several map sources); the two sources are made up (`.invalid` addresses).

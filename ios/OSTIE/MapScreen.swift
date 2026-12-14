@@ -14,9 +14,9 @@ struct MapScreen: View {
     @State private var skyOpen = UserDefaults.standard.bool(forKey: "sky")
     @StateObject private var finder = Finder()
     @State private var searching = false
-    // The launch argument `-panel settings` (or `shown`, `menu`, `about`, `formats`, `things`, `lines`, `tracks`) opens that panel; `-maps YES`
+    // The launch argument `-panel settings` (or `shown`, `menu`, `about`, `formats`, `things`, `lines`, `tracks`, `actions`, `layers`) opens that panel; `-maps YES`
     // opens the maps screen, `-maps download` on *Download* (screenshots on the simulator).
-    @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "shown": .shown, "about": .about, "things": .things(.points), "exchange": .exchange,
+    @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "shown": .shown, "about": .about, "actions": .actions, "layers": .layers, "things": .things(.points), "exchange": .exchange,
                                                     "lines": .things(.shapes), "tracks": .things(.tracks)][
         UserDefaults.standard.string(forKey: "panel") ?? ""] ?? UserDefaults.standard.string(forKey: "maps").map { $0 == "download" ? .maps(MapTab.download, []) : .maps(nil, []) }
     @AppStorage("grid") private var grid = true
@@ -111,7 +111,7 @@ struct MapScreen: View {
                     VStack(spacing: Look.gap) {
                         round("ic_menu", tr("menu_button"), palette) { panel = .menu }
                         round("ic_search", tr("search_button"), palette) { openSearch() }
-                        round("ic_layers", tr("maps_button"), palette) { openMaps() }
+                        round("ic_layers", tr("map_panel_button"), palette) { openLayers() }
                         ActionsButton(theme: theme) { openWheel() }
                     }
                     .padding(Look.gap)
@@ -134,7 +134,7 @@ struct MapScreen: View {
             if panel != nil {
                 // Beside the map in landscape, from the bottom in portrait, as on Android (I2).
                 PanelView(panel: $panel, place: here.place, theme: theme, here: here,
-                          notice: mapsNotice, see: see)
+                          notice: mapsNotice, see: see, choose: choose, search: openSearch)
                     .frame(maxWidth: landscape ? Look.sidePanel : .infinity, maxHeight: landscape ? .infinity : height0 * Look.portraitPanelMax)
                     .padding(Look.gap)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: landscape ? .trailing : .bottom)
@@ -292,7 +292,8 @@ extension MapScreen {
             if sources.count == 1, let area = PanelView.view(sources[0], here) {
                 panel = .cut(sources[0], area)
             } else {
-                mapsNotice = tr("keep_map_notice")
+                // With several sources, a short question, so that the list keeps room for them in landscape (D-101).
+                mapsNotice = tr(sources.count > 1 ? "keep_map_which" : "keep_map_notice")
                 panel = .maps(MapTab.download, [])
             }
         case .track: Track.shared.toggle(here.me)
@@ -302,6 +303,11 @@ extension MapScreen {
     private func openMaps() {
         searching = false
         panel = .maps(nil, [])
+    }
+
+    private func openLayers() {
+        searching = false
+        panel = .layers
     }
 
     private func draw(_ kind: String) {
@@ -350,6 +356,8 @@ extension MapScreen {
                 panel = .sheet("\(o.id)")
             }
         case "keep": choose(.keepMap)
+        case "renameSource":
+            if let source = Sources.all().compactMap(Sources.source).first { panel = .renameSource(source) }
         case "track": choose(.track)
         // `symbols`: a point of each symbol of the app, two units, a plain one and one's own letters, under the crosshair.
         case "symbols":
@@ -500,6 +508,11 @@ enum Maps {
         }
     }
 
+    /// *Relief* or *Contour lines* of the Map panel: shown until turned off.
+    static func shows(_ layer: String) -> Bool {
+        UserDefaults.standard.object(forKey: layer) == nil || UserDefaults.standard.bool(forKey: layer)
+    }
+
     /// The maps of the maps folder in the order of its index, the lowest first as the style wants them.
     static func installed() -> [StyleMap] {
         MapFolder.index().maps.reversed().filter { !$0.leftOut }.map { map in
@@ -530,7 +543,7 @@ enum Maps {
         guard !maps.isEmpty else { return Bundle.main.url(forResource: "empty", withExtension: "json")! }
         let style = MapStyle.shared.compose(
             template: text("map/style.json"), world: nil, maps: maps, contoursLayers: text("map/contours-layers.json"),
-            relief: true, contours: true, theme: theme, night: text("map/night.json")
+            relief: shows("relief"), contours: shows("contours"), theme: theme, night: text("map/night.json")
         )
         // `asset://` is Android's: the same fonts are read from the app's bundle.
         .replacingOccurrences(of: "asset://fonts/", with: "file://\(assets.path)/fonts/")

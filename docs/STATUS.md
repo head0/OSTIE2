@@ -25,6 +25,25 @@
 1. Menu → *All actions*: *Map*, *Points and measures* and *Settings* should read as titles at once, by day, night and red night.
 2. Add a second map source (or open a second source file). On a source: **Rename**, type a new name, **Rename**. Then *Keep the map* from the wheel: it should ask which source.
 
+## iPhone: what Android had and the iPhone had not (14/12/2026)
+
+The short menu's fifth line, *All actions*, with Android's groups and words; the **Map** panel behind the Map button (it opened *My maps* before, now its last line, *All my maps*); lists end with *Send or paste*, and each line starts with the point's symbol, the line's or area's shape in its colour, or the track. Screenshots: `screenshots-parity-iphone/`. Swift and iPhone strings only, no core change. Nothing was redesigned before D-101 (below).
+
+Lines left out, and why:
+
+| Line | Where | Why |
+|---|---|---|
+| *Photo*, *Lines over photo*, *See-through photo*, *Photo visible at* | Map panel | The iPhone has no photo views: the stacking of the maps by view (`arrange`, `MapViewMode`) is in the Android app. Moving it to the core is a small change to both apps |
+| *Map* (the view) | Map panel | The only view left, so a line that does nothing |
+| *Next view* | *All actions* | Same reason as the photo views |
+| *Over lock screen*, *Volume keys* | *All actions*, Settings | Android only |
+
+**D-101, the iPhone side** (what the section above lists *For the iPhone session*): the three titles of *All actions* are the *Group title* of `docs/DESIGN.md`; a source has **Rename** before *Forget* (the core's `renamed`, saved in Android's form), and *Keep the map* asks which source when there are several. Nothing left out. On the simulator, with two made-up sources: a rename saved, its address and zooms kept, and a taken name refused (`-tool renameSource`, `-renameTo`).
+
+For Hugo, on the iPhone: with two map sources, **Rename** one, then *Keep the map* from the wheel; *Relief* and *Contour lines* off and on; *Next map on top* with two maps; a list, its last line, then ‹ comes back to that list.
+
+Not done: no real iPhone, and nothing was touched on the simulator (screens opened by launch arguments), so no tap of *All actions* or the Map panel was tried. *All actions* is longer than a landscape panel and scrolls; Android shows it in three columns over the map.
+
 ## Hugo's remarks of 13/12/2026, iPhone side
 
 **Done in code on iPhone.** Screenshots: [`screenshots-remarks-iphone/`](../screenshots-remarks-iphone/README.md).
