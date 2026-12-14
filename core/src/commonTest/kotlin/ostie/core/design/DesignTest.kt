@@ -46,6 +46,9 @@ class DesignTest {
             },
         )
         assertTrue(Size.SECTION_INSET < Size.PANEL_PADDING)
+        // The group titles of *All actions* (D-101): a rule thicker than a section header's.
+        assertEquals(listOf(10, 8, 2), with(Size) { listOf(GROUP_TITLE_ABOVE, GROUP_TITLE_BELOW, GROUP_RULE) })
+        assertTrue(Size.GROUP_RULE > Size.RULE)
     }
 
     @Test

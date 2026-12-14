@@ -19,7 +19,7 @@ enum Panel: Equatable {
     /// The maps screen (U1): a tab (`nil`: the core chooses), the groups opened in *Download*; the question before deleting a map.
     case maps(MapTab?, [String]), deleteMap(String)
     /// Cutting the view out of a source (F-25), and typing a source in (F-24).
-    case cut(TileSource, TileArea), addSource
+    case cut(TileSource, TileArea), addSource, renameSource(TileSource)
 }
 
 /// The panel of the mock-up, as Android's `LibraryPanel.kt`: a side panel in landscape, from the bottom in portrait;
@@ -130,6 +130,7 @@ struct PanelView: View {
         case .deleteMap: tr("ios_delete_map_title")
         case let .cut(source, _): tr("cut_title", source.name)
         case .addSource: tr("ios_add_source_title")
+        case let .renameSource(source): tr("source_rename_title", source.name)
         default: "OSTIE"
         }
     }
@@ -144,7 +145,7 @@ struct PanelView: View {
         case let .rename(id), let .delete(id), let .symbols(id?): .sheet(id)
         case let .maps(_, path) where !path.isEmpty: .maps(MapTab.download, Array(path.dropLast()))
         case .deleteMap: .maps(MapTab.mine, [])
-        case .cut, .addSource: .maps(MapTab.download, [])
+        case .cut, .addSource, .renameSource: .maps(MapTab.download, [])
         default: nil
         }
     }
@@ -180,6 +181,7 @@ struct PanelView: View {
         case let .deleteMap(stem): deleteMap(stem, p)
         case let .cut(source, area): cut(source, area, p)
         case .addSource: addSource(p)
+        case let .renameSource(source): renameSource(source, p)
         default:
             line(tr("my_things"), value: "›") { panel = .things(.points) }
             line(tr("send_paste"), value: "›") {
@@ -195,7 +197,7 @@ struct PanelView: View {
     /// Android's *All actions* (D-59): its three groups and words, less *Next view* (no photo views here yet) and *Over
     /// lock screen* (Android only).
     @ViewBuilder private func allActions(_ p: Palette) -> some View {
-        section(tr("menu_group_map"), first: true)
+        groupTitle(tr("menu_group_map"))
         line(tr("my_position")) {
             panel = nil
             here.recenter()
@@ -210,7 +212,7 @@ struct PanelView: View {
             panel = nil
             nextMapOnTop()
         }
-        section(tr("menu_group_points"))
+        groupTitle(tr("menu_group_points"))
         line(tr("drop_point")) {
             panel = nil
             if let place {
@@ -221,13 +223,27 @@ struct PanelView: View {
         action(Tools.shared.target == nil ? tr("go_there") : tr("stop_navigation"), .goThere)
         action(Tools.shared.measureFrom == nil ? tr("measure") : tr("stop_measure"), .measure)
         action(Track.shared.recording ? tr("stop_track") : tr("record_track"), .track)
-        section(tr("menu_group_settings"))
+        groupTitle(tr("menu_group_settings"))
         line(tr("menu_grid"), value: grid ? tr("state_on") : tr("state_off")) {
             panel = nil
             grid.toggle()
         }
         line(tr("position_formats")) { if let place { panel = .formats(place) } }
         line(tr("settings")) { panel = .settings }
+    }
+
+    /// *Group title* of `docs/DESIGN.md` (D-101), for *All actions* alone: as large as a panel's title, over a rule
+    /// right above its first line.
+    private func groupTitle(_ text: String) -> some View {
+        let p = Palette.of(theme)
+        return VStack(alignment: .leading, spacing: Look.groupTitleBelow) {
+            Text(text).font(.system(size: Look.title, weight: .bold)).foregroundStyle(p.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, Look.sectionInset)
+                .accessibilityAddTraits(.isHeader)
+            Rectangle().fill(p.muted).frame(height: Look.groupRule)
+        }
+        .padding(.top, Look.groupTitleAbove)
     }
 
     private func action(_ label: String, _ action: WheelAction) -> some View {

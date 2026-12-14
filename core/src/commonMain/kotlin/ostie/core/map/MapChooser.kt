@@ -132,6 +132,8 @@ sealed interface ChooserState {
         val name: String = "",
         val address: String = "",
         val message: String? = null,
+        /** A saved source being renamed (D-101): only its name is typed. */
+        val renaming: TileSource? = null,
     ) : ChooserState
 
     /** About to cut `area` out of `source`: how much it is, before anything is downloaded (F-25). */

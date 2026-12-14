@@ -183,7 +183,22 @@ enum Sources {
 
     /// *Forget* on the maps screen, as on Android.
     static func forget(_ name: String) {
-        let list = all().filter { $0["name"] as? String != name }
+        save(all().filter { $0["name"] as? String != name })
+    }
+
+    /// `false`, and nothing changed, when the name is blank or another source has it: the core's rule (D-101).
+    static func rename(_ source: TileSource, to name: String) -> Bool {
+        let sources = all().compactMap(Sources.source)
+        guard let renamed = TileSourceKt.renamed(sources, source: source, name: name),
+              let at = sources.firstIndex(of: source) else { return false }
+        save(all().map { kept in
+            guard kept["name"] as? String == source.name else { return kept }
+            return kept.merging(["name": renamed[at].name]) { $1 }
+        })
+        return true
+    }
+
+    private static func save(_ list: [[String: Any]]) {
         if let data = try? JSONSerialization.data(withJSONObject: list) {
             UserDefaults.standard.set(String(data: data, encoding: .utf8), forKey: key)
         }

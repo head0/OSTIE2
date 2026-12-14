@@ -77,6 +77,7 @@ extension PanelView {
             list.append((Self.actionText(action), true, { act(action, current, state) }))
         }
         if let source = current as? MapRowSource {
+            list.append((tr("rename"), false, { panel = .renameSource(source.source) }))
             list.append((tr("source_forget"), false, { Sources.forget(source.source.name) }))
         }
         if let map = current as? MapRowInstalled {
@@ -263,6 +264,40 @@ extension PanelView {
             wide(tr("back"), p, filled: false) { panel = .maps(MapTab.download, []) }
         }
         .padding(14)
+    }
+
+    /// A saved source's new name (D-101): the name alone is typed, its address and zooms stay, as on Android.
+    @ViewBuilder func renameSource(_ source: TileSource, _ p: Palette) -> some View {
+        TextField("", text: $sourceName, prompt: Text(tr("source_name")).foregroundStyle(p.muted))
+            .font(.system(size: Look.text)).padding(12).frame(minHeight: Look.button)
+            .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
+            .padding(EdgeInsets(top: 6, leading: 14, bottom: 0, trailing: 14))
+            .submitLabel(.done).onSubmit { rename(source) }
+            .focused($typing)
+            .onAppear {
+                sourceName = source.name
+                // The launch argument `-renameTo <name>` then touches *Rename* (screenshots on the simulator).
+                if let new = UserDefaults.standard.string(forKey: "renameTo") {
+                    sourceName = new
+                    DispatchQueue.main.async { rename(source) }
+                } else {
+                    typing = true
+                }
+            }
+        if let mapsMessage { note(mapsMessage, p) }
+        HStack(spacing: 8) {
+            wide(tr("rename"), p, filled: true) { rename(source) }
+            wide(tr("back"), p, filled: false) { panel = .maps(MapTab.download, []) }
+        }
+        .padding(14)
+    }
+
+    private func rename(_ source: TileSource) {
+        guard Sources.rename(source, to: sourceName) else {
+            mapsMessage = tr("source_rename_invalid")
+            return
+        }
+        panel = .maps(MapTab.download, [])
     }
 
     /// Asked before a map is deleted, as on Android.

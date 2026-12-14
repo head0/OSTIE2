@@ -96,10 +96,12 @@ class MapsController(
 
     /**
      * *Keep this area offline* (block I3): with one source, straight to how much the area on screen is,
-     * its frame drawn on the map; otherwise the list, on its sources.
+     * its frame drawn on the map; otherwise the list, on its sources. With several, a short question, so that the
+     * list keeps room for them in landscape (D-101).
      */
-    fun keepArea(notice: String) {
-        open(notice, showSources = true)
+    fun keepArea() {
+        val notice = if (sources.all().size > 1) R.string.keep_map_which else R.string.keep_map_notice
+        open(text(notice), showSources = true)
         val browsing = state as? ChooserState.Browsing ?: return
         browsing.sources.singleOrNull()?.let { startCut(browsing, it) }
     }
@@ -158,7 +160,7 @@ class MapsController(
             }
 
             is ChooserState.AddingSource -> {
-                addSource(now)
+                now.renaming?.let { rename(now, it) } ?: addSource(now)
             }
 
             is ChooserState.Cutting -> {
@@ -244,6 +246,23 @@ class MapsController(
                 sources = sources.all(),
                 selected = browsing.selected.coerceAtMost(browsing.rows.lastIndex - 1),
             )
+    }
+
+    /** Y on a source of the list: type its new name (D-101). */
+    fun renameSelected() {
+        val row = (state as? ChooserState.Browsing)?.current as? MapRow.Source ?: return
+        state = ChooserState.AddingSource(name = row.source.name, renaming = row.source)
+    }
+
+    private fun rename(
+        renaming: ChooserState.AddingSource,
+        source: TileSource,
+    ) {
+        if (!sources.rename(source, renaming.name)) {
+            state = renaming.copy(message = text(R.string.source_rename_invalid))
+            return
+        }
+        open(showSources = true)
     }
 
     /** More or less detail in the area to cut: up and down. */
@@ -427,7 +446,8 @@ class MapsController(
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN -> move(now, 1)
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> confirm()
             KeyEvent.KEYCODE_BUTTON_X -> removeSelected()
-            KeyEvent.KEYCODE_BUTTON_Y -> fixSelected()
+            KeyEvent.KEYCODE_BUTTON_Y ->
+                if ((now as? ChooserState.Browsing)?.current is MapRow.Source) renameSelected() else fixSelected()
             KeyEvent.KEYCODE_DPAD_LEFT -> tabKey(MapTab.MINE)
             KeyEvent.KEYCODE_DPAD_RIGHT -> tabKey(MapTab.DOWNLOAD)
             KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK -> back()

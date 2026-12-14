@@ -292,7 +292,8 @@ extension MapScreen {
             if sources.count == 1, let area = PanelView.view(sources[0], here) {
                 panel = .cut(sources[0], area)
             } else {
-                mapsNotice = tr("keep_map_notice")
+                // With several sources, a short question, so that the list keeps room for them in landscape (D-101).
+                mapsNotice = tr(sources.count > 1 ? "keep_map_which" : "keep_map_notice")
                 panel = .maps(MapTab.download, [])
             }
         case .track: Track.shared.toggle(here.me)
@@ -355,6 +356,8 @@ extension MapScreen {
                 panel = .sheet("\(o.id)")
             }
         case "keep": choose(.keepMap)
+        case "renameSource":
+            if let source = Sources.all().compactMap(Sources.source).first { panel = .renameSource(source) }
         case "track": choose(.track)
         // `symbols`: a point of each symbol of the app, two units, a plain one and one's own letters, under the crosshair.
         case "symbols":

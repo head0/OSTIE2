@@ -94,6 +94,8 @@
     <string name="choose">Choisir</string>
     <string name="source_cut">Découper</string>
     <string name="source_forget">Oublier</string>
+    <string name="source_rename_title">Renommer %1$s</string>
+    <string name="source_rename_invalid">Il faut un nom qu\'aucune autre source n\'a.</string>
     <string name="source_explain">Un serveur de cartes, par son adresse, avec {z}, {x} et {y} là où vont les numéros d\'une tuile.</string>
     <string name="source_name">Nom</string>
     <string name="source_terms">Vérifie les conditions d\'utilisation du fournisseur.</string>
@@ -202,6 +204,7 @@
     <string name="wheel_stop_track">Arrêter la trace</string>
     <string name="wheel_copy">Copier position</string>
     <string name="wheel_coming">Les lignes et les zones arrivent dans une prochaine version</string>
+    <string name="keep_map_which">Garder la carte : depuis quelle source ? Choisis-la, puis Découper.</string>
     <string name="keep_map_notice">Garder la carte : choisis une source de carte ci-dessous, puis Découper cette vue. Pas encore de source ? Ajouter une source de carte… en bas de la liste.</string>
     <string name="position_copied">Position copiée · %1$s</string>
     <string name="actions_button">Actions</string>

@@ -37,6 +37,19 @@ data class TileSource(
     }
 }
 
+/**
+ * The saved sources with `source` named `name` (D-101), in its place in the list; `null` when the name is blank or
+ * another source has it already: two sources of one name could not be told apart, and adding one replaces the other.
+ */
+fun List<TileSource>.renamed(
+    source: TileSource,
+    name: String,
+): List<TileSource>? {
+    val new = name.trim()
+    if (new.isEmpty() || any { it != source && it.name == new }) return null
+    return map { if (it == source) it.copy(name = new) else it }
+}
+
 /** One tile: zoom, column, row. */
 data class Tile(
     val z: Int,

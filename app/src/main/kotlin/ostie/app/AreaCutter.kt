@@ -15,6 +15,7 @@ import ostie.core.map.Relief
 import ostie.core.map.Tile
 import ostie.core.map.TileArea
 import ostie.core.map.TileSource
+import ostie.core.map.renamed
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -52,6 +53,12 @@ class SourceStore(
     fun add(source: TileSource) = save(all().filter { it.name != source.name } + source)
 
     fun remove(source: TileSource) = save(all() - source)
+
+    /** `false`, and nothing changed, when the name is blank or another source has it (D-101). */
+    fun rename(
+        source: TileSource,
+        name: String,
+    ): Boolean = all().renamed(source, name)?.also { save(it) } != null
 
     private fun save(sources: List<TileSource>) {
         val list = JSONArray()

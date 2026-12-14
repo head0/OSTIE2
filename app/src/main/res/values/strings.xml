@@ -95,6 +95,8 @@
     <string name="choose">Choose</string>
     <string name="source_cut">Cut</string>
     <string name="source_forget">Forget</string>
+    <string name="source_rename_title">Rename %1$s</string>
+    <string name="source_rename_invalid">It takes a name that no other source has.</string>
     <string name="source_explain">A map server, by its address, with {z}, {x} and {y} where the numbers of a tile go.</string>
     <string name="source_name">Name</string>
     <string name="source_terms">Check the provider\'s terms of use.</string>
@@ -203,6 +205,7 @@
     <string name="wheel_stop_track">Stop track</string>
     <string name="wheel_copy">Copy position</string>
     <string name="wheel_coming">Lines and areas come in a next version</string>
+    <string name="keep_map_which">Keep the map: from which source? Choose it, then Cut.</string>
     <string name="keep_map_notice">Keep the map: pick a map source below, then Cut this view. No source yet? Add a map source… at the bottom of the list.</string>
     <string name="position_copied">Position copied · %1$s</string>
     <string name="actions_button">Actions</string>

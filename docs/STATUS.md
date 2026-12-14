@@ -3,9 +3,31 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## D-101 on Android: titles in *All actions*, several map sources
+
+**Done in code on Android, waiting for Hugo's check.** Screenshots: [`screenshots-actions-sources-android/`](../screenshots-actions-sources-android/README.md), landscape, half size.
+
+1. ***All actions*: group titles that stand out.** A new part in `docs/DESIGN.md`, *Group title*, replaces the exception #72 wrote for that screen: `TITLE` size, bold, full ink, then a rule 2 thick in `muted` across the block (`Size.GROUP_TITLE_ABOVE` 10, `GROUP_TITLE_BELOW` 8, `GROUP_RULE` 2 in `Design.kt`, checked by `DesignTest`). It differs from a line by size, weight and the rule, so it holds in red night. The lines keep their 48 or more. The lines set a block's width, not its title: *Points and measures* takes two lines in landscape rather than cut *Over lock screen*, so that block's lines sit a little lower than its neighbours'.
+2. **Several map sources.** What Android already did: `SourceStore` (in `AreaCutter.kt`) keeps a list in the settings (`map-sources`, a JSON list of name, address, zooms), so the stored format did not change. The *Download* tab lists every saved source under *From a map source*; *Add a map source…* and a source file add one (a source of the same name is replaced); X *Forget* removes one; *Keep the map* goes straight to the cut with one source and opens the list on the sources otherwise. What this block adds:
+   - **Rename** (Y) on a source: its name alone is typed, its address and zooms stay, its place in the list too. A blank name, or one another source has, is refused (*It takes a name that no other source has*): two sources of one name could not be told apart. The rule is the core's `List<TileSource>.renamed`, tested in `TileSourceTest`.
+   - ***Keep the map* with more than one source** asks in one short line, *Keep the map: from which source? Choose it, then Cut.*, so that the list keeps room for the sources in landscape; with none or one, as before.
+   - Never two sources drawn on top of each other: a source is only ever used to cut a map, which then becomes a map like any other.
+
+**Checked:** `ktlintCheck`, `:transport:build`, `:app:testDebugUnitTest`, `:app:assembleDebug`, `:core:jvmTest` (all but the two `MapStyleSameAsAndroidTest` tests known to fail on this PC only). On the emulator in landscape: *All actions* by day, night and red night; two made-up sources (`.invalid` addresses), *Keep the map* asking, a rename refused, a rename saved in place with its zooms. **Not checked:** the S7; a gamepad's Y on a source; a real cut.
+
+**Left as it is:** in landscape the Maps screen shows little more than one source at a time above its buttons (it scrolls, with its bar); that is the screen's layout, not this block's.
+
+**For the iPhone session:**
+- *All actions*: draw the group titles from `Size.GROUP_TITLE_ABOVE`, `GROUP_TITLE_BELOW`, `GROUP_RULE` and `TextSize.TITLE`, as `docs/DESIGN.md` → *Parts* → *Group title* says; let a long title take two lines rather than widen its block.
+- Sources: the iPhone keeps them in Android's form (`map-sources`, `ios/OSTIE/Import.swift`). To rename, use the core's `renamed` and the strings `rename`, `source_rename_title`, `source_rename_invalid`; for *Keep the map* with several, `keep_map_which`. `ChooserState.AddingSource` has a new last field, `renaming` (default `null`).
+
+**For Hugo, on the S7** (landscape):
+1. Menu → *All actions*: *Map*, *Points and measures* and *Settings* should read as titles at once, by day, night and red night.
+2. Add a second map source (or open a second source file). On a source: **Rename**, type a new name, **Rename**. Then *Keep the map* from the wheel: it should ask which source.
+
 ## iPhone: what Android had and the iPhone had not (14/12/2026)
 
-The short menu's fifth line, *All actions*, with Android's groups and words; the **Map** panel behind the Map button (it opened *My maps* before, now its last line, *All my maps*); lists end with *Send or paste*, and each line starts with the point's symbol, the line's or area's shape in its colour, or the track. Screenshots: `screenshots-parity-iphone/`. Swift and iPhone strings only, no core change. Nothing was redesigned.
+The short menu's fifth line, *All actions*, with Android's groups and words; the **Map** panel behind the Map button (it opened *My maps* before, now its last line, *All my maps*); lists end with *Send or paste*, and each line starts with the point's symbol, the line's or area's shape in its colour, or the track. Screenshots: `screenshots-parity-iphone/`. Swift and iPhone strings only, no core change. Nothing was redesigned before D-101 (below).
 
 Lines left out, and why:
 
@@ -16,7 +38,9 @@ Lines left out, and why:
 | *Next view* | *All actions* | Same reason as the photo views |
 | *Over lock screen*, *Volume keys* | *All actions*, Settings | Android only |
 
-For Hugo, on the iPhone: the Map button; *Relief* and *Contour lines* off and on; *Next map on top* with two maps; a list, its last line, then ‹ comes back to that list.
+**D-101, the iPhone side** (what the section above lists *For the iPhone session*): the three titles of *All actions* are the *Group title* of `docs/DESIGN.md`; a source has **Rename** before *Forget* (the core's `renamed`, saved in Android's form), and *Keep the map* asks which source when there are several. Nothing left out. On the simulator, with two made-up sources: a rename saved, its address and zooms kept, and a taken name refused (`-tool renameSource`, `-renameTo`).
+
+For Hugo, on the iPhone: with two map sources, **Rename** one, then *Keep the map* from the wheel; *Relief* and *Contour lines* off and on; *Next map on top* with two maps; a list, its last line, then ‹ comes back to that list.
 
 Not done: no real iPhone, and nothing was touched on the simulator (screens opened by launch arguments), so no tap of *All actions* or the Map panel was tried. *All actions* is longer than a landscape panel and scrolls; Android shows it in three columns over the map.
 

@@ -185,6 +185,15 @@ object Size {
     const val SECTION_INSET = 8
     const val SECTION_BELOW = 2
 
+    /**
+     * A group title of *All actions* (D-101), a screen of blocks where a section header did not stand out from the
+     * lines: [TextSize.TITLE], bold, `ink`, [GROUP_TITLE_ABOVE] from the top of its block, then [GROUP_TITLE_BELOW]
+     * under the words a rule [GROUP_RULE] thick in `muted` across the block, right over the first line.
+     */
+    const val GROUP_TITLE_ABOVE = 10
+    const val GROUP_TITLE_BELOW = 8
+    const val GROUP_RULE = 2
+
     /** The bar at the right of a panel whose content is longer than it: always there then, never when all is seen. */
     const val SCROLL_BAR = 4
     const val SCROLL_BAR_MIN = 24

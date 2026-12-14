@@ -125,6 +125,7 @@
 "ios_screen_stays_on" = "Stays on while OSTIE is in front";
 "ios_sector_aim_no_bearing" = "From the point: %1$@";
 "keep_map_notice" = "Keep the map: pick a map source below, then Cut this view. No source yet? Add a map source… at the bottom of the list.";
+"keep_map_which" = "Keep the map: from which source? Choose it, then Cut.";
 "keep_this_area" = "Keep this area offline";
 "kept_as_line" = "Kept: %1$@, in My points and tracks, tab Lines";
 "layer_contours" = "Contour lines";
@@ -309,6 +310,8 @@
 "source_invalid" = "It takes a name, and an address that starts with https:// and contains {z}, {x} and {y}.";
 "source_name" = "Name";
 "source_no_answer" = "This source gave no map image for this area. Check its address.";
+"source_rename_invalid" = "It takes a name that no other source has.";
+"source_rename_title" = "Rename %1$@";
 "source_terms" = "Check the provider's terms of use.";
 "source_zooms" = "zooms %1$ld to %2$ld";
 "state_no" = "no";
