@@ -1,5 +1,7 @@
 package ostie.core.app
 
+import ostie.core.map.OpenSources
+
 /** The *Screen* setting (D-89), the same on both phones. */
 enum class ScreenMode {
     /** The screen switches off as the phone decides. */
@@ -60,7 +62,7 @@ object Credits {
             Credit("Map tiles made with Protomaps", null),
             Credit("French regions: BD TOPO and RGE ALTI, IGN", "Licence Ouverte 2.0"),
             Credit("Elevation of Luxembourg: Administration du cadastre et de la topographie", "CC0"),
-        )
+        ) + OpenSources.all.map { Credit("${it.source.name}, ${it.attribution}", it.licence) }
 
     /** The libraries and fonts shipped in both apps; each app adds its platform's own. */
     val software =

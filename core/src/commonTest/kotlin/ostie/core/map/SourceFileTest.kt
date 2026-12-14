@@ -24,7 +24,7 @@ class SourceFileTest {
             <maxZoom>17</maxZoom>
             <tileType>png</tileType>
             <tileUpdate>None</tileUpdate>
-            <url>https://{${'$'}serverpart}.tiles.example.org/topo/{${'$'}z}/{${'$'}x}/{${'$'}y}.png?a=1&amp;b=2</url>
+            <url>https://{${'$'}serverpart}.tiles.example.invalid/topo/{${'$'}z}/{${'$'}x}/{${'$'}y}.png?a=1&amp;b=2</url>
             <serverParts>t1 t2 t3</serverParts>
             <backgroundColor>#000000</backgroundColor>
         </customMapSource>
@@ -42,7 +42,7 @@ class SourceFileTest {
               <maxZoom>20</maxZoom>
               <tileType>jpg</tileType>
               <tileUpdate>False</tileUpdate>
-              <url>http://imagery.example.org/tiles?z={${'$'}z}&amp;x={${'$'}x}&amp;y={${'$'}y}</url>
+              <url>http://imagery.example.invalid/tiles?z={${'$'}z}&amp;x={${'$'}x}&amp;y={${'$'}y}</url>
               <backgroundColor>#000000</backgroundColor>
               <coordinateSystem>EPSG:3857</coordinateSystem>
               <invertYCoordinate>false</invertYCoordinate>
@@ -53,7 +53,7 @@ class SourceFileTest {
     fun C7a_aMobileAtlasCreatorFileGivesItsSourceAndZooms() {
         val source = source(mobac)
         assertEquals("Example topo", source.name)
-        assertEquals("https://t1.tiles.example.org/topo/{z}/{x}/{y}.png?a=1&b=2", source.template)
+        assertEquals("https://t1.tiles.example.invalid/topo/{z}/{x}/{y}.png?a=1&b=2", source.template)
         assertEquals(5, source.minZoom)
         assertEquals(17, source.maxZoom)
         assertEquals(true, source.isValid)
@@ -63,9 +63,9 @@ class SourceFileTest {
     fun C7a_anAtakFileGivesItsSourceAndAnHttpAddressIsAskedOverHttps() {
         val source = source(atak)
         assertEquals("Example imagery & roads", source.name)
-        assertEquals("https://imagery.example.org/tiles?z={z}&x={x}&y={y}", source.template)
+        assertEquals("https://imagery.example.invalid/tiles?z={z}&x={x}&y={y}", source.template)
         assertEquals(0 to 20, source.minZoom to source.maxZoom)
-        assertEquals("https://imagery.example.org/tiles?z=3&x=4&y=5", source.url(3, 4, 5))
+        assertEquals("https://imagery.example.invalid/tiles?z=3&x=4&y=5", source.url(3, 4, 5))
     }
 
     @Test
@@ -78,7 +78,7 @@ class SourceFileTest {
 
     @Test
     fun C7a_aFileThatIsNotXmlIsRefused() {
-        assertEquals(Problem.NOT_A_SOURCE, problem("name=Example\nurl=https://example.org/{z}/{x}/{y}.png"))
+        assertEquals(Problem.NOT_A_SOURCE, problem("name=Example\nurl=https://example.invalid/{z}/{x}/{y}.png"))
         assertEquals(Problem.NOT_A_SOURCE, problem(""))
         assertEquals(Problem.NOT_A_SOURCE, problem(byteArrayOf(0x50, 0x4D, 0x54, 0x69, -1, -2)))
         assertEquals(Problem.NOT_A_SOURCE, problem("<customMapSource><name>Cut short</name><url>https://"))
@@ -90,7 +90,7 @@ class SourceFileTest {
         // Mobile Atlas Creator's other kinds of source are not handled (ADR 0005, option A).
         assertEquals(
             Problem.NOT_A_SOURCE,
-            problem("<customWmsMapSource><name>W</name><url>https://example.org/wms?</url></customWmsMapSource>"),
+            problem("<customWmsMapSource><name>W</name><url>https://example.invalid/wms?</url></customWmsMapSource>"),
         )
     }
 
@@ -101,7 +101,7 @@ class SourceFileTest {
             <?xml version="1.0"?>
             <!DOCTYPE customMapSource [ <!ENTITY secret SYSTEM "file:///data/data/ostie.app/shared_prefs/ostie.xml"> ]>
             <customMapSource><name>&secret;</name><minZoom>0</minZoom><maxZoom>10</maxZoom>
-            <url>https://example.org/{${'$'}z}/{${'$'}x}/{${'$'}y}.png</url></customMapSource>
+            <url>https://example.invalid/{${'$'}z}/{${'$'}x}/{${'$'}y}.png</url></customMapSource>
             """.trimIndent()
         assertEquals(Problem.FORBIDDEN, problem(external))
         assertEquals(Problem.FORBIDDEN, problem("<!doctype customMapSource><customMapSource/>"))
@@ -131,7 +131,7 @@ class SourceFileTest {
 
     @Test
     fun C7a_anAddressThatIsNotHttpOrHttpsIsRefused() {
-        val tail = "//example.org/{${'$'}z}/{${'$'}x}/{${'$'}y}.png"
+        val tail = "//example.invalid/{${'$'}z}/{${'$'}x}/{${'$'}y}.png"
         for (scheme in listOf("ftp:", "file:", "javascript:", "content:", "")) {
             assertEquals(Problem.BAD_ADDRESS, problem(withUrl("$scheme$tail")), scheme)
         }
@@ -140,8 +140,8 @@ class SourceFileTest {
     @Test
     fun C7a_anAddressOstieCannotFollowIsRefused() {
         // No row; a Bing-like quadkey; rows counted from the south; another projection.
-        assertEquals(Problem.BAD_ADDRESS, problem(withUrl("https://example.org/{${'$'}z}/{${'$'}x}.png")))
-        assertEquals(Problem.BAD_ADDRESS, problem(withUrl("https://example.org/{${'$'}q}.png")))
+        assertEquals(Problem.BAD_ADDRESS, problem(withUrl("https://example.invalid/{${'$'}z}/{${'$'}x}.png")))
+        assertEquals(Problem.BAD_ADDRESS, problem(withUrl("https://example.invalid/{${'$'}q}.png")))
         assertEquals(
             Problem.BAD_ADDRESS,
             problem(atak.replace("<invertYCoordinate>false", "<invertYCoordinate>true")),

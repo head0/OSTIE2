@@ -8,7 +8,7 @@ import kotlin.test.assertNull
 class MapChooserTest {
     private val lux = region("lux", emptyList())
     private val grandEst = region("grand-est", listOf("france"))
-    private val source = TileSource("Aerial", "https://x/{z}/{x}/{y}.png")
+    private val source = TileSource("Aerial", "https://x.invalid/{z}/{x}/{y}.png")
 
     private fun region(
         id: String,
@@ -35,6 +35,7 @@ class MapChooserTest {
                 is MapRow.Installed -> it.map.stem
                 is MapRow.Group -> "group ${it.id}"
                 is MapRow.Region -> "region ${it.entry.id}"
+                is MapRow.Open -> "open ${it.open.country}"
                 is MapRow.Source -> "source"
                 MapRow.Import -> "import"
                 MapRow.AddSource -> "add source"
@@ -61,7 +62,19 @@ class MapChooserTest {
     @Test
     fun U1_downloadHoldsTheCatalogueAndTheWaysToCutAMap() {
         val download = browsing.copy(tab = MapTab.DOWNLOAD)
-        assertEquals(listOf("group france", "region lux", "source", "add source"), download.names())
+        // D-103: the open sources by country, then one's own.
+        assertEquals(
+            listOf(
+                "group france",
+                "region lux",
+                "open france",
+                "open france",
+                "open luxembourg",
+                "source",
+                "add source",
+            ),
+            download.names(),
+        )
         // Inside a group, only that level.
         assertEquals(listOf("region grand-est"), download.copy(path = listOf("france")).names())
     }
@@ -83,9 +96,11 @@ class MapChooserTest {
         assertEquals(listOf(o, own), browsing.copy(installed = listOf(onPhone("lux", "lux"))).headings())
         val a = MapHeading.AVAILABLE
         val s = MapHeading.SOURCES
-        assertEquals(listOf(a, null, s, null), browsing.copy(tab = MapTab.DOWNLOAD).headings())
+        val open = MapHeading.OPEN
+        // One heading per country of the open sources.
+        assertEquals(listOf(a, null, open, null, open, s, null), browsing.copy(tab = MapTab.DOWNLOAD).headings())
         assertEquals(
-            listOf(a, s),
+            listOf(a, open, null, open, s),
             browsing.copy(tab = MapTab.DOWNLOAD, sources = emptyList(), regions = listOf(lux)).headings(),
         )
     }
@@ -97,8 +112,8 @@ class MapChooserTest {
         assertEquals(MapAction.CHOOSE, browsing.copy(selected = 4).action)
         val download = browsing.copy(tab = MapTab.DOWNLOAD)
         assertEquals(
-            listOf(MapAction.OPEN_GROUP, MapAction.DOWNLOAD, MapAction.CUT, MapAction.CHOOSE),
-            (0..3).map { download.copy(selected = it).action },
+            listOf(MapAction.OPEN_GROUP, MapAction.DOWNLOAD) + List(4) { MapAction.CUT } + MapAction.CHOOSE,
+            (0..6).map { download.copy(selected = it).action },
         )
         assertNull(browsing.copy(installed = emptyList(), regions = null, selected = 5).action, "no line selected")
     }

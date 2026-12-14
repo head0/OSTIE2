@@ -89,22 +89,17 @@ class MapsController(
                 // No region is suggested (D-82): the selection stays where it is.
                 val loaded = browsing.copy(regions = regions.orEmpty(), offline = regions == null)
                 // On the sources: the selection starts on the first one, past the regions.
-                val firstSource = loaded.rows.indexOfFirst { it is MapRow.Source || it is MapRow.AddSource }
+                val firstSource =
+                    loaded.rows.indexOfFirst { it is MapRow.Open || it is MapRow.Source || it is MapRow.AddSource }
                 state = if (showSources && firstSource >= 0) loaded.copy(selected = firstSource) else loaded
             }
     }
 
     /**
-     * *Keep this area offline* (block I3): with one source, straight to how much the area on screen is,
-     * its frame drawn on the map; otherwise the list, on its sources. With several, a short question, so that the
-     * list keeps room for them in landscape (D-101).
+     * *Keep this area offline* (block I3): the list, on its sources, with a short question so that the list keeps
+     * room for them in landscape (D-101). Since D-103 the open sources are always there: there is always a choice.
      */
-    fun keepArea() {
-        val notice = if (sources.all().size > 1) R.string.keep_map_which else R.string.keep_map_notice
-        open(text(notice), showSources = true)
-        val browsing = state as? ChooserState.Browsing ?: return
-        browsing.sources.singleOrNull()?.let { startCut(browsing, it) }
-    }
+    fun keepArea() = open(text(R.string.keep_map_which), showSources = true)
 
     /** B, or the close button. Closing during a download cancels it. */
     fun close() {
@@ -147,6 +142,7 @@ class MapsController(
                     is MapRow.Group -> state = now.copy(path = now.path + row.id, selected = 0, message = null)
                     is MapRow.Region -> download(now, row.entry)
                     is MapRow.Source -> startCut(now, row.source)
+                    is MapRow.Open -> startCut(now, row.open.source)
                     MapRow.Import -> {
                         close()
                         pickFile()

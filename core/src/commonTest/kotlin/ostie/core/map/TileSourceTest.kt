@@ -10,18 +10,18 @@ import kotlin.test.assertTrue
 class TileSourceTest {
     @Test
     fun F24_aSourceGivesTheAddressOfATile() {
-        val source = TileSource("Example", "https://{s}.example.org/tiles/{z}/{x}/{y}.png")
+        val source = TileSource("Example", "https://{s}.example.invalid/tiles/{z}/{x}/{y}.png")
         assertTrue(source.isValid)
-        assertEquals("https://a.example.org/tiles/12/2109/1500.png", source.url(12, 2109, 1500))
-        val query = TileSource("Query", "https://example.org/wmts?TILEMATRIX={z}&TILEROW={y}&TILECOL={x}")
-        assertEquals("https://example.org/wmts?TILEMATRIX=7&TILEROW=46&TILECOL=66", query.url(7, 66, 46))
+        assertEquals("https://a.example.invalid/tiles/12/2109/1500.png", source.url(12, 2109, 1500))
+        val query = TileSource("Query", "https://example.invalid/wmts?TILEMATRIX={z}&TILEROW={y}&TILECOL={x}")
+        assertEquals("https://example.invalid/wmts?TILEMATRIX=7&TILEROW=46&TILECOL=66", query.url(7, 66, 46))
     }
 
     @Test
     fun F24_anAddressThatCannotWorkIsRefused() {
-        assertFalse(TileSource("", "https://example.org/{z}/{x}/{y}.png").isValid)
-        assertFalse(TileSource("No row", "https://example.org/{z}/{x}.png").isValid)
-        assertFalse(TileSource("Not secure", "http://example.org/{z}/{x}/{y}.png").isValid)
+        assertFalse(TileSource("", "https://example.invalid/{z}/{x}/{y}.png").isValid)
+        assertFalse(TileSource("No row", "https://example.invalid/{z}/{x}.png").isValid)
+        assertFalse(TileSource("Not secure", "http://example.invalid/{z}/{x}/{y}.png").isValid)
     }
 
     @Test

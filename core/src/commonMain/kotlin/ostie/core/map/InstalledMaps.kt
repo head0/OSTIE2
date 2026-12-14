@@ -32,6 +32,8 @@ data class InstalledMap(
      * files kept; putting it on top tries it again.
      */
     val leftOut: Boolean = false,
+    /** What the provider of a cut asks to be shown with its images (D-103); `null` when it asked nothing. */
+    val attribution: String? = null,
 ) {
     val family: MapFamily get() = if (regionId != null) MapFamily.OFFICIAL else MapFamily.OWN
 

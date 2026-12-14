@@ -221,9 +221,10 @@ class MapFiles(
     fun install(
         file: File,
         name: String? = null,
+        attribution: String? = null,
     ): InstallResult =
         try {
-            checked(file, null, name)
+            checked(file, null, name, attribution)
         } catch (e: IOException) {
             InstallResult.FAILED
         }
@@ -248,10 +249,11 @@ class MapFiles(
         file: File,
         entry: CatalogueEntry?,
         name: String? = null,
+        attribution: String? = null,
     ): InstallResult =
         when (fault(file)) {
             null -> {
-                add(file, entry, name)
+                add(file, entry, name, attribution)
                 InstallResult.INSTALLED
             }
             MapFault.NOT_PMTILES -> InstallResult.NOT_A_MAP
@@ -280,13 +282,14 @@ class MapFiles(
         newMap: File,
         entry: CatalogueEntry?,
         given: String? = null,
+        attribution: String? = null,
     ): String {
         val index = settled()
         val stem = "${MapIndex.STEM_PREFIX}${System.currentTimeMillis()}"
         move(newMap, File(mapsDir, "$stem.$MAP"))
         val name =
             entry?.name ?: given ?: DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date())
-        write(index.install(InstalledMap(stem, name, entry?.id, entry?.shas())))
+        write(index.install(InstalledMap(stem, name, entry?.id, entry?.shas(), attribution = attribution)))
         return stem
     }
 

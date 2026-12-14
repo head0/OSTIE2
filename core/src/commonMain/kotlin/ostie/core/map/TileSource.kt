@@ -3,16 +3,18 @@ package ostie.core.map
 import ostie.core.grid.LatLon
 
 /**
- * A map source added by its address (F-24): a server of map images cut in tiles, given as an
- * address with `{z}`, `{x}` and `{y}` where the zoom, column and row of a tile go, as most map
- * servers publish it. OSTIE ships none: a source is the user's choice (D-24, D-29). The zooms
- * are those the source serves, when it says (a source file, C7a); a cut stays inside them.
+ * A map source (F-24): a server of map images cut in tiles, given as an address with `{z}`, `{x}`
+ * and `{y}` where the zoom, column and row of a tile go, as most map servers publish it. The user's
+ * own, added by its address or a source file (D-24, D-29), or one of the [OpenSources] (D-103). The
+ * zooms are those the source serves, when it says (a source file, C7a); a cut stays inside them.
+ * [attribution] is what the provider asks to be shown with its images: kept with a cut and shown with it.
  */
 data class TileSource(
     val name: String,
     val template: String,
     val minZoom: Int = 0,
     val maxZoom: Int = MAX_ZOOM,
+    val attribution: String? = null,
 ) {
     /** A name, a secure address, and the three places a tile's numbers go. */
     val isValid: Boolean

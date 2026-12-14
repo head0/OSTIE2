@@ -155,7 +155,7 @@
 "maps_button" = "Maps";
 "maps_official" = "Official maps";
 "maps_own" = "My own maps";
-"maps_sources" = "From a map source";
+"maps_sources" = "My sources";
 "mbtiles_bad_bounds" = "This MBTiles file has a tile or an area outside the world. Nothing was added.";
 "mbtiles_bad_zooms" = "This MBTiles file has a zoom outside 0 to 22. Nothing was added.";
 "mbtiles_damaged" = "This MBTiles file is damaged or cut short. Nothing was added.";

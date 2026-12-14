@@ -154,7 +154,9 @@ class AreaCutter(
                     area.southWest,
                     area.northEast,
                 )
-                val installed = maps.install(target) == MapFiles.InstallResult.INSTALLED
+                // The provider's attribution goes with the map (D-103) and is shown on its line.
+                val installed =
+                    maps.install(target, attribution = source.attribution) == MapFiles.InstallResult.INSTALLED
                 Cut(if (installed) Result.INSTALLED else Result.FAILED, missing, tiles.size)
             } catch (e: IOException) {
                 Cut(Result.FAILED)

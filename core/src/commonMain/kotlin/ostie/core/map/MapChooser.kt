@@ -33,6 +33,11 @@ sealed interface MapRow {
         val entry: CatalogueEntry,
     ) : MapRow
 
+    /** One of the open sources OSTIE offers (D-103): cut the area on screen out of it, as out of one's own. */
+    data class Open(
+        val open: OpenSource,
+    ) : MapRow
+
     /** A source the user added by its address: cut the area on screen out of it. */
     data class Source(
         val source: TileSource,
@@ -98,8 +103,8 @@ sealed interface ChooserState {
                     shown == MapTab.MINE -> mine + MapRow.Import
                     // Inside a group, only that level.
                     path.isNotEmpty() -> level
-                    // One's own sources are for everyone since D-72: no expert mode.
-                    else -> level + sources.map(MapRow::Source) + MapRow.AddSource
+                    // The open sources by country (D-103), then one's own, for everyone since D-72.
+                    else -> level + OpenSources.all.map(MapRow::Open) + sources.map(MapRow::Source) + MapRow.AddSource
                 }
 
         /** The official maps first, then one's own; each family in the order it is drawn in. */
@@ -157,7 +162,7 @@ sealed interface ChooserState {
 }
 
 /** The heading above the first line of a family on the Maps screen. */
-enum class MapHeading { OFFICIAL, OWN, AVAILABLE, SOURCES }
+enum class MapHeading { OFFICIAL, OWN, AVAILABLE, OPEN, SOURCES }
 
 /** The heading above `row`, whose line above is `before`; `null` inside a family. */
 fun headingAbove(
@@ -175,6 +180,8 @@ fun headingAbove(
         // With none of one's own yet, the line that opens a file still has its heading.
         MapRow.Import -> MapHeading.OWN.takeIf { familyBefore != MapFamily.OWN }
         is MapRow.Region, is MapRow.Group -> MapHeading.AVAILABLE.takeIf { before == null }
+        // One heading per country: the line says which.
+        is MapRow.Open -> MapHeading.OPEN.takeIf { (before as? MapRow.Open)?.open?.country != row.open.country }
         is MapRow.Source, MapRow.AddSource -> MapHeading.SOURCES.takeIf { before !is MapRow.Source }
     }
 }
@@ -189,7 +196,7 @@ val ChooserState.Browsing.action: MapAction?
             is MapRow.Installed -> if (row.top) null else MapAction.PUT_ON_TOP
             is MapRow.Group -> MapAction.OPEN_GROUP
             is MapRow.Region -> MapAction.DOWNLOAD
-            is MapRow.Source -> MapAction.CUT
+            is MapRow.Source, is MapRow.Open -> MapAction.CUT
             MapRow.Import, MapRow.AddSource -> MapAction.CHOOSE
             null -> null
         }

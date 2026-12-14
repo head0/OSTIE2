@@ -184,25 +184,21 @@ ATAK uses the same source files: one received from an ATAK user opens the same w
 
 #### 4. Aerial photos from an open source
 
-Two public services give aerial photos and a map without a key. These are all the open addresses we know. Copy an address exactly as it is written. **You paste it at your own risk**: OSTIE ships none of these addresses, never fills one in for you, and promises neither that they still answer nor what their provider allows. **Check the provider's terms of use** before keeping its images: that choice is yours.
+OSTIE offers the open aerial photos of France and Luxembourg itself (D-103): **Maps** → **Download**, under *Open sources · France* and *Open sources · Luxembourg*, above *My sources*. Each line says who provides the images and under which licence. They need no key and no account, and nothing is downloaded until you choose a source and cut an area.
 
-- France, IGN aerial photos (20 cm, Licence Ouverte):
-  ```
-  https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}
-  ```
-- France, IGN Plan (IGN's own drawn map, open):
-  ```
-  https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}
-  ```
-- Luxembourg, latest aerial photos (CC0):
-  ```
-  https://wmts1.geoportail.lu/opendata/wmts/ortho_latest/GLOBAL_WEBMERCATOR_4_V3/{z}/{x}/{y}.jpeg
-  ```
+| In OSTIE | What it is | Licence | Provider's terms |
+| --- | --- | --- | --- |
+| **BD ORTHO (IGN)** | IGN aerial photos of France, 20 cm | Licence Ouverte 2.0 | [cartes.gouv.fr/cgu](https://cartes.gouv.fr/cgu/) |
+| **Plan IGN** | IGN's own drawn map of France | Licence Ouverte 2.0 | [cartes.gouv.fr/cgu](https://cartes.gouv.fr/cgu/) |
+| **Orthophoto (ACT)** | The latest aerial photos of Luxembourg, by the Administration du cadastre et de la topographie, 10 cm | CC0 1.0 | [data.public.lu](https://data.public.lu/en/datasets/bd-l-ortho-webservices-wms-et-wmts/) |
 
-1. Get the address onto the phone: send this guide or the address to yourself by mail or message, then copy it there (long press → **Copy**).
-2. In OSTIE: **Maps** → **Add a map source…**. Give a name (*IGN photos*), paste the address, confirm. You should see its line among the sources.
-3. Put your area on screen, then go on as in steps 3 and 4 of *A map from another server*: **Cut this view**, choose the detail, **Download**. A 10 km × 10 km area down to *fine* (zoom 17, 0.8 m per point) is about 3,400 tiles and 75 MB.
-4. You should see *Map installed* and the photo on top. To see the drawn map over it, *Seeing two maps at once* above.
+**Check the provider's terms of use** before keeping its images: OSTIE checked them when it added each source (December 2026) and promises neither that they stay the same nor that the service still answers.
+
+1. Put your area on screen, at the zoom you want to start from.
+2. **Maps** → **Download** → the line of the source → **A · Cut**. Choose the detail, then **Download**, as in steps 4 and 5 of *A map from another server*. A 10 km × 10 km area down to *fine* (zoom 17, 0.8 m per point) is about 3,400 tiles and 75 MB.
+3. You should see *Map installed* and the photo on top. Its line in **My maps** says *Photo* and who provides it (*IGN – Géoplateforme*). To see the drawn map over it, *Seeing two maps at once* above.
+
+Another server you know is still added by hand under *My sources* (**Add a map source…**, with a name).
 
 ### Keep OSTIE usable over the lock screen
 
@@ -238,7 +234,7 @@ Touch an action to do it; touch the map around it, or **Back**, to close the whe
 | **Go there** | Starts the guiding to the crosshair; reads **Stop guiding** while you are guided. |
 | **Measure** | Starts a measure from the crosshair; reads **End measure** during one. |
 | **Line**, **Area** | Draws a line or an area at the crosshair, point by point: see *Lines and areas* (section 5). While a measure runs, **Line** reads **Keep as a line** (section 6). |
-| **Keep the map** | *Keep this area offline*: with one map source, straight to how much the area on screen weighs, with an orange frame around it on the map, then **Download**; with several, **My maps** on the sources to pick one. A source must have been added first (see *A map from another server*). |
+| **Keep the map** | *Keep this area offline*: **My maps** opens on the sources (the open sources, then yours) to pick one; then how much the area on screen weighs, with an orange frame around it on the map, then **Download**. |
 | **Track** | Starts recording your track; reads **Stop track** while recording. |
 | **Copy position** | Copies the position of the crosshair, in the format shown at the top left, ready to paste in a message. |
 
