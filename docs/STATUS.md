@@ -16,6 +16,22 @@ What the section below lists *For the iPhone session*: *Stand* (*Affût*, Androi
 
 **For Hugo, on the iPhone** (landscape): Menu → *Affût*: a point with the *Affût* symbol appears under the crosshair and its sheet opens on *Cercles* then *Secteur*; press *Cercles* twice: 100 and 200 m around it.
 
+## The short menu fits in landscape (Android)
+
+**Done in code on Android, waiting for Hugo's check.** Screenshots: [`screenshots-short-menu-fits/`](../screenshots-short-menu-fits/README.md), half size.
+
+Since *Stand*, the sixth line, *All actions*, was under the fold in landscape. Hugo said yes to tightening the short menu in landscape.
+
+- **The numbers, at the S7's size** (640 × 360 dp, 24 dp status bar, 336 dp left): before, 8 gap + 52 header + 6 × 54 lines + 8 gap = 392. At the minimums of `docs/DESIGN.md` (48 to touch, rule 4) with no gap: 48 + 6 × 48 = **336, an exact fit**; the header's rule is drawn inside its 48. No line goes under 48.
+- **The rule**, in `docs/DESIGN.md` → *Short menu*, with its values in `Design.kt`: `Size.SHORT_MENU_HEADER` 48, `SHORT_MENU_LINE` 48, `SHORT_MENU_GAP` 0, `SMALLEST_LANDSCAPE` 336. Only the short menu, only in landscape; the other screens of the panel and portrait keep 52 and 54.
+- **Test:** `LibraryTest.inLandscapeTheShortMenuFitsTheSmallestScreenWithoutGoingUnderTheTouchMinimum` (gap × 2 + header + lines × the number of `ShortMenuLine`s ≤ 336, and header and lines ≥ 48). A seventh line breaks it.
+
+**Checked:** `ktlintCheck`, `:transport:build`, `:app:testDebugUnitTest`, `:app:assembleDebug`. Emulator: S7 size landscape by day and red night (six lines, no scroll bar), a 1280 × 800 dp landscape, S7 size portrait. **Not checked:** the S7 itself; a larger font size in the phone's settings (the lines keep 48 then, the words grow inside them).
+
+**For the iPhone session:** in landscape, draw the short menu's header and lines at `Size.SHORT_MENU_HEADER` and `SHORT_MENU_LINE` with `SHORT_MENU_GAP` above and below; portrait unchanged. An iPhone SE (2nd or 3rd generation) is 375 pt high in landscape, so 336 fits there; check the smallest iPhone the app supports.
+
+**For Hugo, on the S7** (landscape): Menu: the six lines, down to *All actions*, should all show without scrolling, each still easy to hit with gloves.
+
 ## *Stand* on Android: the hunting tools from the short menu
 
 **Done in code on Android, waiting for Hugo's check.** Screenshots: [`screenshots-stand-android/`](../screenshots-stand-android/README.md), landscape, half size.

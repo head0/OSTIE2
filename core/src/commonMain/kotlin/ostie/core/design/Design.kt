@@ -198,6 +198,16 @@ object Size {
     const val SCROLL_BAR = 4
     const val SCROLL_BAR_MIN = 24
 
+    /**
+     * The short menu in landscape (Hugo, 14/12/2026): its six lines fit without scrolling on the smallest screen, the
+     * Galaxy S7's [SMALLEST_LANDSCAPE] dp under its status bar. Header and lines at the touch minimum [BUTTON], no gap
+     * above or below the panel: 48 + 6 × 48 = 336. In portrait it keeps [HEADER] and [LINE].
+     */
+    const val SHORT_MENU_HEADER = BUTTON
+    const val SHORT_MENU_LINE = BUTTON
+    const val SHORT_MENU_GAP = 0
+    const val SMALLEST_LANDSCAPE = 336
+
     /** A side panel in landscape; in portrait, the most of the height a panel takes. */
     const val SIDE_PANEL = 360
     const val PORTRAIT_PANEL_MAX = 0.72f

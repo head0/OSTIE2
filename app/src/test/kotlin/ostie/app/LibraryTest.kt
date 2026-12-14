@@ -71,6 +71,17 @@ class LibraryTest {
     }
 
     @Test
+    fun inLandscapeTheShortMenuFitsTheSmallestScreenWithoutGoingUnderTheTouchMinimum() {
+        val s = ostie.core.design.Size
+        val height = 2 * s.SHORT_MENU_GAP + s.SHORT_MENU_HEADER + ShortMenuLine.entries.size * s.SHORT_MENU_LINE
+        assertTrue(
+            height <= s.SMALLEST_LANDSCAPE,
+            "the short menu takes $height dp, the S7 has ${s.SMALLEST_LANDSCAPE}",
+        )
+        assertTrue(s.SHORT_MENU_LINE >= s.BUTTON && s.SHORT_MENU_HEADER >= s.BUTTON, "gloves")
+    }
+
+    @Test
     fun aPointSheetOffersTheActionsOfTheMockUp() {
         assertEquals(
             listOf(
