@@ -138,7 +138,7 @@ struct PanelView: View {
         case let .maps(_, path) where !path.isEmpty: ([tr("download")] + path.map(Self.groupName)).joined(separator: " › ")
         case .maps: tr("maps_button")
         case .deleteMap: tr("ios_delete_map_title")
-        case let .cut(source, _): tr("cut_title", source.name)
+        case let .cut(source, _): tr("cut_title", source.plainName)
         case .addSource: tr("ios_add_source_title")
         case let .renameSource(source): tr("source_rename_title", source.name)
         default: "OSTIE"
@@ -464,7 +464,9 @@ struct PanelView: View {
                 Spacer()
                 if let value { Text(value).font(.system(size: Look.text, weight: .bold)).multilineTextAlignment(.trailing) }
             }
-            .padding(.horizontal, Look.padding).frame(minHeight: short ? Look.shortMenuLine : Look.line).contentShape(Rectangle())
+            // 6 above and under, as Android's `Line`: a line of three rows of words does not touch its neighbours.
+            .padding(.horizontal, Look.padding).padding(.vertical, 6)
+            .frame(minHeight: short ? Look.shortMenuLine : Look.line).contentShape(Rectangle())
             .foregroundStyle(picked ? p.panel : p.ink)
             .background(picked ? p.ink : .clear)
         }

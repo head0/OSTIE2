@@ -88,7 +88,8 @@ extension Color {
 
 /// The title of a panel, as prominent as the buttons beside it; a long one takes two lines rather than shrink.
 func panelTitle(_ text: String) -> some View {
-    Text(text).font(.system(size: Look.title, weight: .bold)).lineLimit(2)
+    // A long title (a source's plain name in French) is set smaller rather than cut off.
+    Text(text).font(.system(size: Look.title, weight: .bold)).lineLimit(2).minimumScaleFactor(0.75)
 }
 
 extension View {

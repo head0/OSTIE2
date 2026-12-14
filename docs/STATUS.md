@@ -13,6 +13,16 @@ As Android, from the core's `MapViews.kt`: the Map panel lists *Map*, *Photo*, *
 
 **For Hugo, on your iPhone** (landscape): with a photo cut, the **Map** button: each view in turn, then **−** and **+**; **All actions** → *Next view*.
 
+## Plain names for the open sources on iPhone (14/12/2026)
+
+**Done in code on iPhone, waiting for Hugo's check.** Screenshots: [`screenshots-open-sources-names-iphone/`](../screenshots-open-sources-names-iphone/README.md), half size.
+
+As Android: **Maps › Download** reads *Aerial photos · France (IGN)*, *IGN map (Plan IGN)*, *Aerial photos · Luxembourg*, with the provider's own name first in the small line. The cutting screen's title and a newly cut map take the same name; a map already cut keeps its name. Every panel line now has 6 above and under its words, as Android's, so lines of three rows no longer touch (lines of one or two rows are unchanged). A panel title too long for two lines is set smaller instead of being cut off.
+
+**Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test`, simulator build; screenshots on the iPhone 16e simulator, the panel scrolled and the cutting screen opened by temporary launch code. **Not checked:** a real iPhone; **any touch**; a real cut under the new name; red night.
+
+**For Hugo, on your iPhone:** Menu → *My maps* → *Download*: the new names. Cut a small area from *Aerial photos*: its line in *My maps* has the same name.
+
 ## The map views move to the core (Android and core, 14/12/2026)
 
 **Done in code, Android unchanged, waiting for the iPhone session.** Screenshots: [`screenshots-map-views-core/`](../screenshots-map-views-core/README.md), half size.
@@ -40,10 +50,7 @@ How: each `OpenSource` has a `nameKey` (`open_photos_france`, `open_map_france`,
 
 **Checked:** `ktlintCheck`, `:transport:build`, `:app:testDebugUnitTest`, `:app:assembleDebug`, `:core:jvmTest` (only the two `MapStyleSameAsAndroidTest` tests fail, as before on this PC); the list on the emulator in English, in French and in red night. **Not checked:** the S7; portrait.
 
-**For the iPhone session** (the words are already in both `Localizable.strings`; until then the iPhone shows the provider's name, *BD ORTHO*, as the line's name):
-- `MapsPanel.swift`, `rowText`, `case let open as MapRowOpen`: the name is `tr(open.open.nameKey)`; the first small line is `"\(open.open.source.name) · \(open.open.attribution)"`, then `tr("source_open_terms", open.open.licence)` as today.
-- `Menu.swift`, `case let .cut(source, _)`: the title takes `tr(open.nameKey)` when `OpenSources.shared.all` has an entry whose `source` equals `source`, else `source.name`.
-- `Cutter.swift` names the map it installs `source.name`: for an open source use the plain name the same way, so the *My maps* line does not read *BD ORTHO*.
+**iPhone:** done, see *Plain names for the open sources on iPhone*.
 
 ## READMEs and user guides brought up to date (docs only, 14/12/2026)
 
