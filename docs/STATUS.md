@@ -3,6 +3,24 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## The short menu fits in landscape on iPhone (14/12/2026)
+
+**Done in code on iPhone, waiting for Hugo's check.** Screenshots: [`screenshots-short-menu-fits-iphone/`](../screenshots-short-menu-fits-iphone/README.md), half size.
+
+In landscape the short menu draws its header and lines at the core's `SHORT_MENU_HEADER` and `SHORT_MENU_LINE` (48), with `SHORT_MENU_GAP` (0) above and below. Portrait and the other screens of the panel are unchanged.
+
+| iPhone, in landscape | Height for the panel | Used | Left |
+|---|---|---|---|
+| 13 mini (12 mini the same size), the tightest | 355 | 336 | 19 |
+| SE (3rd generation; 2nd the same size) | 375 | 336 | 39 |
+| 17 Pro Max | 420 | 336 | 84 |
+
+**One case still scrolls, by the numbers, not tried:** *Display Zoom* (iPhone Settings, Display) on a small iPhone makes the screen about 320 points high in landscape, less than 336.
+
+**Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test`, simulator build; the three sizes above on simulators (iOS 26.3; the app's minimum is iOS 18). **Not checked:** a real iPhone; any touch; portrait on screen (the code changes nothing there).
+
+**For Hugo, on your iPhone** (landscape): Menu: the six lines, down to *All actions*, show without scrolling.
+
 ## *Stand* on iPhone (14/12/2026)
 
 **Done in code on iPhone, waiting for Hugo's check.** Screenshots: [`screenshots-stand-iphone/`](../screenshots-stand-iphone/README.md), landscape, half size.

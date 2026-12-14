@@ -18,6 +18,10 @@ enum Look {
 
     static let line = CGFloat(Size.shared.LINE)
     static let header = CGFloat(Size.shared.HEADER)
+    /// The short menu in landscape, so that its six lines fit (`docs/DESIGN.md`, *Short menu*).
+    static let shortMenuHeader = CGFloat(Size.shared.SHORT_MENU_HEADER)
+    static let shortMenuLine = CGFloat(Size.shared.SHORT_MENU_LINE)
+    static let shortMenuGap = CGFloat(Size.shared.SHORT_MENU_GAP)
     static let button = CGFloat(Size.shared.BUTTON)
     static let mapButton = CGFloat(Size.shared.MAP_BUTTON)
     static let actionsButton = CGFloat(Size.shared.ACTIONS_BUTTON)

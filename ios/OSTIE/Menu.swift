@@ -28,6 +28,7 @@ struct PanelView: View {
     @Binding var panel: Panel?
     let place: LatLon?
     let theme: MapTheme
+    let landscape: Bool
     let here: Here
     /// What opened the maps screen wants said on it (*Keep the map*).
     let notice: String?
@@ -68,6 +69,9 @@ struct PanelView: View {
     @State var glyph = ""
     @FocusState var typing: Bool
 
+    /// The short menu in landscape is tighter than the other screens of the panel.
+    private var short: Bool { landscape && panel == .menu }
+
     var body: some View {
         let p = Palette.of(theme)
         VStack(alignment: .leading, spacing: 0) {
@@ -77,7 +81,7 @@ struct PanelView: View {
                 Spacer()
                 button("✕", p) { panel = nil }
             }
-            .padding(EdgeInsets(top: 6, leading: 14, bottom: 4, trailing: 8))
+            .padding(EdgeInsets(top: short ? 0 : 6, leading: 14, bottom: short ? 0 : 4, trailing: 8))
             ScrollViewReader { list in
                 ScrollView { VStack(alignment: .leading, spacing: 0) { content(p) } }
                     // The selected line of the maps screen stays in sight, as on Android.
@@ -408,7 +412,7 @@ struct PanelView: View {
                 Spacer()
                 if let value { Text(value).font(.system(size: Look.text, weight: .bold)).multilineTextAlignment(.trailing) }
             }
-            .padding(.horizontal, Look.padding).frame(minHeight: Look.line).contentShape(Rectangle())
+            .padding(.horizontal, Look.padding).frame(minHeight: short ? Look.shortMenuLine : Look.line).contentShape(Rectangle())
             .foregroundStyle(picked ? p.panel : p.ink)
             .background(picked ? p.ink : .clear)
         }
@@ -416,7 +420,7 @@ struct PanelView: View {
 
     private func button(_ label: String, _ p: Palette, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(label).font(.system(size: Look.text, weight: .bold)).frame(minWidth: Look.header, minHeight: Look.header)
+            Text(label).font(.system(size: Look.text, weight: .bold)).frame(minWidth: Look.header, minHeight: short ? Look.shortMenuHeader : Look.header)
                 .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
         }
     }
