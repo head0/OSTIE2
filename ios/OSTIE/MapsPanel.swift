@@ -42,7 +42,7 @@ extension PanelView {
         }
         ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
             if let heading = MapChooserKt.headingAbove(row: r, before: i > 0 ? rows[i - 1] : nil) {
-                section(Self.headingText(heading), first: i == 0)
+                section(Self.headingText(heading, r), first: i == 0)
             }
             let (name, details) = rowText(r)
             line(name, sub: details.isEmpty ? nil : details.joined(separator: " · "), picked: i == row) {
@@ -63,7 +63,7 @@ extension PanelView {
     /// Opened by *Keep the map*: on the first source, past the regions, as Android's `open`.
     func selectFirstSource() {
         guard notice != nil, case let .maps(tab, path) = panel else { return }
-        row = browsing(tab, path).rows.firstIndex { $0 is MapRowSource || $0 is MapRowAddSource } ?? 0
+        row = browsing(tab, path).rows.firstIndex { $0 is MapRowOpen || $0 is MapRowSource || $0 is MapRowAddSource } ?? 0
     }
 
     /// The buttons of the selected line, as Android's A, Y, X and B, three to a line: in landscape every line costs a map.
@@ -130,16 +130,21 @@ extension PanelView {
         case let group as MapRowGroup: panel = .maps(MapTab.download, state.path + [group.id])
         case let region as MapRowRegion: downloads.start(region.entry)
         case is MapRowImport: picking = true
-        case let source as MapRowSource:
-            if let area = Self.view(source.source, here) {
-                panel = .cut(source.source, area)
-            } else {
-                mapsMessage = tr("map_download_failed")
-            }
+        case let open as MapRowOpen: startCutScreen(open.open.source)
+        case let source as MapRowSource: startCutScreen(source.source)
         default:
             sourceName = ""
             sourceAddress = ""
             panel = .addSource
+        }
+    }
+
+    /// *Cut this view*, from an open source or one of my own: the screen that says how much it is.
+    private func startCutScreen(_ source: TileSource) {
+        if let area = Self.view(source, here) {
+            panel = .cut(source, area)
+        } else {
+            mapsMessage = tr("map_download_failed")
         }
     }
 
@@ -210,6 +215,8 @@ extension PanelView {
             Text(tileBytes.map { tr("cut_size", Int(tiles), Int(max(1, $0 * tiles / 1_000_000))) } ?? tr("cut_measuring", Int(tiles)))
                 .font(.system(size: Look.text)).padding(.horizontal, 14)
             if tooMany { note(tr("cut_too_many"), p) }
+            // What the provider asks to be shown with its images (D-103).
+            if let attribution = source.attribution { note(attribution, p) }
             note(tr("source_terms"), p)
             if let mapsMessage { note(mapsMessage, p) }
             HStack(spacing: 8) {
@@ -253,7 +260,7 @@ extension PanelView {
             wide(tr("source_add_confirm"), p, filled: true) {
                 let source = TileSource(name: sourceName.trimmingCharacters(in: .whitespaces),
                                         template: sourceAddress.trimmingCharacters(in: .whitespaces),
-                                        minZoom: 0, maxZoom: TileSource.companion.MAX_ZOOM)
+                                        minZoom: 0, maxZoom: TileSource.companion.MAX_ZOOM, attribution: nil)
                 guard source.isValid else {
                     mapsMessage = tr("source_invalid")
                     return
@@ -345,6 +352,7 @@ extension PanelView {
                 map.missing.isEmpty ? nil : tr("map_missing", map.missing.map(Self.partText).joined(separator: ", ")),
                 map.update ? tr("map_update_available") : nil,
                 map.photo ? tr("map_photo_mark") : nil,
+                map.map.attribution,
                 downloading,
                 Self.size(map.bytes),
                 map.map.addedAt.map { DateFormatter.localizedString(from: Date(timeIntervalSince1970: Double($0.int64Value) / 1000), dateStyle: .medium, timeStyle: .none) },
@@ -363,16 +371,21 @@ extension PanelView {
             // The zooms a source file gave (C7a); a typed source serves them all.
             let zooms = s.minZoom > 0 || s.maxZoom < TileSource.companion.MAX_ZOOM ? tr("source_zooms", Int(s.minZoom), Int(s.maxZoom)) : nil
             return (s.name, [tr("source_cut_here"), zooms].compactMap { $0 })
+        // D-103: who provides it, and the licence with the advice to read the terms.
+        case let open as MapRowOpen:
+            return (open.open.source.name, [open.open.attribution, tr("source_open_terms", open.open.licence)])
         case is MapRowImport: return (tr("import_file"), [])
         default: return (tr("source_add"), [])
         }
     }
 
-    static func headingText(_ heading: MapHeading) -> String {
+    /// Above the open sources, the country of `row` (D-103).
+    static func headingText(_ heading: MapHeading, _ row: MapRow) -> String {
         switch heading {
         case .official: tr("maps_official")
         case .own: tr("maps_own")
         case .available: tr("maps_available")
+        case .open: tr("maps_open", groupName((row as? MapRowOpen)?.open.country ?? ""))
         default: tr("maps_sources")
         }
     }

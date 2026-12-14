@@ -3,6 +3,18 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## Open sources of France and Luxembourg on iPhone (D-103, 14/12/2026)
+
+**Done in code on iPhone, waiting for Hugo's check.** Screenshots: [`screenshots-open-sources-iphone/`](../screenshots-open-sources-iphone/README.md), landscape, half size.
+
+As the section below lists *For the iPhone session*: **Maps › Download** shows *Open sources · France*, *Open sources · Luxembourg*, then *My sources*, from the core's `OpenSources`; each open source says who provides it and *Check the provider's terms of use · <licence>*. A source of one's own still needs a name. *Keep the map* opens the list on the sources. A cut keeps its attribution and shows it on the cutting panel and on its *My maps* line; *About* lists the open sources in the credits (the core's). Swift and iPhone strings only; no tile address in them.
+
+**The compatibility constructors can go:** the iPhone now calls `TileSource` and `InstalledMap` with `attribution`, so the two "signature before D-103, for Swift" constructors are no longer used by it (the core's session removes them).
+
+**Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test` (with `NoTileAddressElsewhereTest` and `IphoneWordsTest`), simulator build; on the iPhone 16e simulator, **a real cut from BD ORTHO** of a small area south of Metz (151 tiles, about 2 MB): the photo drawn, its line in *My maps* with the attribution. The screens were opened by a temporary launch argument, and *Download* pressed by `-cutGo`. **Not checked:** a real iPhone; **any touch**; a cut from Plan IGN or Luxembourg; portrait.
+
+**For Hugo, on your iPhone** (landscape): Menu → *My maps* → *Download*: the two groups, then yours. Zoom on a small area in France, *BD ORTHO (IGN)* → **Cut** → **Download**: the photo, and its line in *My maps* says *IGN – Géoplateforme*.
+
 ## Open aerial photos of France and Luxembourg (D-103, Android and core, 14/12/2026)
 
 **Done in code on Android, waiting for Hugo's check.** Screenshots: [`screenshots-open-sources/`](../screenshots-open-sources/README.md), half size.
