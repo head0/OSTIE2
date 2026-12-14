@@ -39,7 +39,7 @@ Le bouton **Carte** (les feuilles empilées), un **appui long sur Volume −**, 
 - **Grille**, **Relief**, **Courbes de niveau** : affichés ou non (*oui* / *non*).
 - **Garder cette zone hors ligne ›** et **Toutes mes cartes ›** ouvrent *Mes cartes*.
 
-Sur iPhone, le panneau n'a pas encore les vues photo : seulement **Grille**, **Relief**, **Courbes de niveau** et les deux liens.
+Sur iPhone il n'y a pas de touches de volume : **Vue suivante** est dans **Menu** → **Toutes les actions**, et le pourcentage se change avec **−** et **+**.
 
 La vue, le pourcentage et les trois interrupteurs sont gardés après un redémarrage. La recherche, l'altitude, le profil et la ligne de vue ne changent pas. L'aspect qu'avait chaque carte avant (*traits seuls*, *60 %*…) est gardé sur le téléphone mais n'est plus utilisé : la vue le remplace.
 
@@ -463,7 +463,6 @@ Les deux téléphones ont les mêmes écrans et les mêmes mots. Ce qui diffère
 
 | | Android | iPhone |
 | --- | --- | --- |
-| Vues photo dans le panneau Carte (*Photo*, *Lignes sur photo*, *Photo transparente*) et *Vue suivante* | oui | pas encore |
 | Sur verrouillage, touches de volume, manette et croix directionnelle | oui | non |
 | Écran : s'éteint normalement, ou reste allumé | non | oui |
 | Trace enregistrée téléphone verrouillé | pas encore | oui |

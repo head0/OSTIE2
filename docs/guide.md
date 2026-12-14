@@ -39,7 +39,7 @@ The **Map** button (the stacked sheets), a **long press on Volume −**, **Y** o
 - **Grid**, **Relief**, **Contour lines**: shown or not (*yes* / *no*).
 - **Keep this area offline ›** and **All my maps ›** open *My maps*.
 
-On iPhone the panel has no photo views for now: only **Grid**, **Relief**, **Contour lines** and the two links.
+On iPhone there are no volume keys: **Next view** is in **Menu** → **All actions**, and the percent is changed with **−** and **+**.
 
 The view, the percent and the three switches are kept after a restart. Search, altitude, profile and line of sight do not change. The look each map had before (*lines only*, *60 %*…) is kept on the phone but no longer used: the view replaces it.
 
@@ -463,7 +463,6 @@ Both phones have the same screens and words. What differs today:
 
 | | Android | iPhone |
 | --- | --- | --- |
-| Photo views in the Map panel (*Photo*, *Lines over photo*, *See-through photo*) and *Next view* | yes | not yet |
 | Over lock screen, Volume keys, gamepad and direction pad | yes | no |
 | Screen: switches off normally, or stays on | no | yes |
 | Track recorded with the phone locked | not yet | yes |
