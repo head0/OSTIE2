@@ -39,9 +39,9 @@ final class Grid: NSObject, MLNMapViewDelegate {
 
     /// The style to draw, or `nil` if the theme and the maps are the same as the last time.
     func changedStyle() -> URL? {
-        let maps = Maps.installed()
+        let maps = Maps.drawn()
         let theme = Maps.theme
-        let key = "\(theme) \(Maps.shows("relief")) \(Maps.shows("contours")) \(maps.map { [$0.file, $0.relief ?? "", $0.contours ?? ""] })"
+        let key = "\(theme) \(Maps.shows("relief")) \(Maps.shows("contours")) \(maps.map { [$0.file, $0.relief ?? "", $0.contours ?? "", "\($0.look)"] })"
         guard key != drawn else { return nil }
         drawn = key
         self.theme = theme

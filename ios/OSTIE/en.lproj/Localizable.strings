@@ -177,6 +177,7 @@
 "menu_group_settings" = "Settings";
 "menu_map_panel" = "Map view and layers";
 "menu_next_map" = "Next map on top";
+"menu_next_view" = "Next view";
 "menu_theme" = "Theme";
 "message_k_of_n" = "Message %1$ld of %2$ld";
 "messages_damaged" = "Damaged, ask for it again: message %1$@";
@@ -213,6 +214,7 @@
 "new_point" = "New point";
 "newer_version" = "Made by a newer OSTIE: update the app.";
 "no_connection" = "No connection: the ready-made regions cannot be listed. A map file can still be imported.";
+"no_photo" = "No photo on the phone: cut one out of a source in My maps";
 "not_a_map" = "This file is not a map, a map source or an MBTiles file";
 "nothing_found" = "No OSTIE text in what was pasted. Copy the message, then Paste again.";
 "nothing_new" = "Nothing new: everything is already on the phone.";
@@ -221,12 +223,16 @@
 "on_the_map" = "On the map";
 "one_by_one" = "One by one, for a radio";
 "open_group" = "Open";
+"open_map_france" = "IGN map (Plan IGN)";
+"open_photos_france" = "Aerial photos · France (IGN)";
+"open_photos_luxembourg" = "Aerial photos · Luxembourg";
 "part_contours" = "contours";
 "part_map" = "map";
 "part_names" = "names";
 "part_relief" = "relief";
 "paste_a_text" = "Paste a text";
 "paste_again" = "Paste again";
+"photo_visible_at" = "Photo visible at";
 "point_deleted" = "Point deleted";
 "point_name" = "Point %1$ld";
 "point_symbol" = "Symbol point…";
@@ -312,9 +318,6 @@
 "source_invalid" = "It takes a name, and an address that starts with https:// and contains {z}, {x} and {y}.";
 "source_name" = "Name";
 "source_no_answer" = "This source gave no map image for this area. Check its address.";
-"open_photos_france" = "Aerial photos · France (IGN)";
-"open_map_france" = "IGN map (Plan IGN)";
-"open_photos_luxembourg" = "Aerial photos · Luxembourg";
 "source_open_terms" = "Check the provider's terms of use · %1$@";
 "source_rename_invalid" = "It takes a name that no other source has.";
 "source_rename_title" = "Rename %1$@";
@@ -357,6 +360,11 @@
 "track_started" = "Track started";
 "track_stopped" = "Track saved";
 "under_the_position" = "Under the position";
+"view_lines_over_photo" = "Lines over photo";
+"view_map" = "Map";
+"view_now" = "View: %1$@";
+"view_photo" = "Photo";
+"view_see_through" = "See-through photo";
 "waiting_gps" = "Waiting for GPS…";
 "walk" = "Walk %1$@";
 "what_i_see" = "What I see";

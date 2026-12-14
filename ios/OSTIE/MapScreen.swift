@@ -529,9 +529,21 @@ enum Maps {
         UserDefaults.standard.object(forKey: layer) == nil || UserDefaults.standard.bool(forKey: layer)
     }
 
-    /// The maps of the maps folder in the order of its index, the lowest first as the style wants them.
-    static func installed() -> [StyleMap] {
-        MapFolder.index().maps.reversed().filter { !$0.leftOut }.map { map in
+    /// The view chosen in the Map panel, and how much of the photo the see-through view shows, in percent.
+    static var view: MapViewMode { MapViewMode.companion.stored(name: UserDefaults.standard.string(forKey: "map-view")) }
+    static var alpha: Int32 {
+        Int32(UserDefaults.standard.object(forKey: "see-through") as? Int ?? Int(SeeThrough.companion.OWN_DEFAULT))
+    }
+
+    /// The maps as the style draws them in the chosen view, the lowest first (the core's `arranged`).
+    static func drawn() -> [StyleMap] { MapViewsKt.arranged(maps: installed(), mode: view, alpha: alpha) }
+
+    /// A photo is on the phone: a map that is not drawn from data, cut out of a source.
+    static func hasPhoto() -> Bool { installed().contains { !$0.vector } }
+
+    /// The maps of the maps folder in the order of its index, the top one first.
+    private static func installed() -> [StyleMap] {
+        MapFolder.index().maps.filter { !$0.leftOut }.map { map in
             func path(_ ending: MapFolder.Ending) -> String? {
                 let url = MapFolder.file(map.stem, ending)
                 return MapFolder.exists(url) ? url.path : nil
