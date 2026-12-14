@@ -7,12 +7,18 @@ package ostie.core.map
  * country ("france", "luxembourg"), so the phones name it in their language.
  */
 data class OpenSource(
+    /** Its [TileSource.name] is the provider's own name (*BD ORTHO*), shown small under the plain one. */
     val source: TileSource,
     val country: String,
     /** The licence by its name, as the provider gives it. */
     val licence: String,
     /** The provider's page with the licence and the terms. */
     val terms: String,
+    /**
+     * The key of its plain name in each phone's words (*Aerial photos · France (IGN)*): nobody reads "ortho" as a
+     * photo (Hugo, 14/12/2026).
+     */
+    val nameKey: String,
 ) {
     val attribution: String get() = source.attribution.orEmpty()
 }
@@ -28,13 +34,14 @@ object OpenSources {
             "&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}"
     private const val LICENCE_OUVERTE = "Licence Ouverte 2.0"
 
+    /** Within a country, the photos first, the drawn map after. */
     val all: List<OpenSource> =
         listOf(
             // BD ORTHO, 20 cm: Licence Ouverte 2.0 (data.gouv.fr, IGN); the Géoplateforme WMTS has no key and no limit
             // of use (cartes.gouv.fr/cgu, annex 3, article 3.2).
             OpenSource(
                 TileSource(
-                    "BD ORTHO (IGN)",
+                    "BD ORTHO",
                     "$IGN_WMTS&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&FORMAT=image/jpeg",
                     0,
                     19,
@@ -43,6 +50,7 @@ object OpenSources {
                 "france",
                 LICENCE_OUVERTE,
                 IGN_TERMS,
+                "open_photos_france",
             ),
             // Plan IGN, IGN's own drawn map: the same licence and the same service.
             OpenSource(
@@ -56,12 +64,13 @@ object OpenSources {
                 "france",
                 LICENCE_OUVERTE,
                 IGN_TERMS,
+                "open_map_france",
             ),
             // The latest orthophoto of the ACT, 10 cm: CC0 (data.public.lu); its WMTS says fees and access constraints
             // "none", no key.
             OpenSource(
                 TileSource(
-                    "Orthophoto (ACT)",
+                    "Orthophoto ACT",
                     "https://wmts1.geoportail.lu/opendata/wmts/ortho_latest/GLOBAL_WEBMERCATOR_4_V3/{z}/{x}/{y}.jpeg",
                     0,
                     21,
@@ -70,6 +79,7 @@ object OpenSources {
                 "luxembourg",
                 "CC0 1.0",
                 "https://data.public.lu/en/datasets/bd-l-ortho-webservices-wms-et-wmts/",
+                "open_photos_luxembourg",
             ),
         )
 }

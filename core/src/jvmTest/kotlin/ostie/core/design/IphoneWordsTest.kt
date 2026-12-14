@@ -21,6 +21,24 @@ class IphoneWordsTest {
     }
 
     @Test
+    fun theOpenSourcesHavePlainNamesOnBothPhonesInBothLanguages() {
+        val names =
+            mapOf(
+                "open_photos_france" to ("Aerial photos · France (IGN)" to "Photos aériennes · France (IGN)"),
+                "open_map_france" to ("IGN map (Plan IGN)" to "Carte IGN (Plan IGN)"),
+                "open_photos_luxembourg" to ("Aerial photos · Luxembourg" to "Photos aériennes · Luxembourg"),
+            )
+        assertEquals(
+            names.keys.toList(),
+            ostie.core.map.OpenSources.all
+                .map { it.nameKey },
+        )
+        for ((words, english) in listOf(en to true, fr to false, android("") to true, android("-fr") to false)) {
+            for ((key, name) in names) assertEquals(if (english) name.first else name.second, words[key], key)
+        }
+    }
+
+    @Test
     fun everyKeyAViewNamesExists() {
         val call = Regex("""\btrN?\("([A-Za-z0-9_]+)(\\\()?""")
         val missing =

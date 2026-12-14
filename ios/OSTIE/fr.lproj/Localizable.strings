@@ -312,6 +312,9 @@
 "source_invalid" = "Il faut un nom, et une adresse qui commence par https:// et contient {z}, {x} et {y}.";
 "source_name" = "Nom";
 "source_no_answer" = "Cette source n'a donné aucune image de carte pour cette zone. Vérifie son adresse.";
+"open_photos_france" = "Photos aériennes · France (IGN)";
+"open_map_france" = "Carte IGN (Plan IGN)";
+"open_photos_luxembourg" = "Photos aériennes · Luxembourg";
 "source_open_terms" = "Vérifie les conditions d'utilisation du fournisseur · %1$@";
 "source_rename_invalid" = "Il faut un nom qu'aucune autre source n'a.";
 "source_rename_title" = "Renommer %1$@";

@@ -24,6 +24,21 @@ Android calls them; only the views' names (`MapViewMode.label`, Android strings)
 - **Map panel:** its lines are `MapViewsKt.layerLines(l: MapLayers(view:alpha:grid:relief:contours:hasPhoto:))`; `hasPhoto` is whether a map on the phone is not `vector`. Draw `LayerLineView` with the view's name (Android's keys `view_map`, `view_photo`, `view_lines_over_photo`, `view_see_through`), a check on the current one; `LayerLineAlpha` as *Photo visible at* (`photo_visible_at`) with the percent and − / + calling `PhotoPercent.shared.by(alpha:by:)`, a press calling `pressed(alpha:)`. Grid, relief, contours, keep the area and all my maps as the iPhone has them now. A change of view or percent restyles the map.
 - **Next view:** where the iPhone has Android's Volume −, `MapViewsKt.nextView(mode:hasPhoto:)`; `null` means no photo (`no_photo`), else say `view_now` with the view's name.
 
+## The open sources get plain names (Android and core, 14/12/2026)
+
+**Done in code on Android, waiting for Hugo's check.** Screenshots: [`screenshots-open-sources-names/`](../screenshots-open-sources-names/README.md), half size.
+
+Hugo read "BD ORTHO (IGN)", "Plan IGN", "Orthophoto (ACT)" and saw no photos. The list now shows *Aerial photos · France (IGN)* / *Photos aériennes · France (IGN)*, *IGN map (Plan IGN)* / *Carte IGN (Plan IGN)*, *Aerial photos · Luxembourg* / *Photos aériennes · Luxembourg*; photos first in each country. The provider's own name (*BD ORTHO*, *Plan IGN*, *Orthophoto ACT*, now `TileSource.name`) is in the small line with the provider, then the licence line; the attribution kept with a cut is unchanged. A map already cut keeps its name.
+
+How: each `OpenSource` has a `nameKey` (`open_photos_france`, `open_map_france`, `open_photos_luxembourg`) that each phone resolves in its own words, the same keys and texts on both (`IphoneWordsTest` checks the three names in both languages on both phones). The core does not know the phone's language, so the iPhone cannot show them without a Swift change. The cutting panel's title uses the plain name too.
+
+**Checked:** `ktlintCheck`, `:transport:build`, `:app:testDebugUnitTest`, `:app:assembleDebug`, `:core:jvmTest` (only the two `MapStyleSameAsAndroidTest` tests fail, as before on this PC); the list on the emulator in English, in French and in red night. **Not checked:** the S7; portrait.
+
+**For the iPhone session** (the words are already in both `Localizable.strings`; until then the iPhone shows the provider's name, *BD ORTHO*, as the line's name):
+- `MapsPanel.swift`, `rowText`, `case let open as MapRowOpen`: the name is `tr(open.open.nameKey)`; the first small line is `"\(open.open.source.name) · \(open.open.attribution)"`, then `tr("source_open_terms", open.open.licence)` as today.
+- `Menu.swift`, `case let .cut(source, _)`: the title takes `tr(open.nameKey)` when `OpenSources.shared.all` has an entry whose `source` equals `source`, else `source.name`.
+- `Cutter.swift` names the map it installs `source.name`: for an open source use the plain name the same way, so the *My maps* line does not read *BD ORTHO*.
+
 ## READMEs and user guides brought up to date (docs only, 14/12/2026)
 
 **Done.** `README.md` rewritten: what OSTIE is and for whom, what it does today on each phone, what it does not do (D-67), how to get it (the CI APK; the iPhone app from Xcode), a short user manual pointing to the guides, then the layout, build and test, where things are written, the licence. `docs/guide.md` and `docs/guide.fr.md` brought to main as of today: the short menu's six lines, *Stand* with *Rings*, *Sector* (short way, *Other side*) and *Move*, the point sheet's order, walking time, the hunting symbols, *Position, sun and moon* in Settings, the track on iPhone, and a closing table of what differs between Android and iPhone. The same day: the README of `head0/OSTIE-Maps` and a *paused* notice on `head0/OSTIE`. No code changed.

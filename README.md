@@ -39,7 +39,7 @@ The detailed state, with how each part was checked and what is still to check on
 - **Regions to download** from the [OSTIE maps catalogue](https://github.com/head0/OSTIE-Maps): Luxembourg and the regions of France, in a tree by country. Each region comes with its relief (hillshade), contour lines (every 5 m where the elevation data allows it) and its place names for the search.
 - **Several maps at once**, stacked; a light world map under them all.
 - **Your own maps:** a map file (`.pmtiles`), an MBTiles file made on a computer, a map source file of Mobile Atlas Creator or ATAK, or an area cut from a map server you add yourself.
-- **Open sources of France and Luxembourg** (D-103): IGN's aerial photos (BD ORTHO) and Plan IGN, and the aerial photos of Luxembourg's cadastre, cut on the phone for the area you choose, with the provider's attribution kept.
+- **Open sources of France and Luxembourg** (D-103): *Aerial photos · France (IGN)* (BD ORTHO), *IGN map (Plan IGN)* and *Aerial photos · Luxembourg* (the cadastre's orthophoto), cut on the phone for the area you choose, with the provider's attribution kept.
 - **The Map panel:** what you see (map, photo, lines over photo, see-through photo; the photo views are on Android only for now), grid, relief and contour lines on or off.
 - **Three themes:** day, night and red night. The night themes have their own map colours, not a dark film.
 
@@ -80,7 +80,7 @@ Screens from the Android emulator at the Galaxy S7's size, and the iPhone 16e si
 - **No team mode.** Shared positions, groups, chat, SOS, push-to-talk, mesh and LoRa radios are **shelved** since December 2026 ([D-67](docs/DECISIONS.md)): existing apps cover that ground. Their specifications, formats and test vectors stay in the repository; no code is written for them.
 - **No routing** along paths and roads yet: *Go there* shows the straight line. Routing and places by kind (water points, for example) are planned ([plan](docs/PLAN-phase2.md)).
 - **No GPX, KML or GeoJSON** import or export for now (parked, D-68). A whole session cannot be given as a file.
-- **No Google**, anywhere (D-29, D-65), and no tile server address built into the app: it only offers the open sources listed in the guide (D-65, D-66, D-103).
+- **No Google**, anywhere (D-29, D-65), and no tile server address built into the app but those of the open sources of France and Luxembourg it offers (D-103); any other source is one you add yourself.
 - **Not a safety device.** Rings, sectors, sight lines and sun times are drawings and estimates. The rules of the hunt, the place and the season are yours to check.
 
 ## Getting it

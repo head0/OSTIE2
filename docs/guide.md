@@ -190,9 +190,9 @@ OSTIE offers the open aerial photos of France and Luxembourg itself (D-103): **M
 
 | In OSTIE | What it is | Licence | Provider's terms |
 | --- | --- | --- | --- |
-| **BD ORTHO (IGN)** | IGN aerial photos of France, 20 cm | Licence Ouverte 2.0 | [cartes.gouv.fr/cgu](https://cartes.gouv.fr/cgu/) |
-| **Plan IGN** | IGN's own drawn map of France | Licence Ouverte 2.0 | [cartes.gouv.fr/cgu](https://cartes.gouv.fr/cgu/) |
-| **Orthophoto (ACT)** | The latest aerial photos of Luxembourg, by the Administration du cadastre et de la topographie, 10 cm | CC0 1.0 | [data.public.lu](https://data.public.lu/en/datasets/bd-l-ortho-webservices-wms-et-wmts/) |
+| **Aerial photos · France (IGN)** | IGN's aerial photos of France (BD ORTHO), 20 cm | Licence Ouverte 2.0 | [cartes.gouv.fr/cgu](https://cartes.gouv.fr/cgu/) |
+| **IGN map (Plan IGN)** | IGN's own drawn map of France | Licence Ouverte 2.0 | [cartes.gouv.fr/cgu](https://cartes.gouv.fr/cgu/) |
+| **Aerial photos · Luxembourg** | The latest aerial photos of Luxembourg (Orthophoto ACT), by the Administration du cadastre et de la topographie, 10 cm | CC0 1.0 | [data.public.lu](https://data.public.lu/en/datasets/bd-l-ortho-webservices-wms-et-wmts/) |
 
 **Check the provider's terms of use** before keeping its images: OSTIE checked them when it added each source (December 2026) and promises neither that they stay the same nor that the service still answers.
 

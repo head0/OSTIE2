@@ -146,6 +146,9 @@
     <string name="maps_own">Mes cartes perso</string>
     <string name="maps_sources">Mes sources</string>
     <string name="maps_open">Sources ouvertes · %1$s</string>
+    <string name="open_photos_france">Photos aériennes · France (IGN)</string>
+    <string name="open_map_france">Carte IGN (Plan IGN)</string>
+    <string name="open_photos_luxembourg">Photos aériennes · Luxembourg</string>
     <string name="source_open_terms">Vérifie les conditions d\'utilisation du fournisseur · %1$s</string>
     <string name="map_photo_mark">Photo</string>
     <string name="maps_available">Régions toutes faites</string>
