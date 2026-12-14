@@ -247,6 +247,7 @@
 "sector_aim" = "From the point: %1$@ · %2$@ mag";
 "sector_cancel" = "Cancel";
 "sector_first_edge" = "Move the map to the first edge, then set it.";
+"sector_flip" = "Other side";
 "sector_none" = "No sector";
 "sector_not_safety" = "A drawing, not a safety device.";
 "sector_second_edge" = "Move the map to the second edge, at the range, then set it.";

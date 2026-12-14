@@ -247,6 +247,7 @@
 "sector_aim" = "Depuis le point : %1$@ · %2$@ mag";
 "sector_cancel" = "Annuler";
 "sector_first_edge" = "Déplace la carte sur le premier bord, puis pose-le.";
+"sector_flip" = "Autre côté";
 "sector_none" = "Pas de secteur";
 "sector_not_safety" = "Un dessin, pas un dispositif de sécurité.";
 "sector_second_edge" = "Déplace la carte sur le second bord, à la portée, puis pose-le.";

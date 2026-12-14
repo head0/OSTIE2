@@ -24,6 +24,8 @@ final class Tools: ObservableObject {
         var sectorOf: String?
         var stand: LatLon?
         var sector: Bool { sectorOf != nil }
+        /// *Other side*: the sector is the side wider than a half turn (the core's `shortWay`).
+        var wide = false
         /// The point being moved: it takes the place under the crosshair.
         var moveOf: String?
         var area: Bool { kind == Kinds.shared.AREA }
@@ -61,7 +63,7 @@ final class Tools: ObservableObject {
         draft = nil
         guard d.moveOf == nil, d.enough else { return } // a sector half set is dropped, the point keeps the one it had
         if let id = d.sectorOf, let stand = d.stand {
-            if let sector = PointSector.shared.of(stand: stand, first: d.points[0], second: d.points[1]) { Self.keep(sector, on: id) }
+            if let sector = PointSector.shared.of(stand: stand, first: d.points[0], second: d.points[1], wide: d.wide) { Self.keep(sector, on: id) }
         } else {
             save(d.kind, d.colour, d.points)
         }
@@ -244,7 +246,7 @@ final class ToolLayers {
         // Being set: a line to the crosshair until the first edge, then the sector from that edge to the crosshair.
         if let draft, let stand = draft.stand, let aim = draft.points.count > 1 ? draft.points[1] : crosshair {
             if let first = draft.points.first {
-                if let sector = PointSector.shared.of(stand: stand, first: first, second: aim) { shapes.append(wedge(stand, sector)) }
+                if let sector = PointSector.shared.of(stand: stand, first: first, second: aim, wide: draft.wide) { shapes.append(wedge(stand, sector)) }
             } else {
                 var c = [stand, aim].map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
                 shapes.append(MLNPolylineFeature(coordinates: &c, count: 2))
@@ -577,7 +579,11 @@ struct DrawPanel: View {
         .font(.system(size: Look.text)).fixedSize(horizontal: false, vertical: true)
         .padding(EdgeInsets(top: 6, leading: Look.padding, bottom: 0, trailing: Look.padding))
         VStack(spacing: 8) {
-            key(tr("sector_set_edge"), p, height: Look.drawMainKey, main: true) { if let place { tools.setEdge(place) } }
+            HStack(spacing: 8) {
+                key(tr("sector_set_edge"), p, height: Look.drawMainKey, main: true) { if let place { tools.setEdge(place) } }
+                // Before the second edge only: setting it keeps the side shown and closes the panel.
+                key(tr("sector_flip"), p, height: Look.drawMainKey) { tools.draft?.wide.toggle() }
+            }
             // Three to a line where the words fit; else the last alone, rather than shrunk or cut.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) { undo(d, p); noSector(p); cancel(p) }
