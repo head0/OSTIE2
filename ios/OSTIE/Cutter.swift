@@ -46,7 +46,7 @@ final class Cutter: ObservableObject {
     /// Downloads the area and installs it on top; `done` says how it ended.
     func cut(_ source: TileSource, _ area: TileArea, done: @escaping (Result) -> Void) {
         cancel()
-        running = (source.name, 0)
+        running = (source.plainName, 0)
         // Unlike Android, iOS stops an app soon after it leaves the screen: OSTIE asks for the short grace iOS gives,
         // then the cut waits and goes on when OSTIE comes back, the tiles cut off meanwhile tried again at the end.
         grace = UIApplication.shared.beginBackgroundTask(withName: "Cut") { [weak self] in self?.endGrace() }
@@ -115,7 +115,7 @@ final class Cutter: ObservableObject {
                     }
                 }
                 done += batch.count
-                if pass == 0 { running = (source.name, min(1, Double(done) / Double(tiles.count))) }
+                if pass == 0 { running = (source.plainName, min(1, Double(done) / Double(tiles.count))) }
             }
             left = lost
         }
@@ -142,7 +142,7 @@ final class Cutter: ObservableObject {
         guard MapFolder.fault(target) == nil else { return .failed }
         let kept = MapFolder.folder.appendingPathComponent("area.map")
         MapFolder.move(target, to: kept)
-        return MapFolder.add(kept, name: source.name, attribution: source.attribution) ? .installed(missing: left.count, total: tiles.count) : .failed
+        return MapFolder.add(kept, name: source.plainName, attribution: source.attribution) ? .installed(missing: left.count, total: tiles.count) : .failed
     }
 
     /// One tile image, or `nil` when the server says it has none there (404, 204: the sea, outside its coverage).
@@ -158,4 +158,9 @@ final class Cutter: ObservableObject {
         default: throw Lost()
         }
     }
+}
+
+extension TileSource {
+    /// An open source's plain name (D-103); one of my own keeps the name I gave it.
+    var plainName: String { OpenSources.shared.all.first { $0.source == self }.map { tr($0.nameKey) } ?? name }
 }
