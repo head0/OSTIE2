@@ -190,9 +190,9 @@ OSTIE propose lui-même les photos aériennes ouvertes de la France et du Luxemb
 
 | Dans OSTIE | Ce que c'est | Licence | Conditions du fournisseur |
 | --- | --- | --- | --- |
-| **BD ORTHO (IGN)** | Les photos aériennes de la France par l'IGN, 20 cm | Licence Ouverte 2.0 | [cartes.gouv.fr/cgu](https://cartes.gouv.fr/cgu/) |
-| **Plan IGN** | La carte dessinée de l'IGN | Licence Ouverte 2.0 | [cartes.gouv.fr/cgu](https://cartes.gouv.fr/cgu/) |
-| **Orthophoto (ACT)** | Les dernières photos aériennes du Luxembourg, par l'Administration du cadastre et de la topographie, 10 cm | CC0 1.0 | [data.public.lu](https://data.public.lu/fr/datasets/bd-l-ortho-webservices-wms-et-wmts/) |
+| **Photos aériennes · France (IGN)** | Les photos aériennes de la France par l'IGN (BD ORTHO), 20 cm | Licence Ouverte 2.0 | [cartes.gouv.fr/cgu](https://cartes.gouv.fr/cgu/) |
+| **Carte IGN (Plan IGN)** | La carte dessinée de l'IGN | Licence Ouverte 2.0 | [cartes.gouv.fr/cgu](https://cartes.gouv.fr/cgu/) |
+| **Photos aériennes · Luxembourg** | Les dernières photos aériennes du Luxembourg (Orthophoto ACT), par l'Administration du cadastre et de la topographie, 10 cm | CC0 1.0 | [data.public.lu](https://data.public.lu/fr/datasets/bd-l-ortho-webservices-wms-et-wmts/) |
 
 **Vérifie les conditions d'utilisation du fournisseur** avant de garder ses images : OSTIE les a lues en ajoutant chaque source (décembre 2026) et ne garantit ni qu'elles restent les mêmes ni que le service répond encore.
 
