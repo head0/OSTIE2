@@ -1,6 +1,6 @@
 # OSTIE pour les nuls
 
-*Version française du [guide en anglais](guide.md). État du 09/12/2026 : ce guide décrit ce que l'appli fait aujourd'hui, pas ce qui est prévu.*
+*Version française du [guide en anglais](guide.md). État du 14/12/2026 : ce guide décrit ce que l'appli fait aujourd'hui, pas ce qui est prévu, sur Android et sur iPhone. Là où les deux téléphones diffèrent, le guide le dit ; la liste est dans *Android et iPhone*, à la fin.*
 
 OSTIE est une carte qui marche sans réseau. Tu télécharges une région une fois ; ensuite tu peux te repérer, poser des points, mesurer et enregistrer ton trajet en mode avion. Rien ne sort du téléphone.
 
@@ -38,6 +38,8 @@ Le bouton **Carte** (les feuilles empilées), un **appui long sur Volume −**, 
 - **Volume −** (appui court) passe à la vue suivante et la nomme dans un court message ; sans photo, il le dit.
 - **Grille**, **Relief**, **Courbes de niveau** : affichés ou non (*oui* / *non*).
 - **Garder cette zone hors ligne ›** et **Toutes mes cartes ›** ouvrent *Mes cartes*.
+
+Sur iPhone, le panneau n'a pas encore les vues photo : seulement **Grille**, **Relief**, **Courbes de niveau** et les deux liens.
 
 La vue, le pourcentage et les trois interrupteurs sont gardés après un redémarrage. La recherche, l'altitude, le profil et la ligne de vue ne changent pas. L'aspect qu'avait chaque carte avant (*traits seuls*, *60 %*…) est gardé sur le téléphone mais n'est plus utilisé : la vue le remplace.
 
@@ -200,9 +202,9 @@ OSTIE propose lui-même les photos aériennes ouvertes de la France et du Luxemb
 
 Un autre serveur que tu connais s'ajoute toujours à la main sous *Mes sources* (**Ajouter une source de carte…**, avec un nom).
 
-### Garder OSTIE utilisable par-dessus l'écran de verrouillage
+### Garder OSTIE utilisable par-dessus l'écran de verrouillage (Android)
 
-**Menu** → **Réglages** → **Sur écran verrouillé** (la ligne dit *non*) l'allume ; la même ligne l'éteint. L'avertissement ci-dessous est écrit juste sous la ligne. C'est éteint au départ et le choix est gardé après un redémarrage. La ligne est aussi dans **Toutes les actions**.
+**Menu** → **Réglages** → **Sur verrouillage** (la ligne dit *non*) l'allume ; la même ligne l'éteint. L'avertissement ci-dessous est écrit juste sous la ligne. C'est éteint au départ et le choix est gardé après un redémarrage. La ligne est aussi dans **Toutes les actions**.
 
 Quand c'est allumé, l'écran s'éteint comme d'habitude, et en rallumant le téléphone tu retrouves OSTIE tout de suite, sans taper le mot de passe. **Quiconque rallume le téléphone voit ta carte, ta position et tes points sans le mot de passe.** Le téléphone reste verrouillé pour tout le reste : la touche Accueil ou une autre application demande le mot de passe. Importer un fichier carte ouvre le sélecteur de fichiers du téléphone, qui demande d'abord le mot de passe.
 
@@ -212,8 +214,8 @@ Quand c'est allumé, l'écran s'éteint comme d'habitude, et en rallumant le té
 | --- | --- |
 | Au centre | Le **réticule** (une petite croix). Tout se fait « là où est le réticule » : tu déplaces la carte dessous, pas l'inverse. |
 | En haut à gauche | La **position du réticule**, en grand, en MGRS. La ligne dessous donne la version courte (« 92 99-6 », facile à dire à la voix) et l'**altitude** du sol à cet endroit (« 524 m alt. ») ; la ligne suivante, dès que le GPS a une position, à quelle distance le réticule est de toi et dans quelle direction (« De moi : 1.9 km · 104° mag », un cap magnétique). |
-| En bas à gauche | Trois **boutons** ronds : **zoom avant** (+), **zoom arrière** (−) et **Ma position** (la cible). En paysage ils sont en ligne le long du bas, en portrait l'un au-dessus de l'autre. Puis le crédit de la carte (OpenStreetMap). |
-| En bas à droite | **Menu** (trois traits), **Chercher** (la loupe), **Carte** (les feuilles empilées : il ouvre le panneau Carte, plus bas), et le grand bouton orange **Actions**, qui ouvre la roue (plus bas). Quand une manette est branchée, la lettre du bouton de la manette qui fait la même chose est écrite dans une petite étiquette sur le bouton ; sans manette, il n'y a aucune lettre nulle part. |
+| En bas à gauche | Trois **boutons** ronds : **zoom avant** (+), **zoom arrière** (−) et **Ma position** (la cible). En paysage ils sont en ligne le long du bas, en portrait l'un au-dessus de l'autre. Les crédits de la carte sont dans **Réglages** → **À propos, licences** (D-90). |
+| À droite | En paysage, une colonne le long du bord droit : **Menu** (trois traits), **Chercher** (la loupe), **Carte** (les feuilles empilées : il ouvre le panneau Carte, plus bas), et le grand bouton orange **Actions**, qui ouvre la roue (plus bas). Quand une manette est branchée, la lettre du bouton de la manette qui fait la même chose est écrite dans une petite étiquette sur le bouton ; sans manette, il n'y a aucune lettre nulle part. |
 | Sur la carte | La **grille** : des traits sombres fins avec des numéros (voir plus bas). |
 
 Tu déplaces la carte avec un doigt et tu zoomes avec deux, comme partout, ou avec les boutons + et −.
@@ -240,7 +242,7 @@ Touche une action pour la faire ; touche la carte autour, ou **Retour**, pour fe
 
 ### Le menu court
 
-**Menu** ouvre un menu court : **Mes points et traces**, **Envoyer ou coller**, **Mes cartes**, **Réglages** et **Toutes les actions**. **Toutes les actions** est le menu de toutes les actions, en trois groupes, comme avant : dans ce guide, **Menu** → **Grille** veut dire **Menu** → **Toutes les actions** → **Grille**. **Retour** (ou **B**) y ramène au menu court.
+**Menu** ouvre un menu court de six lignes : **Mes points et traces**, **Affût** (un point pour la chasse, voir *Affût : cercles et secteur* en section 5), **Envoyer ou coller**, **Mes cartes**, **Réglages** et **Toutes les actions**. En paysage, les six lignes tiennent sans défiler. **Toutes les actions** est le menu de toutes les actions, en trois groupes (**Carte**, **Points et mesures**, **Réglages**) : dans ce guide, **Menu** → **Grille** veut dire **Menu** → **Toutes les actions** → **Grille**. **Retour** (ou **B**) y ramène au menu court.
 
 ### Mes points et traces
 
@@ -250,7 +252,9 @@ Touche une ligne (ou **OK**) pour ouvrir sa fiche :
 
 | Fiche d'un point | Fiche d'une trace | Fiche d'une ligne ou d'une zone |
 | --- | --- | --- |
-| **Y aller**, **Voir sur la carte**, **Changer le symbole**, **Renommer**, **Copier la position**, **Sur la carte** *oui*/*non*, **Supprimer** | **Sur la carte** *oui*/*non*, **Voir sur la carte**, **Renommer**, **Supprimer** | **Voir sur la carte**, **Renommer**, **Couleur** (chaque appui, la couleur suivante), **Sur la carte** *oui*/*non*, **Supprimer** |
+| **Y aller**, **Voir sur la carte**, **Changer le symbole**, **Cercles**, **Secteur**, **Renommer**, **Déplacer**, **Copier la position**, **Sur la carte** *oui*/*non*, **Supprimer** | **Sur la carte** *oui*/*non*, **Voir sur la carte**, **Renommer**, **Supprimer** | **Voir sur la carte**, **Renommer**, **Couleur** (chaque appui, la couleur suivante), **Sur la carte** *oui*/*non*, **Supprimer** |
+
+La fiche d'un point, d'une ligne ou d'une zone donne aussi le **temps de marche** (*Marche ≈ 25 min*) : de toi jusqu'au point, le long de la ligne, autour de la zone (voir *Mesurer*). **Cercles**, **Secteur** et **Déplacer** sont expliqués dans *Affût : cercles et secteur* (section 5).
 
 **Supprimer** demande d'abord, sur **Annuler** : va à droite sur **Supprimer** et valide. Une trace en cours d'enregistrement s'arrête quand on la supprime. **Renommer** ouvre le clavier ; **OK** (ou la coche du clavier) garde le nouveau nom. **Retour** revient d'un écran ; la croix ferme tout.
 
@@ -261,9 +265,9 @@ Touche une ligne (ou **OK**) pour ouvrir sa fiche :
 - **Thème** : Jour, Nuit, Nuit rouge (plus bas).
 - **Format de position** : MGRS, Lat, lon ou D° M′ S″, chacun avec la position du réticule écrite dedans. C'est le format affiché en haut à gauche.
 - **Angles** : **Degrés**, ou **Millièmes**, 6400 pour un tour (90° se lit 1600 mil). Tous les azimuts de l'application suivent.
-- **Sur la carte** : Grille, *oui* ou *non*. **Ce qui s'affiche sur la carte ›** dit ce que contient le bloc sous la position : **Altitude du sol** et **Distance et azimut** (*oui* au départ), **Contre-azimut** et **Pente et orientation** (*non* au départ). Sur Android, la même page a les **Pastilles d'état** du soleil et de la lune (plus bas).
-- **Ce téléphone** : Sur écran verrouillé, avec ce que cela laisse voir écrit dessous (*Garder OSTIE utilisable par-dessus l'écran de verrouillage*, plus haut).
-- **Touches de volume ›** : ce que font Volume + et Volume −, en appui court et long. Il n'y a rien à choisir.
+- **Sur la carte** : Grille, *oui* ou *non*. **Position, soleil et lune ›** ouvre une page en deux parties. **Sous la position** dit ce que contient le bloc sous la position : **Altitude du sol** et **Distance et azimut** (*oui* au départ), **Contre-azimut** et **Pente et orientation** (*non* au départ). **Soleil et lune** choisit les pastilles du soleil et de la lune (voir *Soleil et lune*, après la section 9).
+- **Ce téléphone** (Android) : Sur verrouillage, avec ce que cela laisse voir écrit dessous (*Garder OSTIE utilisable par-dessus l'écran de verrouillage*, plus haut). Sur iPhone, au même endroit, **Écran** : *S'éteint normalement*, ou *Reste allumé tant qu'OSTIE est devant* (au départ).
+- **Touches de volume ›** (Android) : ce que font Volume + et Volume −, en appui court et long. Il n'y a rien à choisir.
 - **À propos, licences ›** : la version d'OSTIE, sa licence, d'où viennent les données des cartes.
 
 Le relief et les courbes de niveau sont dans le panneau Carte. Chaque choix est gardé après un redémarrage, là où il l'était avant.
@@ -321,6 +325,7 @@ Pour un point avec un symbole : **Menu** → **Point symbole…**, choisis, puis
 | Symboles | Pour quoi |
 | --- | --- |
 | Du quotidien | Danger, point de ralliement, ressource, véhicule, personne, eau, soins, observation. |
+| Chasse | Mirador, affût, gibier vu, tir, sang, retrouvé. |
 | OTAN | La forme et la couleur disent **qui** : rectangle bleu = ami, losange rouge = hostile, carré vert = neutre, trèfle jaune = inconnu. Le dessin dedans dit **quoi** : vide = unité, croix en X = infanterie, ovale = blindé, croix droite = santé. |
 | Perso | Le crayon, en dernier : tape un émoji ou 1 à 3 lettres (« PC », « ⛺ »). |
 
@@ -337,7 +342,7 @@ Une **ligne** est un tracé fait à la main : un itinéraire à suivre, une limi
 **Au doigt.** Ouvre la roue (bouton orange **Actions**), puis **Ligne** ou **Zone**. Un panneau s'ouvre à côté de la carte (paysage) ou dessous (portrait).
 1. Déplace la carte jusqu'à mettre le réticule sur le premier endroit, puis **Ajouter un point ici**.
 2. Va à l'endroit suivant, **Ajouter un point ici** encore. Le tracé suit le réticule ; chaque point a une pastille.
-3. **Annuler** retire le dernier point. **Couleur** passe à la suivante des huit couleurs (rouge, orange, jaune, vert, bleu, violet, noir, blanc).
+3. **Revenir** retire le dernier point. **Couleur** passe à la suivante des huit couleurs (rouge, orange, jaune, vert, bleu, violet, noir, blanc).
 4. **Terminé** la garde. Une ligne demande 2 points, une zone 3 ; avant, Terminé ne fait rien.
 
 Le haut du panneau montre le nombre de points, la longueur et, pour une zone, sa surface (m², ha, puis km²).
@@ -346,7 +351,18 @@ Le haut du panneau montre le nombre de points, la longueur et, pour une zone, sa
 
 Rien n'est écrit avant **Terminé** : un dessin pas fini quand OSTIE est fermé ou arrêté est perdu.
 
-**Ensuite.** La forme est enregistrée sous *Ligne 1*, *Zone 1*… Elle est dessinée sur la carte sous les points et au-dessus des traces. Elle est dans **Menu** → **Mes points et traces**, onglet **Lignes** : on la renomme, change sa couleur, la cache ou la supprime là (voir *Mes points et traces*).
+**Ensuite.** La forme est enregistrée sous *Ligne 1*, *Zone 1*… Elle est dessinée sur la carte sous les points et au-dessus des traces, une zone avec son nom dedans. Elle est dans **Menu** → **Mes points et traces**, onglet **Lignes** : on la renomme, change sa couleur, la cache ou la supprime là (voir *Mes points et traces*).
+
+### Affût : cercles et secteur
+
+**Menu** → **Affût** (aussi dans **Toutes les actions**, sous *Points et mesures*) pose un point au réticule avec le symbole *Affût* de la chasse et ouvre sa fiche avec **Cercles** et **Secteur** en premier. Tout autre point a les deux mêmes lignes dans sa fiche, après **Changer le symbole**.
+
+- **Cercles** : chaque appui donne le jeu de cercles suivant autour du point : 50 et 100 m, 100 et 200 m, 100, 200 et 300 m, 200 et 400 m, 250 et 500 m, 500 m et 1 km, puis aucun à nouveau. La fiche montre le jeu choisi.
+- **Secteur** : la carte va au point et un panneau s'ouvre. Déplace la carte sur le premier bord, **Poser ce bord** ; puis sur le second bord, à la portée voulue, **Poser ce bord** encore. Le secteur est gardé et dessiné comme un coin hachuré. Le panneau donne la distance et l'azimut magnétique du point au réticule, et dit, en gras, *Un dessin, pas un dispositif de sécurité.*
+  - Le secteur prend le petit côté entre les deux bords (180° ou moins), quel que soit le bord posé en premier. Pour un secteur plus large, appuie sur **Autre côté** avant de poser le second bord : le second bord garde alors le côté montré.
+  - **Revenir** reprend le premier bord, **Pas de secteur** enlève le secteur, **Annuler** le laisse comme il était.
+  - La fiche lit alors, par exemple, *298° – 038° mag · 250 m*.
+- **Déplacer** : la carte va au point et le panneau dit *Déplace la carte là où va le point, puis pose-le.* **Le poser ici** le met au réticule ; **Annuler** le laisse. Ses cercles et son secteur le suivent.
 
 ## 6. Mesurer
 
@@ -356,7 +372,8 @@ Quand la carte s'arrête de bouger, le panneau ajoute ce que fait le terrain sur
 
 - le **profil** : le sol vu en coupe, départ à gauche ;
 - **D+ / D−** : ce qu'il faut monter et descendre en allant tout droit ;
-- **En vue** ou **Masqué à 1.2 km** : est-ce que quelqu'un debout au départ voit quelqu'un debout à l'arrivée, et sinon à quelle distance le terrain coupe la vue. Les arbres et les bâtiments ne sont pas comptés.
+- **En vue** ou **Masqué à 1.2 km** : est-ce que quelqu'un debout au départ voit quelqu'un debout à l'arrivée, et sinon à quelle distance le terrain coupe la vue. Les arbres et les bâtiments ne sont pas comptés ;
+- **Marche ≈ 25 min** : le temps de marche selon la règle des clubs de randonnée : 4 km/h à plat, 300 m de montée à l'heure, 500 m de descente à l'heure. C'est une estimation pour un marcheur avec un sac léger, sur chemin. Sans relief, pas de temps. **Y aller** donne le même temps de marche sous la distance.
 
 Pour finir : **Menu** → **Fin de mesure**.
 
@@ -366,7 +383,9 @@ Pour finir : **Menu** → **Fin de mesure**.
 
 **Menu** → **Enregistrer ma trace**. Ton trajet se dessine en bleu et reste dans l'appli après fermeture. Pour arrêter : même menu → **Arrêter la trace**.
 
-**Attention : la trace ne s'enregistre que quand OSTIE est à l'écran.** Téléphone verrouillé ou dans la poche, rien n'est enregistré pour l'instant.
+**Android : la trace ne s'enregistre que quand OSTIE est à l'écran.** Téléphone verrouillé ou dans la poche, rien n'est enregistré pour l'instant.
+
+**iPhone :** la trace continue téléphone verrouillé ou OSTIE derrière une autre appli ; iOS montre son indicateur bleu de localisation. Autorise la position *Lorsque l'app est active* (OSTIE ne demande jamais *Toujours*). Si OSTIE est fermé d'un glissement ou par iOS, l'enregistrement s'arrête ; ce qui a été enregistré reste.
 
 ## 8. Donner ma position à quelqu'un
 
@@ -385,7 +404,7 @@ Touche une ligne, ou vas-y avec les flèches, puis **A · Copier** la met dans l
 - **Tout envoyer** : tous les points, lignes, zones et traces du téléphone. **Choisir quoi envoyer** : coche ceux que tu veux (**A** coche), puis la dernière ligne les envoie. Une trace part allégée : chaque détour de plus de 10 m est gardé. Les notes et les photos restent sur ton téléphone.
 - Le texte est copié tout de suite, et l'écran dit combien de messages il faut (*2 messages* : chacun tient dans un SMS). **Partager dans un message** ouvre la liste des applis d'Android. Pour une radio, chaque message a sa ligne : touche-la pour le copier seul, son bouton de partage (ou **X**) pour le partager seul.
 - **Coller un texte** lit ce que tu as copié du message. Sur un téléphone qui l'a reçu en partage, **Partager** → **OSTIE** fait pareil. S'il manque un message, OSTIE dit lequel : copie-le, puis **Coller à nouveau** ; les messages peuvent arriver dans n'importe quel ordre.
-- OSTIE montre alors ce qu'il va ajouter et ce qui est déjà sur le téléphone (laissé de côté). **Ajouter** les ajoute ; ils sont à toi, comme tes propres points. Juste après, **Annuler** les retire tous.
+- OSTIE montre alors ce qu'il va ajouter et ce qui est déjà sur le téléphone (laissé de côté). **Ajouter** les ajoute ; ils sont à toi, comme tes propres points. Juste après, **Revenir** les retire tous.
 
 Le texte ressemble à `OST1 1/2 EAE1 182000…2S87.` : seulement des majuscules et des chiffres, pour qu'un SMS, une messagerie ou une recopie à la main ne puisse pas l'abîmer. Des minuscules, des espaces, ou un `O` écrit pour un `0` sont lus quand même.
 
@@ -399,9 +418,9 @@ La **pente** est celle du sol sous le réticule, en degrés et en pour cent, ave
 
 OSTIE ne calcule pas d'itinéraire : la flèche montre la ligne droite, à toi de choisir le chemin.
 
-## Soleil et lune (Android)
+## Soleil et lune
 
-*Réglages* → *Ce qui s'affiche sur la carte* → **Pastilles d'état** les place en haut à droite de la carte (sous la position en portrait), toutes éteintes au départ : **Lever du soleil** (↑), **Coucher du soleil** (↓), **Fin du jour** (*Fin*, le soleil 6° sous l'horizon), **Lumière pour chasser** et **Lune** (la part éclairée). Touche une pastille pour aujourd'hui et demain, avec la phase, le lever et le coucher de la lune ; touche la feuille pour la fermer.
+**Réglages** → **Position, soleil et lune** → **Soleil et lune** les place en haut à droite de la carte (sous la position en portrait), toutes éteintes au départ : **Lever du soleil** (↑), **Coucher du soleil** (↓), **Fin du jour** (*Fin*, le soleil 6° sous l'horizon), **Lumière pour chasser** et **Lune** (la part éclairée). Touche une pastille pour aujourd'hui et demain, avec la phase, le lever et le coucher de la lune ; touche la feuille pour la fermer.
 
 **Lumière pour chasser** : le lever moins une marge et le coucher plus la même marge (±1 h ; règle-la sur la ligne sous *Lune* d'après tes règles, de 0 à 2 h). **C'est une heure calculée d'après le soleil, pas une autorisation** : les règles du lieu, de la saison et du gibier sont à vérifier. Une règle comptée à un autre endroit (en France, le chef-lieu du département) peut différer de quelques minutes.
 
@@ -433,7 +452,21 @@ Tout se fait sans toucher l'écran, sauf taper du texte.
 | « Pas de connexion » dans Cartes | Le téléchargement d'une région a besoin de réseau, une seule fois. Tout le reste marche sans. |
 | La recherche ne trouve pas mon adresse | Tous les numéros de maison ne sont pas dans les données, surtout en France. Cherche la rue seule. |
 | Pas d'altitude ni d'ombrage du relief | Le relief est un fichier téléchargé avec la région. Retélécharge ta région (**Cartes**), ou appuie sur **Y · Récupérer ce qui manque** si la ligne de la carte dit que le relief manque. |
-| Pas de courbes de niveau | Elles s'affichent à partir du zoom 11, seulement pour les régions qui en ont (le Luxembourg pour l'instant), et viennent avec une région téléchargée depuis décembre 2026. Retélécharge ta région (**Cartes**). |
+| Pas de courbes de niveau | Elles s'affichent à partir du zoom 11, seulement pour les régions qui en ont (le Luxembourg et les régions françaises faites avec la BD TOPO), et viennent avec une région téléchargée depuis décembre 2026. Retélécharge ta région (**Cartes**). |
 | « Ce fichier de carte est abîmé ou incomplet : il n'est pas installé » | Le fichier a été vérifié avant d'être installé et ne tient pas debout : une copie arrêtée en route, ou un fichier abîmé. Rien n'a été installé. Recopie le fichier depuis là où tu l'as eu. |
 | « Carte … écartée : OSTIE s'est arrêté en la dessinant » | OSTIE s'est fermé en dessinant cette carte, donc au démarrage suivant il ne la dessine plus. Son fichier est gardé. Dans **Cartes** sa ligne dit *(écartée)* : **Supprimer** l'enlève, **Passer au-dessus** la réessaie (si OSTIE se ferme encore, le démarrage suivant l'écarte de nouveau). |
 | La flèche part dans tous les sens | Éloigne le téléphone du métal et des aimants (coque aimantée, voiture) et tiens-le à plat. |
+
+## Android et iPhone
+
+Les deux téléphones ont les mêmes écrans et les mêmes mots. Ce qui diffère aujourd'hui :
+
+| | Android | iPhone |
+| --- | --- | --- |
+| Vues photo dans le panneau Carte (*Photo*, *Lignes sur photo*, *Photo transparente*) et *Vue suivante* | oui | pas encore |
+| Sur verrouillage, touches de volume, manette et croix directionnelle | oui | non |
+| Écran : s'éteint normalement, ou reste allumé | non | oui |
+| Trace enregistrée téléphone verrouillé | pas encore | oui |
+| Un texte partagé vers OSTIE depuis une messagerie | oui | non : copie-le, puis *Coller un texte* |
+| Un découpage depuis une source de carte quand on quitte OSTIE | continue | attend, et reprend quand OSTIE revient à l'écran |
+| Azimuts magnétiques | tout de suite | une fois que la boussole a donné la déclinaison ici ; avant, la distance seule |

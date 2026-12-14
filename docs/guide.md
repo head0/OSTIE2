@@ -1,6 +1,6 @@
 # OSTIE for beginners
 
-*[Version française](guide.fr.md). As of 2026-12-09: this guide describes what the app does today, not what is planned. Button names are the English ones; the app shows French names on a phone set to French.*
+*[Version française](guide.fr.md). As of 2026-12-14: this guide describes what the app does today, not what is planned, on Android and on iPhone. Where the two phones differ, the guide says so; the list is in *Android and iPhone* at the end. Button names are the English ones; the app shows French names on a phone set to French.*
 
 OSTIE is a map that works without a network. You download a region once; after that you can find your way, drop points, measure and record your track in airplane mode. Nothing leaves the phone.
 
@@ -38,6 +38,8 @@ The **Map** button (the stacked sheets), a **long press on Volume −**, **Y** o
 - **Volume −** (a short press) goes to the next view and says which in a short message; without a photo it says so.
 - **Grid**, **Relief**, **Contour lines**: shown or not (*yes* / *no*).
 - **Keep this area offline ›** and **All my maps ›** open *My maps*.
+
+On iPhone the panel has no photo views for now: only **Grid**, **Relief**, **Contour lines** and the two links.
 
 The view, the percent and the three switches are kept after a restart. Search, altitude, profile and line of sight do not change. The look each map had before (*lines only*, *60 %*…) is kept on the phone but no longer used: the view replaces it.
 
@@ -200,7 +202,7 @@ OSTIE offers the open aerial photos of France and Luxembourg itself (D-103): **M
 
 Another server you know is still added by hand under *My sources* (**Add a map source…**, with a name).
 
-### Keep OSTIE usable over the lock screen
+### Keep OSTIE usable over the lock screen (Android)
 
 **Menu** → **Settings** → **Over lock screen** (the line says *no*) turns it on; the same line turns it off again. The warning below is written right under the line. It is off at first and the choice is kept after a restart. The line is also in **All actions**.
 
@@ -212,8 +214,8 @@ When it is on, the screen still switches off as usual, and when you wake the pho
 | --- | --- |
 | Centre | The **crosshair** (a small cross). Everything happens "where the crosshair is": you move the map under it, not the other way round. |
 | Top left | The **position of the crosshair**, large, in MGRS. The line under it gives the short form ("92 99-6", easy to say aloud) and the **altitude** of the ground there ("524 m alt."); the next line, once the GPS has a fix, how far the crosshair is from you and in which direction ("From me: 1.9 km · 104° mag", a magnetic bearing). |
-| Bottom left | Three round **buttons**: **zoom in** (+), **zoom out** (−) and **My position** (the target). In landscape they stand in a row along the bottom, in portrait one above the other. Then the map credit (OpenStreetMap). |
-| Bottom right | **Menu** (three lines), **Search** (the magnifier), **Map** (the stacked sheets: it opens the Map panel, below), and the large orange **Actions** button, which opens the wheel (below). While a gamepad is connected, the letter of the gamepad button that does the same is written in a small tag on the button; without a gamepad there is no letter anywhere. |
+| Bottom left | Three round **buttons**: **zoom in** (+), **zoom out** (−) and **My position** (the target). In landscape they stand in a row along the bottom, in portrait one above the other. The map credits are in **Settings** → **About, licences** (D-90). |
+| Right | In landscape a column along the right edge: **Menu** (three lines), **Search** (the magnifier), **Map** (the stacked sheets: it opens the Map panel, below), and the large orange **Actions** button, which opens the wheel (below). While a gamepad is connected, the letter of the gamepad button that does the same is written in a small tag on the button; without a gamepad there is no letter anywhere. |
 | On the map | The **grid**: thin dark lines with numbers (see below). |
 
 Move the map with one finger and zoom with two, as everywhere, or with the + and − buttons.
@@ -240,7 +242,7 @@ Touch an action to do it; touch the map around it, or **Back**, to close the whe
 
 ### The short menu
 
-**Menu** opens a short menu: **My points and tracks**, **Send or paste**, **My maps**, **Settings** and **All actions**. **All actions** is the menu of every action, in its three groups, as before: in this guide, **Menu** → **Grid** means **Menu** → **All actions** → **Grid**. **Back** (or **B**) in it comes back to the short menu.
+**Menu** opens a short menu of six lines: **My points and tracks**, **Stand** (a point for hunting, see *Stand: rings and sector* in section 5), **Send or paste**, **My maps**, **Settings** and **All actions**. In landscape the six lines fit without scrolling. **All actions** is the menu of every action, in its three groups (**Map**, **Points and measures**, **Settings**): in this guide, **Menu** → **Grid** means **Menu** → **All actions** → **Grid**. **Back** (or **B**) in it comes back to the short menu.
 
 ### My points and tracks
 
@@ -250,7 +252,9 @@ Touch a line (or **OK**) to open its sheet:
 
 | Sheet of a point | Sheet of a track | Sheet of a line or an area |
 | --- | --- | --- |
-| **Go there**, **See on the map**, **Change the symbol**, **Rename**, **Copy the position**, **On the map** *yes*/*no*, **Delete** | **On the map** *yes*/*no*, **See on the map**, **Rename**, **Delete** | **See on the map**, **Rename**, **Colour** (each press, the next colour), **On the map** *yes*/*no*, **Delete** |
+| **Go there**, **See on the map**, **Change the symbol**, **Rings**, **Sector**, **Rename**, **Move**, **Copy the position**, **On the map** *yes*/*no*, **Delete** | **On the map** *yes*/*no*, **See on the map**, **Rename**, **Delete** | **See on the map**, **Rename**, **Colour** (each press, the next colour), **On the map** *yes*/*no*, **Delete** |
+
+The sheet of a point, a line or an area shows the **walking time** (*Walk ≈ 25 min*): from you to the point, along the line, around the area (see *Measuring*). **Rings**, **Sector** and **Move** are explained in *Stand: rings and sector* (section 5).
 
 **Delete** asks first, on **Cancel**: move right to **Delete** and confirm. A track being recorded stops when it is deleted. **Rename** opens the keyboard; **OK** (or the keyboard's tick) keeps the new name. **Back** goes back one screen; the cross closes everything.
 
@@ -261,9 +265,9 @@ Touch a line (or **OK**) to open its sheet:
 - **Theme**: Day, Night, Red night (below).
 - **Position format**: MGRS, Lat, lon, or D° M′ S″, each with the position of the crosshair written in it. It is the format shown at the top left.
 - **Angles**: **Degrees**, or **Mils**, 6400 to the turn (90° reads 1600 mil). Every bearing in the app follows.
-- **On the map**: Grid, *yes* or *no*. **What is shown on the map ›** says what the readout under the position holds: **Ground altitude** and **Distance and bearing** (*yes* at first), **Back bearing** and **Slope and facing** (*no* at first). On Android the same page has the **Status pills** of the sun and moon (below).
-- **This phone**: Over lock screen, with what it gives away written under it (*Keep OSTIE usable over the lock screen*, above).
-- **Volume keys ›**: what Volume + and Volume − do, short and long. There is nothing to choose.
+- **On the map**: Grid, *yes* or *no*. **Position, sun and moon ›** opens a page in two parts. **Under the position** says what the readout under the position holds: **Ground altitude** and **Distance and bearing** (*yes* at first), **Back bearing** and **Slope and facing** (*no* at first). **Sun and moon** chooses the pills of the sun and moon (see *Sun and moon*, after section 9).
+- **This phone** (Android): Over lock screen, with what it gives away written under it (*Keep OSTIE usable over the lock screen*, above). On iPhone the same place has **Screen**: *Switches off normally*, or *Stays on while OSTIE is in front* (the default).
+- **Volume keys ›** (Android): what Volume + and Volume − do, short and long. There is nothing to choose.
 - **About, licences ›**: the version of OSTIE, its licence, where the map data comes from.
 
 The relief and the contour lines are in the Map panel. Every choice is kept after a restart, where it was kept before.
@@ -321,6 +325,7 @@ For a point with a symbol: **Menu** → **Symbol point…**, choose, then **A ·
 | Symbols | For |
 | --- | --- |
 | Everyday | Danger, rally point, resource, vehicle, person, water, medical, observation. |
+| Hunt | High seat, hide, game seen, shot fired, blood, found. |
 | NATO | Shape and colour say **who**: blue rectangle = friend, red diamond = hostile, green square = neutral, yellow quatrefoil = unknown. The drawing inside says **what**: empty = unit, X = infantry, oval = armour, upright cross = medical. |
 | Custom | The pencil, last: type an emoji or 1 to 3 letters ("CP", "⛺"). |
 
@@ -346,7 +351,18 @@ The top of the panel shows the number of points, the length and, for an area, it
 
 Nothing is written before **Done**: a drawing not finished when OSTIE is closed or stopped is lost.
 
-**Afterwards.** The shape is saved as *Line 1*, *Area 1*… It is drawn on the map under the points and above the tracks. It is in **Menu** → **My points and tracks**, tab **Lines**: rename it, change its colour, hide it or delete it there (see *My points and tracks*).
+**Afterwards.** The shape is saved as *Line 1*, *Area 1*… It is drawn on the map under the points and above the tracks, an area with its name inside. It is in **Menu** → **My points and tracks**, tab **Lines**: rename it, change its colour, hide it or delete it there (see *My points and tracks*).
+
+### Stand: rings and sector
+
+**Menu** → **Stand** (also in **All actions**, under *Points and measures*) drops a point at the crosshair with the hunt's *Hide* symbol and opens its sheet with **Rings** and **Sector** first. Every other point has the same two lines in its sheet, after **Change the symbol**.
+
+- **Rings**: each press gives the next set of circles around the point: 50 and 100 m, 100 and 200 m, 100, 200 and 300 m, 200 and 400 m, 250 and 500 m, 500 m and 1 km, then none again. The sheet shows the set chosen.
+- **Sector**: the map goes to the point and a panel opens. Move the map to the first edge, **Set this edge**; then to the second edge, at the range you want, **Set this edge** again. The sector is kept and drawn as a hatched wedge. The panel shows the distance and magnetic bearing from the point to the crosshair, and says, in bold, *A drawing, not a safety device.*
+  - The sector takes the short way round between the two edges (180° or less), whichever edge you set first. For a wider one, press **Other side** before you set the second edge: the second edge then keeps the side shown.
+  - **Undo** takes back the first edge, **No sector** removes the sector, **Cancel** leaves it as it was.
+  - The sheet then reads, for example, *298° – 038° mag · 250 m*.
+- **Move**: the map goes to the point and the panel says *Move the map to where the point goes, then put it there.* **Put it here** moves it to the crosshair; **Cancel** leaves it. Its rings and sector go with it.
 
 ## 6. Measuring
 
@@ -356,7 +372,8 @@ When the map stops moving, the panel adds what the ground does along that straig
 
 - the **profile**: the ground seen from the side, start on the left;
 - **Up / down**: what there is to climb and descend going straight;
-- **In sight** or **Hidden at 1.2 km**: can someone standing at the start see someone standing at the end, and if not, how far away the ground cuts the view. Trees and buildings are not counted.
+- **In sight** or **Hidden at 1.2 km**: can someone standing at the start see someone standing at the end, and if not, how far away the ground cuts the view. Trees and buildings are not counted;
+- **Walk ≈ 25 min**: the walking time by the hiking clubs' rule: 4 km/h on the flat, 300 m an hour up, 500 m an hour down. It is an estimate for a walker with a light bag on paths. Without relief there is no time. **Go there** shows the same walking time under the distance.
 
 To finish: **Menu** → **End measure**.
 
@@ -366,7 +383,9 @@ To finish: **Menu** → **End measure**.
 
 **Menu** → **Record my track**. Your way is drawn in blue and stays in the app after it is closed. To stop: same menu → **Stop the track**.
 
-**Careful: the track is recorded only while OSTIE is on screen.** With the phone locked or in a pocket, nothing is recorded for now.
+**Android: the track is recorded only while OSTIE is on screen.** With the phone locked or in a pocket, nothing is recorded for now.
+
+**iPhone:** the track goes on with the phone locked or OSTIE behind another app; iOS shows its blue location indicator. Allow the location *While Using the App* (OSTIE never asks for *Always*). If OSTIE is swiped away or closed by iOS, the recording stops; what was recorded is kept.
 
 ## 8. Giving my position to someone
 
@@ -399,9 +418,9 @@ The **slope** is that of the ground under the crosshair, in degrees and percent,
 
 OSTIE does not compute routes: the arrow shows the straight line, the way is yours to choose.
 
-## Sun and moon (Android)
+## Sun and moon
 
-*Settings* → *What is shown on the map* → **Status pills** puts them at the top right of the map (under the position in portrait), all off at first: **Sunrise** (↑), **Sunset** (↓), **End of daylight** (*Dusk*, the sun 6° under the horizon), **Light for hunting** and **Moon** (how much of it is lit). Touch a pill for today and tomorrow, with the moon's phase, rise and set; touch the sheet to close it.
+**Settings** → **Position, sun and moon** → **Sun and moon** puts them at the top right of the map (under the position in portrait), all off at first: **Sunrise** (↑), **Sunset** (↓), **End of daylight** (*Dusk*, the sun 6° under the horizon), **Light for hunting** and **Moon** (how much of it is lit). Touch a pill for today and tomorrow, with the moon's phase, rise and set; touch the sheet to close it.
 
 **Light for hunting** is sunrise less a margin and sunset plus the same margin (±1 h; change it on the line under *Moon* to what your rules say, 0 to 2 h). **It is a time computed from the sun, not a permission**: the rules of the place, the season and the game are yours to check. A rule counted at another place (in France, the département's main town) can differ by a few minutes.
 
@@ -433,7 +452,21 @@ Everything can be done without touching the screen, except typing text.
 | "No connection" in Maps | Downloading a region needs a network, once. Everything else works without. |
 | The search does not find my address | Not every house number is in the data, especially in France. Search for the street alone. |
 | No altitude and no shaded relief | The relief is a file downloaded with the region. Download your region again (**Maps**), or press **Y · Get what is missing** if the map's line says the relief is missing. |
-| No contour lines | They show from zoom 11, only for the regions that have them (Luxembourg for now), and come with a region downloaded since December 2026. Download your region again (**Maps**). |
+| No contour lines | They show from zoom 11, only for the regions that have them (Luxembourg and the French regions built from BD TOPO), and come with a region downloaded since December 2026. Download your region again (**Maps**). |
 | "This map file is damaged or incomplete: it was not installed" | The file was checked before being installed and does not hold together: a copy that stopped halfway, or a damaged file. Nothing was installed. Copy the file again from where it came from. |
 | "Map … left out: OSTIE stopped while drawing it" | OSTIE closed while drawing that map, so at the next start it no longer draws it. Its file is kept. In **Maps** its line says *(left out)*: **Delete** removes it, **Put on top** tries it again (if OSTIE closes again, the next start leaves it out again). |
 | The arrow jumps around | Keep the phone away from metal and magnets (magnetic case, car) and hold it flat. |
+
+## Android and iPhone
+
+Both phones have the same screens and words. What differs today:
+
+| | Android | iPhone |
+| --- | --- | --- |
+| Photo views in the Map panel (*Photo*, *Lines over photo*, *See-through photo*) and *Next view* | yes | not yet |
+| Over lock screen, Volume keys, gamepad and direction pad | yes | no |
+| Screen: switches off normally, or stays on | no | yes |
+| Track recorded with the phone locked | not yet | yes |
+| A text shared to OSTIE from a messaging app | yes | no: copy it, then *Paste a text* |
+| A cut from a map source when you leave OSTIE | goes on | waits, and goes on when OSTIE is back on screen |
+| Magnetic bearings | at once | once the compass has given the declination here; until then the distance alone |
