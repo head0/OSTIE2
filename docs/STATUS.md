@@ -9,6 +9,8 @@
 
 As the section below lists *For the iPhone session*: **Maps › Download** shows *Open sources · France*, *Open sources · Luxembourg*, then *My sources*, from the core's `OpenSources`; each open source says who provides it and *Check the provider's terms of use · <licence>*. A source of one's own still needs a name. *Keep the map* opens the list on the sources. A cut keeps its attribution and shows it on the cutting panel and on its *My maps* line; *About* lists the open sources in the credits (the core's). Swift and iPhone strings only; no tile address in them.
 
+**What Hugo saw on his iPhone at `3b13b05`** (*Mes sources* three times, over four *Ajouter une source de carte…* lines): that build had the core's open lines but not yet the Swift that draws them. Fixed here; `7-french.png` is that screen.
+
 **The compatibility constructors can go:** the iPhone now calls `TileSource` and `InstalledMap` with `attribution`, so the two "signature before D-103, for Swift" constructors are no longer used by it (the core's session removes them).
 
 **Checked:** `ktlintCheck`, `:core:jvmTest`, `:core:iosX64Test` (with `NoTileAddressElsewhereTest` and `IphoneWordsTest`), simulator build; on the iPhone 16e simulator, **a real cut from BD ORTHO** of a small area south of Metz (151 tiles, about 2 MB): the photo drawn, its line in *My maps* with the attribution. The screens were opened by a temporary launch argument, and *Download* pressed by `-cutGo`. **Not checked:** a real iPhone; **any touch**; a cut from Plan IGN or Luxembourg; portrait.
