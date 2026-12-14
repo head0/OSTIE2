@@ -25,6 +25,18 @@ class TileSourceTest {
     }
 
     @Test
+    fun D101_aSavedSourceIsRenamedInPlaceUnderAFreeName() {
+        val first = TileSource("Topo", "https://tiles.example.invalid/topo/{z}/{x}/{y}.png", 6, 16)
+        val second = TileSource("Photo", "https://tiles.example.invalid/photo/{z}/{x}/{y}.jpg")
+        val saved = listOf(first, second)
+        // Its place, address and zooms stay.
+        assertEquals(listOf(first.copy(name = "Topo 1:25k"), second), saved.renamed(first, "  Topo 1:25k "))
+        assertEquals(saved, saved.renamed(first, "Topo"))
+        assertNull(saved.renamed(first, " "))
+        assertNull(saved.renamed(first, "Photo"))
+    }
+
+    @Test
     fun F25_anAreaListsItsTilesInFileOrder() {
         // Around Marseille: one tile at zoom 12, its four children at zoom 13.
         val area = TileArea(LatLon(43.28, 5.30), LatLon(43.32, 5.36), 12, 13)

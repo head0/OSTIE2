@@ -1167,7 +1167,7 @@ class MainActivity : ComponentActivity() {
     private fun keepArea() {
         closePanels()
         keyCatcher.requestFocus()
-        mapsPanel.keepArea(getString(R.string.keep_map_notice))
+        mapsPanel.keepArea()
     }
 
     /** The frame of the area about to be kept, while My maps shows how much it is. */
