@@ -57,6 +57,8 @@ struct PanelView: View {
     @AppStorage("grid") private var grid = true
     @AppStorage("relief") private var relief = true
     @AppStorage("contours") private var contours = true
+    @AppStorage("map-view") private var viewName = MapViewMode.map.name
+    @AppStorage("see-through") private var seeThrough = Int(SeeThrough.companion.OWN_DEFAULT)
     /// The list *Send or paste* was opened from, to go back to it; `nil`: the short menu.
     @State var exchangeFrom: LibraryTab?
     @AppStorage("angles") var anglesName = "DEGREES"
@@ -203,8 +205,7 @@ struct PanelView: View {
         }
     }
 
-    /// Android's *All actions* (D-59): its three groups and words, less *Next view* (no photo views here yet) and *Over
-    /// lock screen* (Android only).
+    /// Android's *All actions* (D-59): its three groups and words, less *Over lock screen* (Android only).
     @ViewBuilder private func allActions(_ p: Palette) -> some View {
         groupTitle(tr("menu_group_map"))
         line(tr("my_position")) {
@@ -216,6 +217,10 @@ struct PanelView: View {
             search()
         }
         line(tr("menu_map_panel")) { panel = .layers }
+        line(tr("menu_next_view")) {
+            panel = nil
+            showNextView()
+        }
         line(tr("my_maps")) { panel = .maps(MapTab.mine, []) }
         line(tr("menu_next_map")) {
             panel = nil
@@ -271,21 +276,68 @@ struct PanelView: View {
         here.show(tr("map_next_on_top", top.name))
     }
 
-    /// Android's Map panel (block I3), less the photo views and the see-through share: the core has no stacking of
-    /// the maps by view yet (`arrange` is in the Android app).
+    /// Android's *Next view* (its Volume −): the views in turn, when there is a photo.
+    private func showNextView() {
+        guard let next = MapViewsKt.nextView(mode: Maps.view, hasPhoto: Maps.hasPhoto()) else { return here.show(tr("no_photo")) }
+        show(view: next)
+        here.show(tr("view_now", Self.viewName(next)))
+    }
+
+    private func show(view: MapViewMode) {
+        viewName = view.name
+        NotificationCenter.default.post(name: .mapsChanged, object: nil) // the style is built again
+    }
+
+    private func setSeeThrough(_ percent: Int32) {
+        seeThrough = Int(percent)
+        NotificationCenter.default.post(name: .mapsChanged, object: nil)
+    }
+
+    static func viewName(_ mode: MapViewMode) -> String {
+        switch mode {
+        case .photo: tr("view_photo")
+        case .linesOverPhoto: tr("view_lines_over_photo")
+        case .seeThrough: tr("view_see_through")
+        default: tr("view_map")
+        }
+    }
+
+    /// Android's Map panel (block I3), its lines from the core's `layerLines`; without a photo there is no view to
+    /// choose, so none is listed.
     @ViewBuilder private func layers(_ p: Palette) -> some View {
+        let hasPhoto = Maps.hasPhoto()
+        let state = MapLayers(view: MapViewMode.companion.stored(name: viewName), alpha: Int32(seeThrough), grid: grid,
+                              relief: relief, contours: contours, hasPhoto: hasPhoto)
+        let lines = MapViewsKt.layerLines(l: state).filter { hasPhoto || !($0 is LayerLineView) }
         section(tr("what_i_see"), first: true)
-        line(tr("menu_grid"), value: grid ? tr("state_yes") : tr("state_no")) { grid.toggle() }
-        line(tr("layer_relief"), value: relief ? tr("state_yes") : tr("state_no")) {
-            relief.toggle()
-            NotificationCenter.default.post(name: .mapsChanged, object: nil) // the style is built again
+        ForEach(Array(lines.enumerated()), id: \.offset) { _, item in
+            switch item {
+            case let view as LayerLineView:
+                line(Self.viewName(view.mode), value: view.mode == state.view ? "✓" : nil) { show(view: view.mode) }
+            case is LayerLineAlpha:
+                HStack(spacing: Look.gap) {
+                    line(tr("photo_visible_at"), value: "\(state.alpha) %") { setSeeThrough(PhotoPercent.shared.pressed(alpha: state.alpha)) }
+                    // Two buttons for a finger, no slider (D-64, point 9).
+                    button("−", p) { setSeeThrough(PhotoPercent.shared.by(alpha: state.alpha, by: -1)) }
+                    button("+", p) { setSeeThrough(PhotoPercent.shared.by(alpha: state.alpha, by: 1)) }
+                }
+                .padding(.trailing, Look.gap)
+            case is LayerLineGrid:
+                line(tr("menu_grid"), value: grid ? tr("state_yes") : tr("state_no")) { grid.toggle() }
+            case is LayerLineRelief:
+                line(tr("layer_relief"), value: relief ? tr("state_yes") : tr("state_no")) {
+                    relief.toggle()
+                    NotificationCenter.default.post(name: .mapsChanged, object: nil)
+                }
+            case is LayerLineContours:
+                line(tr("layer_contours"), value: contours ? tr("state_yes") : tr("state_no")) {
+                    contours.toggle()
+                    NotificationCenter.default.post(name: .mapsChanged, object: nil)
+                }
+            case is LayerLineKeepArea: line(tr("keep_this_area"), value: "›") { choose(.keepMap) }
+            default: line(tr("all_my_maps"), value: "›") { panel = .maps(nil, []) }
+            }
         }
-        line(tr("layer_contours"), value: contours ? tr("state_yes") : tr("state_no")) {
-            contours.toggle()
-            NotificationCenter.default.post(name: .mapsChanged, object: nil)
-        }
-        line(tr("keep_this_area"), value: "›") { choose(.keepMap) }
-        line(tr("all_my_maps"), value: "›") { panel = .maps(nil, []) }
     }
 
     /// Android's Settings (block I4), less what the iPhone has not: the volume keys, the lock screen (D-89).

@@ -177,6 +177,7 @@
 "menu_group_settings" = "Réglages";
 "menu_map_panel" = "Vue et couches de carte";
 "menu_next_map" = "Autre carte dessus";
+"menu_next_view" = "Vue suivante";
 "menu_theme" = "Thème";
 "message_k_of_n" = "Message %1$ld sur %2$ld";
 "messages_damaged" = "Abîmé, redemande-le : message %1$@";
@@ -213,6 +214,7 @@
 "new_point" = "Nouveau point";
 "newer_version" = "Fait par un OSTIE plus récent : mets l'appli à jour.";
 "no_connection" = "Pas de connexion : impossible de lister les régions toutes faites. Tu peux quand même importer un fichier carte.";
+"no_photo" = "Pas de photo sur le téléphone : découpe-en une dans une source, dans Mes cartes";
 "not_a_map" = "Ce fichier n'est ni une carte, ni une source de carte, ni un fichier MBTiles";
 "nothing_found" = "Pas de texte OSTIE dans ce qui a été collé. Copie le message, puis Coller à nouveau.";
 "nothing_new" = "Rien de nouveau : tout est déjà sur le téléphone.";
@@ -221,12 +223,16 @@
 "on_the_map" = "Sur la carte";
 "one_by_one" = "Un par un, pour une radio";
 "open_group" = "Ouvrir";
+"open_map_france" = "Carte IGN (Plan IGN)";
+"open_photos_france" = "Photos aériennes · France (IGN)";
+"open_photos_luxembourg" = "Photos aériennes · Luxembourg";
 "part_contours" = "les courbes de niveau";
 "part_map" = "la carte";
 "part_names" = "les noms";
 "part_relief" = "le relief";
 "paste_a_text" = "Coller un texte";
 "paste_again" = "Coller à nouveau";
+"photo_visible_at" = "Photo visible à";
 "point_deleted" = "Point supprimé";
 "point_name" = "Point %1$ld";
 "point_symbol" = "Point symbole…";
@@ -312,9 +318,6 @@
 "source_invalid" = "Il faut un nom, et une adresse qui commence par https:// et contient {z}, {x} et {y}.";
 "source_name" = "Nom";
 "source_no_answer" = "Cette source n'a donné aucune image de carte pour cette zone. Vérifie son adresse.";
-"open_photos_france" = "Photos aériennes · France (IGN)";
-"open_map_france" = "Carte IGN (Plan IGN)";
-"open_photos_luxembourg" = "Photos aériennes · Luxembourg";
 "source_open_terms" = "Vérifie les conditions d'utilisation du fournisseur · %1$@";
 "source_rename_invalid" = "Il faut un nom qu'aucune autre source n'a.";
 "source_rename_title" = "Renommer %1$@";
@@ -357,6 +360,11 @@
 "track_started" = "Trace démarrée";
 "track_stopped" = "Trace enregistrée";
 "under_the_position" = "Sous la position";
+"view_lines_over_photo" = "Lignes sur photo";
+"view_map" = "Carte";
+"view_now" = "Vue : %1$@";
+"view_photo" = "Photo";
+"view_see_through" = "Photo transparente";
 "waiting_gps" = "En attente du GPS…";
 "walk" = "Marche %1$@";
 "what_i_see" = "Ce que je vois";
