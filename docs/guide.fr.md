@@ -186,7 +186,7 @@ ATAK utilise les mêmes fichiers sources : un fichier reçu d'un utilisateur d'A
 
 #### 4. Des photos aériennes d'une source ouverte
 
-Sur Android, OSTIE propose lui-même les photos aériennes ouvertes de la France et du Luxembourg (D-103 ; pas encore sur iPhone, où on les ajoute à la main dans *Mes sources*) : **Cartes** → **Télécharger**, sous *Sources ouvertes · France* et *Sources ouvertes · Luxembourg*, au-dessus de *Mes sources*. Chaque ligne dit qui fournit les images et sous quelle licence. Il ne faut ni clé ni compte, et rien n'est téléchargé avant que tu choisisses une source et découpes une zone.
+OSTIE propose lui-même les photos aériennes ouvertes de la France et du Luxembourg (D-103) : **Cartes** → **Télécharger**, sous *Sources ouvertes · France* et *Sources ouvertes · Luxembourg*, au-dessus de *Mes sources*. Chaque ligne dit qui fournit les images et sous quelle licence. Il ne faut ni clé ni compte, et rien n'est téléchargé avant que tu choisisses une source et découpes une zone.
 
 | Dans OSTIE | Ce que c'est | Licence | Conditions du fournisseur |
 | --- | --- | --- | --- |
@@ -464,7 +464,6 @@ Les deux téléphones ont les mêmes écrans et les mêmes mots. Ce qui diffère
 | | Android | iPhone |
 | --- | --- | --- |
 | Vues photo dans le panneau Carte (*Photo*, *Lignes sur photo*, *Photo transparente*) et *Vue suivante* | oui | pas encore |
-| Sources ouvertes de France et du Luxembourg dans *Télécharger* | oui | pas encore : ajoute l'adresse à la main dans *Mes sources* |
 | Sur verrouillage, touches de volume, manette et croix directionnelle | oui | non |
 | Écran : s'éteint normalement, ou reste allumé | non | oui |
 | Trace enregistrée téléphone verrouillé | pas encore | oui |

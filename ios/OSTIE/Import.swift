@@ -178,7 +178,7 @@ enum Sources {
     static func source(_ kept: [String: Any]) -> TileSource? {
         guard let name = kept["name"] as? String, let url = kept["url"] as? String else { return nil }
         return TileSource(name: name, template: url, minZoom: Int32(kept["minZoom"] as? Int ?? 0),
-                          maxZoom: Int32(kept["maxZoom"] as? Int ?? Int(TileSource.companion.MAX_ZOOM)))
+                          maxZoom: Int32(kept["maxZoom"] as? Int ?? Int(TileSource.companion.MAX_ZOOM)), attribution: nil)
     }
 
     /// *Forget* on the maps screen, as on Android.

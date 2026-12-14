@@ -142,7 +142,7 @@ final class Cutter: ObservableObject {
         guard MapFolder.fault(target) == nil else { return .failed }
         let kept = MapFolder.folder.appendingPathComponent("area.map")
         MapFolder.move(target, to: kept)
-        return MapFolder.add(kept, name: source.name) ? .installed(missing: left.count, total: tiles.count) : .failed
+        return MapFolder.add(kept, name: source.name, attribution: source.attribution) ? .installed(missing: left.count, total: tiles.count) : .failed
     }
 
     /// One tile image, or `nil` when the server says it has none there (404, 204: the sea, outside its coverage).

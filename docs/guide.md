@@ -186,7 +186,7 @@ ATAK uses the same source files: one received from an ATAK user opens the same w
 
 #### 4. Aerial photos from an open source
 
-On Android, OSTIE offers the open aerial photos of France and Luxembourg itself (D-103; not on iPhone yet, where they are added by hand as one of *My sources*): **Maps** → **Download**, under *Open sources · France* and *Open sources · Luxembourg*, above *My sources*. Each line says who provides the images and under which licence. They need no key and no account, and nothing is downloaded until you choose a source and cut an area.
+OSTIE offers the open aerial photos of France and Luxembourg itself (D-103): **Maps** → **Download**, under *Open sources · France* and *Open sources · Luxembourg*, above *My sources*. Each line says who provides the images and under which licence. They need no key and no account, and nothing is downloaded until you choose a source and cut an area.
 
 | In OSTIE | What it is | Licence | Provider's terms |
 | --- | --- | --- | --- |
@@ -464,7 +464,6 @@ Both phones have the same screens and words. What differs today:
 | | Android | iPhone |
 | --- | --- | --- |
 | Photo views in the Map panel (*Photo*, *Lines over photo*, *See-through photo*) and *Next view* | yes | not yet |
-| Open sources of France and Luxembourg in *Download* | yes | not yet: add the address by hand under *My sources* |
 | Over lock screen, Volume keys, gamepad and direction pad | yes | no |
 | Screen: switches off normally, or stays on | no | yes |
 | Track recorded with the phone locked | not yet | yes |

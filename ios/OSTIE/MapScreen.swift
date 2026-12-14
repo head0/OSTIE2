@@ -305,16 +305,11 @@ extension MapScreen {
         case .line:
             if tools.measureFrom != nil { here.show(tools.keepMeasure(to: place)) } else { draw(Kinds.shared.LINE) }
         case .area: draw(Kinds.shared.AREA)
-        // As Android's `keepArea`: with one source, straight to how much the view is; otherwise My maps on its sources.
+        // As Android's `keepArea`: the list on its sources, with a short question; the open sources are always there, so
+        // there is always a choice (D-103).
         case .keepMap:
-            let sources = Sources.all().compactMap(Sources.source)
-            if sources.count == 1, let area = PanelView.view(sources[0], here) {
-                panel = .cut(sources[0], area)
-            } else {
-                // With several sources, a short question, so that the list keeps room for them in landscape (D-101).
-                mapsNotice = tr(sources.count > 1 ? "keep_map_which" : "keep_map_notice")
-                panel = .maps(MapTab.download, [])
-            }
+            mapsNotice = tr("keep_map_which")
+            panel = .maps(MapTab.download, [])
         case .track: Track.shared.toggle(here.me)
         }
     }
@@ -447,7 +442,7 @@ extension MapScreen {
             let corner = { (x: CGFloat, y: CGFloat) in
                 Here.latLon(map.convert(CGPoint(x: map.bounds.midX + x, y: map.bounds.midY + y), toCoordinateFrom: map))
             }
-            let source = TileSource(name: "demo", template: "https://example.invalid/{z}/{x}/{y}.png", minZoom: 0, maxZoom: 18)
+            let source = TileSource(name: "demo", template: "https://example.invalid/{z}/{x}/{y}.png", minZoom: 0, maxZoom: 18, attribution: nil)
             tools.keepFrame = CutPlan.shared.area(source: source, southWest: corner(-110, 140), northEast: corner(160, -130),
                                                   zoom: map.zoomLevel)
         default: break

@@ -125,7 +125,6 @@
 "ios_screen_off" = "S'éteint normalement";
 "ios_screen_stays_on" = "Reste allumé tant qu'OSTIE est devant";
 "ios_sector_aim_no_bearing" = "Depuis le point : %1$@";
-"keep_map_notice" = "Garder la carte : choisis une source de carte ci-dessous, puis Découper cette vue. Pas encore de source ? Ajouter une source de carte… en bas de la liste.";
 "keep_map_which" = "Garder la carte : depuis quelle source ? Choisis-la, puis Découper.";
 "keep_this_area" = "Garder cette zone hors ligne";
 "kept_as_line" = "Gardée : %1$@, dans Mes points et traces, onglet Lignes";
@@ -154,6 +153,7 @@
 "maps_available" = "Régions toutes faites";
 "maps_button" = "Cartes";
 "maps_official" = "Cartes officielles";
+"maps_open" = "Sources ouvertes · %1$@";
 "maps_own" = "Mes cartes perso";
 "maps_sources" = "Mes sources";
 "mbtiles_bad_bounds" = "Ce fichier MBTiles a une tuile ou une zone hors du monde. Rien n'a été ajouté.";
@@ -312,6 +312,7 @@
 "source_invalid" = "Il faut un nom, et une adresse qui commence par https:// et contient {z}, {x} et {y}.";
 "source_name" = "Nom";
 "source_no_answer" = "Cette source n'a donné aucune image de carte pour cette zone. Vérifie son adresse.";
+"source_open_terms" = "Vérifie les conditions d'utilisation du fournisseur · %1$@";
 "source_rename_invalid" = "Il faut un nom qu'aucune autre source n'a.";
 "source_rename_title" = "Renommer %1$@";
 "source_terms" = "Vérifie les conditions d'utilisation du fournisseur.";
