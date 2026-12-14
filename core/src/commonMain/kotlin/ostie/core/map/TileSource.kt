@@ -16,6 +16,14 @@ data class TileSource(
     val maxZoom: Int = MAX_ZOOM,
     val attribution: String? = null,
 ) {
+    /** The signature before D-103, for Swift, which does not see Kotlin's default arguments. */
+    constructor(
+        name: String,
+        template: String,
+        minZoom: Int,
+        maxZoom: Int,
+    ) : this(name, template, minZoom, maxZoom, null)
+
     /** A name, a secure address, and the three places a tile's numbers go. */
     val isValid: Boolean
         get() = name.isNotBlank() && template.startsWith("https://") && PLACES.all { it in template }
