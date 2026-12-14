@@ -17,6 +17,8 @@ import ostie.core.app.libraryItems
 import ostie.core.grid.AngleUnit
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
+import ostie.core.map.MapLayers
+import ostie.core.map.MapViewMode
 import ostie.core.paste.PasteFormat
 import ostie.core.paste.PasteReader
 import ostie.core.paste.PasteResult

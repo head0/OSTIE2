@@ -3,7 +3,9 @@ package ostie.app
 import ostie.core.grid.LatLon
 import ostie.core.map.MapCoverage
 import ostie.core.map.MapInfo
+import ostie.core.map.MapViewMode
 import ostie.core.map.StyleMap
+import ostie.core.map.arranged
 import ostie.core.map.firstAnswer
 import ostie.core.search.Hit
 import ostie.core.search.Search
@@ -63,20 +65,19 @@ class MapStack(
         mode: MapViewMode,
         alpha: Int,
     ): List<StyleMap> {
-        val now = loaded
-        return arrange(now.map { it.info?.vector ?: true }, mode, alpha).map { (i, look) ->
-            val it = now[i]
-            StyleMap(
-                file = it.installed.file.absolutePath,
-                vector = it.info?.vector ?: true,
-                relief = it.installed.relief?.absolutePath,
-                contours = it.installed.contours?.absolutePath,
-                southWest = it.info?.southWest,
-                northEast = it.info?.northEast,
-                minZoom = it.info?.minZoom ?: 0,
-                look = look,
-            )
-        }
+        val maps =
+            loaded.map {
+                StyleMap(
+                    file = it.installed.file.absolutePath,
+                    vector = it.info?.vector ?: true,
+                    relief = it.installed.relief?.absolutePath,
+                    contours = it.installed.contours?.absolutePath,
+                    southWest = it.info?.southWest,
+                    northEast = it.info?.northEast,
+                    minZoom = it.info?.minZoom ?: 0,
+                )
+            }
+        return arranged(maps, mode, alpha)
     }
 
     /** Altitude from the uppermost map that covers `place` and has relief, or `null`. */
