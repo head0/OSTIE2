@@ -1,5 +1,6 @@
 package ostie.app
 
+import android.content.res.Configuration
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -57,6 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ostie.core.Kinds
 import ostie.core.PointSymbols
@@ -115,6 +118,8 @@ fun LibraryPanel(
             is LibraryScreen.Choose -> stringResource(R.string.choose_what_to_send)
             is LibraryScreen.Paste, is LibraryScreen.Added -> stringResource(R.string.paste_a_text)
         }
+    // The short menu in landscape: six lines without scrolling (docs/DESIGN.md, *Short menu*).
+    val tight = s == LibraryScreen.Menu && landscape()
     Column(modifier.background(Look.SHEET, Look.CORNERS)) {
         Header(
             title,
@@ -128,12 +133,21 @@ fun LibraryPanel(
                     lib::back
                 },
             onClose = lib::close,
+            height = if (tight) Dimension.SHORT_MENU_HEADER.dp else Dimension.HEADER.dp,
         )
         when (s) {
             LibraryScreen.Menu ->
                 Lines(lib.selected) {
                     ShortMenuLine.entries.forEachIndexed { i, line ->
-                        item { Line(i == lib.selected, { lib.choose(i) }, stringResource(line.label), value = "›") }
+                        item {
+                            Line(
+                                i == lib.selected,
+                                { lib.choose(i) },
+                                stringResource(line.label),
+                                value = "›",
+                                height = if (tight) Dimension.SHORT_MENU_LINE.dp else ROW,
+                            )
+                        }
                     }
                 }
             is LibraryScreen.Lists -> ListScreen(lib, s.tab)
@@ -925,12 +939,13 @@ internal fun Header(
     title: String,
     back: (() -> Unit)?,
     onClose: () -> Unit,
+    height: Dp = Dimension.HEADER.dp,
 ) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = Dimension.HEADER.dp).lineBelow(),
+        Modifier.fillMaxWidth().heightIn(min = height).lineBelow(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (back != null) Square("‹", back) else Box(Modifier.width(Dimension.PANEL_PADDING.dp))
+        if (back != null) Square("‹", height, back) else Box(Modifier.width(Dimension.PANEL_PADDING.dp))
         BasicText(
             title,
             style = lineStyle().copy(fontSize = Look.TITLE, fontWeight = FontWeight.Bold),
@@ -939,7 +954,7 @@ internal fun Header(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Square("✕", onClose)
+        Square("✕", height, onClose)
     }
 }
 
@@ -947,9 +962,10 @@ internal fun Header(
 @Composable
 private fun Square(
     sign: String,
+    size: Dp = Dimension.HEADER.dp,
     onClick: () -> Unit,
 ) {
-    Box(Modifier.size(Dimension.HEADER.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         BasicText(sign, style = lineStyle().copy(fontWeight = FontWeight.Bold))
     }
 }
@@ -981,13 +997,14 @@ internal fun Line(
     colour: Color = Look.TEXT,
     modifier: Modifier = Modifier.fillMaxWidth(),
     subLines: Int = 1,
+    height: Dp = ROW,
     icon: (@Composable () -> Unit)? = null,
 ) {
     // The line the keys are on is inverted over its whole width; *Delete* keeps its red as the ground.
     val ink = if (selected) Look.INVERTED else null
     Row(
         modifier
-            .heightIn(min = ROW)
+            .heightIn(min = height)
             .background(if (selected) colour else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = Dimension.PANEL_PADDING.dp, vertical = 6.dp),
@@ -1078,6 +1095,9 @@ private fun Modifier.lineBelow() =
     drawBehind {
         drawLine(Look.palette.line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
     }
+
+@Composable
+private fun landscape() = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
 private fun lineStyle() = TextStyle(color = Look.TEXT, fontSize = Look.LINE, fontFeatureSettings = Look.DIGITS)
 

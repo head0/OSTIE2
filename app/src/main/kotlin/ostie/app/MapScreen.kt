@@ -269,7 +269,12 @@ fun MapScreen(
                     fromMeTo,
                     walk,
                     if (landscape) {
-                        Modifier.align(Alignment.CenterEnd).width(LIBRARY_WIDTH).padding(Dimension.GAP.dp)
+                        // The short menu takes the whole height, so that its six lines fit (docs/DESIGN.md).
+                        val gap = if (library.screen == LibraryScreen.Menu) Dimension.SHORT_MENU_GAP else Dimension.GAP
+                        Modifier
+                            .align(Alignment.CenterEnd)
+                            .width(LIBRARY_WIDTH)
+                            .padding(horizontal = Dimension.GAP.dp, vertical = gap.dp)
                     } else {
                         Modifier
                             .align(Alignment.BottomCenter)
