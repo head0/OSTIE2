@@ -24,6 +24,8 @@ struct MapScreen: View {
     @State private var wheelState = WheelState()
     @ObservedObject private var tools = Tools.shared
     @State private var mapsNotice: String?
+    /// The point dropped by *Stand*: its sheet starts with Rings and Sector.
+    @State private var hunted: String?
     @State private var safe = EdgeInsets()
     /// The screen's height without the safe areas, for the share of it a panel may take in portrait.
     @State private var height0: CGFloat = 0
@@ -134,7 +136,8 @@ struct MapScreen: View {
             if panel != nil {
                 // Beside the map in landscape, from the bottom in portrait, as on Android (I2).
                 PanelView(panel: $panel, place: here.place, theme: theme, here: here,
-                          notice: mapsNotice, see: see, choose: choose, search: openSearch)
+                          notice: mapsNotice, see: see, choose: choose, search: openSearch,
+                          stand: stand, hunted: hunted)
                     .frame(maxWidth: landscape ? Look.sidePanel : .infinity, maxHeight: landscape ? .infinity : height0 * Look.portraitPanelMax)
                     .padding(Look.gap)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: landscape ? .trailing : .bottom)
@@ -157,6 +160,11 @@ struct MapScreen: View {
         .onChange(of: panel) {
             if panel != nil { skyOpen = false }
             if case .maps = panel {} else { mapsNotice = nil }
+            // Back in a list, or with the panel closed, a sheet is the usual one again.
+            switch panel {
+            case nil, .things: hunted = nil
+            default: break
+            }
         }
         // A file opened with OSTIE (Files, AirDrop): installed, and the maps screen says how it went.
         .onOpenURL { url in
@@ -254,6 +262,16 @@ extension MapScreen {
         guard let map = here.map else { return }
         let at = CLLocationCoordinate2D(latitude: place.lat, longitude: place.lon)
         map.setCenter(at, zoomLevel: max(map.zoomLevel, Finder.goToMinZoom), animated: true)
+    }
+
+    /// The short menu's *Stand*, as Android's `dropHuntPoint`: a point with the hunt's *hide* at the crosshair, then its
+    /// sheet, Rings and Sector first.
+    private func stand() {
+        guard let place = here.place else { return }
+        let id = Notebook.shared.drop(at: place, fields: PointSymbols.shared.fields(symbol: "hide", glyph: "", change: false),
+                                      readout: Readout.companion.at(here: place, seen: here.seen, format: ReadoutPanel.format(format)))
+        hunted = id
+        panel = .sheet(id)
     }
 
     private func openWheel() {
@@ -406,6 +424,8 @@ extension MapScreen {
                 }
             }
         // `rings`: a high seat with 100 and 200 m rings under the crosshair; `-toolSheet YES` opens its sheet (F3).
+        // `stand`: the short menu's *Stand* (screenshots on the simulator).
+        case "stand": stand()
         case "rings":
             if let place = here.place {
                 Notebook.shared.drop(at: place, fields: [Fields.shared.SYMBOL: "high-seat",

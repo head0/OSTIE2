@@ -101,6 +101,7 @@ extension PanelView {
                     .padding(EdgeInsets(top: 2, leading: Look.padding, bottom: 2, trailing: Look.padding))
             }
             let track = o.kind == Kinds.shared.TRACK
+            if point, hunted == id { huntingTools(o, id, places) }
             if point, let at = places.first {
                 line(tr("go_there")) {
                     panel = nil
@@ -115,22 +116,7 @@ extension PanelView {
                 }
             }
             if point { line(tr("change_symbol"), value: "›") { panel = .symbols(id) } }
-            // Each touch, the next rings of the core's list, none after the last (F3).
-            if point {
-                let rings = PointRings.shared.read(value: o.fields[Fields.shared.RINGS])
-                line(tr("rings"), value: rings.isEmpty ? tr("state_no") : PointRings.shared.text(rings: rings)) {
-                    let choices = PointRings.shared.choices
-                    let next = choices[((choices.firstIndex(of: rings) ?? -1) + 1) % choices.count]
-                    notebook.points.update(id: o.id, fields: [Fields.shared.RINGS: PointRings.shared.write(rings: next)])
-                }
-            }
-            // F4: the sector is set on the map, as a line is drawn (D-98).
-            if point, let at = places.first {
-                line(tr("sector"), value: sectorText(o)) {
-                    panel = nil
-                    Tools.shared.startSector(id, at, here)
-                }
-            }
+            if point, hunted != id { huntingTools(o, id, places) }
             line(tr("rename"), value: "›") {
                 name = o.name ?? ""
                 panel = .rename(id)
@@ -161,6 +147,24 @@ extension PanelView {
                         .padding(.horizontal, Look.padding).frame(maxWidth: .infinity, minHeight: Look.line, alignment: .leading)
                         .contentShape(Rectangle())
                 }
+            }
+        }
+    }
+
+    /// A point's *Rings* and *Sector* lines.
+    @ViewBuilder private func huntingTools(_ o: MapObject, _ id: String, _ places: [LatLon]) -> some View {
+        // Each touch, the next rings of the core's list, none after the last (F3).
+        let rings = PointRings.shared.read(value: o.fields[Fields.shared.RINGS])
+        line(tr("rings"), value: rings.isEmpty ? tr("state_no") : PointRings.shared.text(rings: rings)) {
+            let choices = PointRings.shared.choices
+            let next = choices[((choices.firstIndex(of: rings) ?? -1) + 1) % choices.count]
+            notebook.points.update(id: o.id, fields: [Fields.shared.RINGS: PointRings.shared.write(rings: next)])
+        }
+        // F4: the sector is set on the map, as a line is drawn (D-98).
+        if let at = places.first {
+            line(tr("sector"), value: sectorText(o)) {
+                panel = nil
+                Tools.shared.startSector(id, at, here)
             }
         }
     }

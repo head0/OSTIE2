@@ -102,6 +102,7 @@
 "group_switzerland" = "Switzerland";
 "group_test" = "Test maps";
 "hide_all" = "Hide all";
+"hunt_point" = "Stand";
 "import_file" = "Import a map file…";
 "ios_add_source_title" = "Add a map source";
 "ios_cut_keep_open" = "Keep OSTIE on the screen: the cut waits while OSTIE is away, and goes on when you come back.";

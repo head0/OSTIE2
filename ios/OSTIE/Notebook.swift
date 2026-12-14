@@ -70,14 +70,16 @@ final class Notebook: ObservableObject {
 
     /// Drops a point under the crosshair, plain unless `fields` give its symbol, and says where (Android's
     /// `dropPointAtCenter`).
-    func drop(at place: LatLon, fields: [String: String] = [:], readout: Readout?) {
+    @discardableResult
+    func drop(at place: LatLon, fields: [String: String] = [:], readout: Readout?) -> String {
         let number = LibraryKt.nextPointNumber(session: session)
-        _ = points.drop(fields: [
+        let id = points.drop(fields: [
             Fields.shared.NAME: tr("point_name", number),
             Fields.shared.LAT: "\(place.lat)",
             Fields.shared.LON: "\(place.lon)",
         ].merging(fields) { $1 })
         say(([tr("point_name", number)] + [readout?.shortRef, readout?.full].compactMap { $0 }).joined(separator: " · "))
+        return "\(id)"
     }
 
     /// Opens or closes an object's eye.
