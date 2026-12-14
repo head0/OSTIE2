@@ -43,11 +43,15 @@ object PointSector {
     /** An edge as the field and the text to paste keep it: tenths of a degree, 0 to 3599. */
     fun tenths(degrees: Double): Int = ((edge(degrees) * 10).roundToInt()) % 3600
 
-    /** The sector set at the crosshair: the edge through [first], then the edge through [second] at its range. */
+    /**
+     * The sector set at the crosshair between the edge through [first] and the edge through [second], at the second's
+     * range. Whichever edge was set first, it is the side of 180° or less ([shortWay]); [wide] gives the other side.
+     */
     fun of(
         stand: LatLon,
         first: LatLon,
         second: LatLon,
+        wide: Boolean,
     ): Sector? {
         val range = UtmProjection.distanceMeters(stand, second).roundToInt().coerceAtMost(LONGEST)
         if (range < 1) return null
@@ -57,7 +61,26 @@ object PointSector {
                 edge(UtmProjection.bearingDegrees(stand, second)),
                 range,
             )
-        return s.takeIf { it.width > 0 }
+        return s.takeIf { it.width > 0 }?.let { shortWay(it, wide) }
+    }
+
+    /** The small side: Swift sees no default argument, so the iPhone's calls keep their three names. */
+    fun of(
+        stand: LatLon,
+        first: LatLon,
+        second: LatLon,
+    ): Sector? = of(stand, first, second, wide = false)
+
+    /**
+     * The same two edges ordered so that the arc, clockwise from `from` to `to` (D-98), is the side of 180° or less;
+     * exactly 180° keeps the order given. [wide] gives the other side. A sector already saved is read as it is.
+     */
+    fun shortWay(
+        s: Sector,
+        wide: Boolean = false,
+    ): Sector {
+        val swap = (s.width > 180) != wide
+        return if (swap) Sector(s.to, s.from, s.range) else s
     }
 
     /** The closed outline: the stand, the arc clockwise with a point at least every [step] degrees, the stand. */

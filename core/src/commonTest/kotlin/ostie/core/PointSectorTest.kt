@@ -52,6 +52,47 @@ class PointSectorTest {
         assertNull(PointSector.of(stand, first, stand))
     }
 
+    /** Hugo, 14/12/2026: the right edge set first gave the 270° arc. Whichever edge comes first, the small side is kept. */
+    @Test
+    fun F4_theSectorTakesTheShortWayWhicheverEdgeIsSetFirst() {
+        val e350 = UtmProjection.destination(stand, 350.0, 100.0)
+        val e020 = UtmProjection.destination(stand, 20.0, 250.0)
+        val leftFirst = PointSector.of(stand, e350, e020)!!
+        assertEquals(350.0, leftFirst.from, 0.11)
+        assertEquals(20.0, leftFirst.to, 0.11)
+        val rightFirst =
+            PointSector.of(
+                stand,
+                UtmProjection.destination(stand, 20.0, 100.0),
+                UtmProjection.destination(stand, 350.0, 250.0),
+            )!!
+        assertEquals(350.0, rightFirst.from, 0.11)
+        assertEquals(20.0, rightFirst.to, 0.11)
+        assertEquals(30.0, rightFirst.width, 0.2)
+        // The range is the second place's either way.
+        assertEquals(250, leftFirst.range)
+        assertEquals(250, rightFirst.range)
+    }
+
+    @Test
+    fun F4_theFlipGivesTheWideSideAndHalfTurnKeepsTheOrderSet() {
+        val e350 = UtmProjection.destination(stand, 350.0, 100.0)
+        val e020 = UtmProjection.destination(stand, 20.0, 250.0)
+        val wide = PointSector.of(stand, e350, e020, wide = true)!!
+        assertEquals(20.0, wide.from, 0.11)
+        assertEquals(350.0, wide.to, 0.11)
+        assertEquals(330.0, wide.width, 0.2)
+        // The other order flipped gives the same wide side.
+        val e020near = UtmProjection.destination(stand, 20.0, 100.0)
+        val e350far = UtmProjection.destination(stand, 350.0, 250.0)
+        assertEquals(wide, PointSector.of(stand, e020near, e350far, wide = true))
+        // Exactly 180°: the order set is kept; the flip gives the other half.
+        val half = Sector(90.0, 270.0, 100)
+        assertEquals(half, PointSector.shortWay(half))
+        assertEquals(Sector(270.0, 90.0, 100), PointSector.shortWay(half, wide = true))
+        assertEquals(Sector(300.0, 20.0, 250), PointSector.shortWay(Sector(20.0, 300.0, 250)))
+    }
+
     @Test
     fun F4_theOutlineGoesFromTheStandAlongTheArcAndBack() {
         val s = Sector(300.0, 20.0, 250)

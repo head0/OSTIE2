@@ -96,11 +96,47 @@ class DrawTest {
         assertTrue(shapes().isEmpty())
     }
 
+    /** Hugo, 14/12/2026: the right edge first gave the 270° arc. The small side is kept; *Other side* gives the wide one. */
+    @Test
+    fun F4_theRightEdgeFirstGivesTheSmallSectorAndOtherSideTheWideOne() {
+        val stand = LatLon(49.10, 6.20)
+        val oak = ObjectId("oak")
+        here = UtmProjection.destination(stand, 20.0, 120.0)
+        draw.startSector(oak, stand)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        here = UtmProjection.destination(stand, 350.0, 250.0)
+        // The preview while aiming is the side that will be kept.
+        assertEquals(30.0, draw.sectorNow()!!.width, 0.2)
+        draw.press(DrawButton.FLIP)
+        assertEquals(330.0, draw.sectorNow()!!.width, 0.2)
+        draw.press(DrawButton.FLIP)
+        draw.press(DrawButton.ADD)
+        assertEquals(30.0, sectors.single().second!!.width, 0.2)
+        sectors.clear()
+        draw.startSector(oak, stand)
+        here = UtmProjection.destination(stand, 20.0, 120.0)
+        draw.press(DrawButton.ADD)
+        draw.press(DrawButton.FLIP)
+        here = UtmProjection.destination(stand, 350.0, 250.0)
+        draw.press(DrawButton.ADD)
+        assertEquals(330.0, sectors.single().second!!.width, 0.2)
+        // Volume walks onto *Other side* only while a sector is set.
+        draw.start(Kinds.LINE)
+        keys(KeyEvent.KEYCODE_VOLUME_DOWN)
+        assertEquals(DrawButton.UNDO, draw.state?.selected)
+    }
+
     @Test
     fun F4_noSectorRemovesItAndBackLeavesItAsItWas() {
         val oak = ObjectId("oak")
         draw.startSector(oak, here)
-        keys(KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        // Volume − walks Other side, Undo, then No sector.
+        keys(
+            KeyEvent.KEYCODE_VOLUME_DOWN,
+            KeyEvent.KEYCODE_VOLUME_DOWN,
+            KeyEvent.KEYCODE_VOLUME_DOWN,
+            KeyEvent.KEYCODE_DPAD_CENTER,
+        )
         assertEquals(listOf<Pair<ObjectId, Sector?>>(oak to null), sectors)
         assertNull(draw.state)
         draw.startSector(oak, here)

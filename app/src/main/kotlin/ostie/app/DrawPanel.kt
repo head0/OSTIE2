@@ -122,7 +122,10 @@ private fun SectorSteps(
         modifier = Modifier.padding(start = Dimension.PANEL_PADDING.dp, end = Dimension.PANEL_PADDING.dp, top = 6.dp),
     )
     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row { DrawKey(DrawButton.ADD, d, draw, Modifier.height(Dimension.DRAW_MAIN_KEY.dp)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DrawKey(DrawButton.ADD, d, draw, Modifier.height(Dimension.DRAW_MAIN_KEY.dp))
+            DrawKey(DrawButton.FLIP, d, draw, Modifier.height(Dimension.DRAW_MAIN_KEY.dp))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DrawKey(DrawButton.UNDO, d, draw)
             DrawKey(DrawButton.COLOUR, d, draw)
