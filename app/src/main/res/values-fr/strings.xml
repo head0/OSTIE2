@@ -419,6 +419,7 @@
     <string name="sector_set_edge">Poser ce bord</string>
     <string name="sector_none">Pas de secteur</string>
     <string name="sector_cancel">Annuler</string>
+    <string name="sector_flip">Autre côté</string>
     <!-- Moving a point (Hugo, 13/12/2026) -->
     <string name="move_point">Déplacer</string>
     <string name="move_point_step">Déplace la carte là où va le point, puis pose-le.</string>

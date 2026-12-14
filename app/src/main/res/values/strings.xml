@@ -422,6 +422,7 @@
     <string name="sector_set_edge">Set this edge</string>
     <string name="sector_none">No sector</string>
     <string name="sector_cancel">Cancel</string>
+    <string name="sector_flip">Other side</string>
     <!-- Moving a point (Hugo, 13/12/2026) -->
     <string name="move_point">Move</string>
     <string name="move_point_step">Move the map to where the point goes, then put it there.</string>

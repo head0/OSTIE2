@@ -20,6 +20,9 @@ enum class DrawButton(
     @StringRes val label: Int,
 ) {
     ADD(R.string.draw_add),
+
+    /** F4: the other side of the sector, for the rare one wider than a half turn; only while a sector is set. */
+    FLIP(R.string.sector_flip),
     UNDO(R.string.draw_undo),
     COLOUR(R.string.draw_colour),
     DONE(R.string.draw_done),
@@ -36,6 +39,8 @@ data class Drawing(
     val stand: LatLon? = null,
     /** F4: distance and magnetic bearing from the stand to the crosshair, as the map moves. */
     val aim: Pair<Double, Double>? = null,
+    /** F4: the sector is the side wider than a half turn ([PointSector.shortWay]). */
+    val wide: Boolean = false,
     /** The point being moved to the crosshair. */
     val moveOf: ObjectId? = null,
 ) {
@@ -128,7 +133,7 @@ class DrawController(
         val d = state?.takeIf { it.sector } ?: return null
         val stand = d.stand ?: return null
         val first = d.points.firstOrNull() ?: return null
-        return PointSector.of(stand, first, d.points.getOrNull(1) ?: host.crosshair() ?: return null)
+        return PointSector.of(stand, first, d.points.getOrNull(1) ?: host.crosshair() ?: return null, d.wide)
     }
 
     fun press(button: DrawButton) {
@@ -150,6 +155,7 @@ class DrawController(
                     ),
                 )
             DrawButton.DONE -> if (d.enough) finish() else set(d.copy(selected = DrawButton.ADD))
+            DrawButton.FLIP -> Unit
         }
     }
 
@@ -166,6 +172,7 @@ class DrawController(
                 if (state?.enough == true) finish()
             }
             DrawButton.UNDO -> set(d.copy(points = d.points.dropLast(1), selected = DrawButton.ADD))
+            DrawButton.FLIP -> set(d.copy(wide = !d.wide, selected = DrawButton.ADD))
             DrawButton.COLOUR -> {
                 state = null
                 d.sectorOf?.let { host.setSector(it, null) }
@@ -183,7 +190,7 @@ class DrawController(
         if (d.sector) {
             val sector =
                 d.stand?.let { stand ->
-                    if (d.enough) PointSector.of(stand, d.points[0], d.points[1]) else null
+                    if (d.enough) PointSector.of(stand, d.points[0], d.points[1], d.wide) else null
                 }
             if (sector != null) d.sectorOf?.let { host.setSector(it, sector) }
             return host.changed()
@@ -213,8 +220,8 @@ class DrawController(
         d: Drawing,
         by: Int,
     ) {
-        state =
-            d.copy(selected = DrawButton.entries[(d.selected.ordinal + by).coerceIn(0, DrawButton.entries.lastIndex)])
+        val keys = DrawButton.entries.filter { it != DrawButton.FLIP || d.sector }
+        state = d.copy(selected = keys[(keys.indexOf(d.selected) + by).coerceIn(0, keys.lastIndex)])
     }
 
     private fun set(d: Drawing) {
