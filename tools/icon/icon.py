@@ -2,7 +2,7 @@
 
 Run from the repository root (needs Pillow):  python tools/icon/icon.py
 Writes the iPhone icon, light and dark, 1024 x 1024 with no alpha (App Store Connect refuses one), and the
-Android adaptive icon's foreground, 432 x 432 (108 dp at 4x), the drawing shrunk so that the dark contour, the
+Android adaptive icon's two layers, 432 x 432 (108 dp at 4x), the drawing shrunk so that the dark contour, the
 summit and the triangle stay inside the 66 dp safe circle.
 """
 
@@ -83,3 +83,5 @@ if __name__ == "__main__":
     draw(DARK, 1024).save(ios + "icon-1024-dark.png")
     # 0.6: the dark contour reaches 0.50 of the side from the centre, the safe circle 33/108 = 0.306
     draw(LIGHT, 432, 0.6).save("app/src/main/res/drawable-nodpi/ic_launcher_foreground.png")
+    # the cream as a picture too: no colour is typed in the app's sources (D-93)
+    Image.new("RGB", (432, 432), LIGHT["cream"]).save("app/src/main/res/drawable-nodpi/ic_launcher_background.png")
