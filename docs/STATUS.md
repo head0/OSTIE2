@@ -25,6 +25,7 @@ for "OSTIE" requires a development team*, because the committed project has no t
 3. In Xcode, pick the team under Signing & Capabilities, choose *Any iOS Device (arm64)*, then Product › Archive.
 4. In the Organizer, Distribute App › TestFlight (App Store Connect › Upload).
 5. In App Store Connect › TestFlight, add himself as an internal tester, and install from the TestFlight app.
+6. After the upload, run `git checkout ios/OSTIE.xcodeproj/project.pbxproj`: `set-build-number.sh` changes that file and would block the next pull.
 
 ## Round map buttons answer every touch (iPhone, 15/12/2026)
 
