@@ -246,13 +246,13 @@
 
     <!-- Block I3: the Map panel, one view for all the maps, My maps for everyone. -->
     <string name="layer_map">Carte</string>
-    <string name="layer_map_lines">Lignes de la carte</string>
+    <string name="layer_map_lines">Traits de la carte</string>
     <string name="layer_drag">Glisser pour changer l\'ordre</string>
     <string name="on_top_now">Dessus : %1$s</string>
     <!-- The four views of before D-104: the iPhone still shows them, in the same words. -->
     <string name="view_map">Carte</string>
     <string name="view_photo">Photo</string>
-    <string name="view_lines_over_photo">Lignes sur photo</string>
+    <string name="view_lines_over_photo">Traits sur photo</string>
     <string name="view_see_through">Photo transparente</string>
     <string name="photo_visible_at">Photo visible à</string>
     <string name="view_now">Vue : %1$s</string>

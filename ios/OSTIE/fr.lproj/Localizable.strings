@@ -133,7 +133,7 @@
 "layer_contours" = "Courbes de niveau";
 "layer_drag" = "Glisser pour changer l'ordre";
 "layer_map" = "Carte";
-"layer_map_lines" = "Lignes de la carte";
+"layer_map_lines" = "Traits de la carte";
 "layer_relief" = "Relief";
 "magnetic_bearing" = "%1$@ mag";
 "map_copy_failed" = "La carte n'a pas pu être copiée";
