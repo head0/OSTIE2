@@ -705,3 +705,14 @@ Hugo asked on 15/12/2026 to send the iPhone app to TestFlight, for himself as an
 ### D-106 — The app icon · accepted · 15/12/2026
 
 Replaces point 1 of D-105. The icon is the one Hugo chose on 15/12/2026: contour lines round a summit with its triangle, a dashed trail, a faint grid, on cream paper. It is the same on both phones. On the iPhone in dark mode it is the same drawing in inverted colours (iOS 18 dark appearance), at Hugo's request; Android has the light one only. `tools/icon/icon.py` draws all of them, one drawing with two palettes. On Android, an adaptive icon shrinks the drawing so that the dark contour, the summit and the triangle stay inside the safe circle of any launcher's mask.
+
+### D-107 — A public download of the Android app, signed with Hugo's own key · accepted · 15/12/2026
+
+Agreed by Hugo on 15/12/2026. A tester could not find how to install the app and probably took GitHub's *Download ZIP* of the source: its pictures went into his phone's gallery. So:
+
+1. One link, no account: `https://github.com/head0/OSTIE2/releases/latest/download/OSTIE.apk`, at the top of the README and of both guides. A GitHub release, made by a workflow started by hand from `main` only (`.github/workflows/release.yml`), whose one file is always `OSTIE.apk`.
+2. It is signed with a key only Hugo holds, made once by `tools/release/set-up-release-key.ps1` outside the repository and given to the workflow as secrets. The build refuses to make a release without it and never signs one with the test key of the repository, which is public. Losing the key or its password means no update can ever install over the app again.
+3. versionCode is the number of commits of `main`, so each release installs over the one before; versionName is `0.1.<that number>-<date>`. Only ARM phones (arm64-v8a, armeabi-v7a), no shrinking yet.
+4. The test builds of *Actions* keep the test key. The two do not install over each other: whoever has a test build saves their points with *Send everything*, uninstalls, installs the download and pastes them back (the guides give the steps). Notes, photos of points, the full detail of tracks, maps, sources and settings are not carried over.
+5. An empty `.nomedia` at the root of the repository keeps the pictures of an unzipped source out of Android galleries.
+6. Google's developer verification of apps installed outside the Play Store is to cover every install source from 2027; no date was given for France or Luxembourg on 15/12/2026. It is not built for now; a free *limited distribution* account (up to 50 devices, no identity paper) exists if it comes to that.

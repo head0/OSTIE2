@@ -6,7 +6,32 @@ OSTIE is a map that works without a network. You download a region once; after t
 
 ## 1. Getting started
 
-1. Install the app (the `.apk` file) and open it.
+### Download for Android
+
+**[Download OSTIE.apk](https://github.com/head0/OSTIE2/releases/latest/download/OSTIE.apk)** · Android 12 or later · no account
+
+1. Open that link **on the phone**. The browser downloads `OSTIE.apk`: open it (from the notification, or from *Downloads*).
+2. The first time, Android says the browser may not install apps: tap **Settings**, turn on **Allow from this source**, go back, then tap **Install**.
+3. Open OSTIE. It opens **My maps** on **Download**: pick a country, then a region, preferably on Wi-Fi. There is no map file to fetch by hand. Later, the same place is **Menu** → **My maps** → **Download**.
+
+On GitHub, **Code** → **Download ZIP** is the source code, with hundreds of pictures, not the app: do not use it to install OSTIE.
+For a newer version, download the same link again and install it over the old one: maps, points and tracks stay.
+Had a test version of OSTIE before (from GitHub *Actions*, or installed by cable)? It is signed with another key: follow *Moving from a test version* just below first.
+
+### Moving from a test version
+
+A test version of OSTIE (from GitHub *Actions*, or installed by cable) is signed with another key than the download: Android refuses to install one over the other (*App not installed*). It has to be uninstalled first, and **uninstalling deletes everything OSTIE kept**: maps, points, lines, tracks, sources, settings. Save what can be saved first:
+
+1. In the old app: **Menu** → **Send or paste** → **Send everything**, then **Share in a message**, and send the text to yourself (an e-mail to yourself, or a notes app). Every point, line, area and track goes in it. Not in it: notes and photos of points; tracks come back lightened (every bend of more than 10 m is kept).
+2. In **My maps**, write down what you had: the regions, and the address of each source you added by hand. Keep the original of each map file you imported. A cut from a source must be cut again.
+3. Uninstall OSTIE: hold its icon → **App info** → **Uninstall**.
+4. Install the download (*Download for Android*, at the top of this guide).
+5. In the new app: copy the whole text you sent yourself, then **Menu** → **Send or paste** → **Paste a text** → **Add**.
+6. Download your regions again (**Menu** → **My maps** → **Download**), add your sources again, import your map files again.
+
+### First start
+
+1. Install the app (see above; on iPhone, the README's *Getting it*) and open it.
 2. At first launch it opens **My maps** on the regions, sorted by country: France, Benelux… Nothing is downloaded yet beyond the light world map that comes with the app. Press a country (**A · Open**) to see its regions, and **B · Back** to go up one level. Pick a region and download it, preferably over Wi-Fi: a region weighs 70 to 400 MB.
 3. That is all. The map stays on the phone and never expires.
 
