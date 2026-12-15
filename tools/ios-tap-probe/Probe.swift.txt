@@ -1,0 +1,57 @@
+import MapLibre
+import OstieCore
+import QuartzCore
+import SwiftUI
+
+/// TEMPORARY measuring harness (launch argument `-probe YES`); not to be committed.
+enum Probe {
+    static var on = UserDefaults.standard.bool(forKey: "probe")
+    static var zooms = 0, bodies = 0, taps = 0
+    static var bodyTime = 0.0, bodyMax = 0.0
+    static var stalls = 0, stallMax = 0.0
+    static var lastTick = CACurrentMediaTime()
+    static var started: Double?
+    static func enter() { started = CACurrentMediaTime() }
+    static func leave() {
+        guard let s = started else { return }
+        let d = CACurrentMediaTime() - s
+        bodies += 1; bodyTime += d; bodyMax = max(bodyMax, d)
+    }
+    static func text() -> String {
+        String(format: "zooms=%d bodies=%d bodyMs=%.2f bodyMaxMs=%.1f stalls=%d stallMaxMs=%.0f", zooms, bodies,
+               bodies > 0 ? bodyTime / Double(bodies) * 1000 : 0, bodyMax * 1000, stalls, stallMax * 1000)
+    }
+    /// Main-thread stalls: a 10 ms timer that finds itself late.
+    static func watch() {
+        Timer.scheduledTimer(withTimeInterval: 0.01, repeats: true) { _ in
+            let now = CACurrentMediaTime(), gap = now - lastTick
+            lastTick = now
+            if gap > 0.05 { stalls += 1; stallMax = max(stallMax, gap) }
+        }
+    }
+    /// The phone's streams: position/compass at 50 Hz (`feedMe`), the map gliding.
+    static var feedMe: (Int) -> Void = { _ in }
+    static func streams(_ view: MLNMapView) {
+        watch()
+        let args = UserDefaults.standard
+        if args.bool(forKey: "probeMe") {
+            var n = 0
+            Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in n += 1; feedMe(n) }
+        }
+        if args.bool(forKey: "probeGlide") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                let c = view.camera
+                c.centerCoordinate.latitude += 0.05
+                view.setCamera(c, withDuration: 600, animationTimingFunction: CAMediaTimingFunction(name: .linear))
+            }
+        }
+    }
+}
+
+struct ProbeText: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+            Text(Probe.text()).font(.system(size: 6)).accessibilityIdentifier("probe")
+        }
+    }
+}
