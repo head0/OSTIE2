@@ -1,0 +1,19 @@
+# iOS tap probe (not part of the build)
+
+Measures, on the simulator, whether the round map buttons run their action for every tap, and how often the screen is
+drawn again. Written for the "zoom buttons are hard to press" report (STATUS, 15/12/2026).
+
+From the repository root, on a clean tree:
+
+```bash
+git apply tools/ios-tap-probe/hooks.patch            # counters in MapScreen, a UI test target in the project
+cp tools/ios-tap-probe/Probe.swift.txt ios/OSTIE/Probe.swift
+mkdir ios/OSTIEUITests && cp tools/ios-tap-probe/TapTests.swift.txt ios/OSTIEUITests/TapTests.swift
+cd ios && xcodebuild test -project OSTIE.xcodeproj -scheme OSTIEUITests \
+  -destination 'platform=iOS Simulator,name=iPhone 16e' CODE_SIGNING_ALLOWED=NO | grep RESULT
+```
+
+Each `RESULT` line gives taps sent, actions run, screen redraws per second, the cost of one redraw and the main thread's
+stalls (a 10 ms timer found more than 50 ms late). The launch arguments `-probeMe YES` (position and compass
+callbacks at 50 Hz) and `-probeGlide YES` (the map gliding) simulate a phone in the hand. Undo with `git checkout ios`
+and delete the two copied files. Kept as text files so that nothing here is compiled or run by CI.

@@ -109,13 +109,17 @@ final class Grid: NSObject, MLNMapViewDelegate {
     }
 
     func mapView(_ view: MLNMapView, didUpdate userLocation: MLNUserLocation?) {
-        if let h = userLocation?.heading, h.headingAccuracy >= 0, h.trueHeading >= 0 {
+        located(userLocation?.location, heading: userLocation?.heading)
+    }
+
+    func located(_ location: CLLocation?, heading: CLHeading?) {
+        if let h = heading, h.headingAccuracy >= 0, h.trueHeading >= 0 {
             here.declination = h.trueHeading - h.magneticHeading
         }
-        if let at = userLocation?.location, at.horizontalAccuracy >= 0 { here.me = Here.latLon(at.coordinate) }
+        if let at = location, at.horizontalAccuracy >= 0 { here.setMe(Here.latLon(at.coordinate)) }
         // `trueHeading` is negative until the phone knows true north: the magnetic one then, as `Me`. Only while
         // guiding, by 2° steps: each change draws the screen again.
-        if Tools.shared.target != nil, let h = userLocation?.heading, h.headingAccuracy >= 0 {
+        if Tools.shared.target != nil, let h = heading, h.headingAccuracy >= 0 {
             let degrees = h.trueHeading >= 0 ? h.trueHeading : h.magneticHeading
             if abs(degrees - (here.heading ?? -99)) >= 2 { here.heading = degrees }
         }

@@ -3,6 +3,26 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## Round map buttons, second look (iPhone, 15/12/2026)
+
+#102 did not cure it on Hugo's iPhone. Measured this time, on the simulator, with real taps (`XCUIElement.tap`, short
+presses, taps on the rim, a tap with a small drag and with a slide out of the disc; 40 of each) while a phone's noise
+was simulated (position and compass callbacks at 50 Hz, the map gliding). Harness: `tools/ios-tap-probe/` (not built).
+
+- **No lost tap could be reproduced**: 40 taps sent, 40 actions run, in every case, before and after the change.
+  So the cause of "several taps" is **not proven**; only a real finger shows it.
+- **Proven and fixed: the screen was drawn again for nothing.** `Here` published `me`, `place`, `seen` and `direction` at
+  each call even when the value was the same; the compass calls `didUpdate` many times a second. With the position
+  stream: 57 redraws a second before, 13 after (the 10-13 left are the zoom taps' own moves). Main-thread stalls over
+  50 ms during the run: 12-20 before, 5-8 after. One redraw costs about 1 ms on the Mac, so about 5-10 ms on a phone:
+  at 57 a second that is a third to a half of the main thread, which also draws the map.
+- Now: `Here` publishes only a change (`setMe` by about a metre; `place`, `seen`, `direction` when different) and the
+  round buttons are their own `MapButtons` view, equal while the theme, the turn of the phone and the sheet are, so a
+  redraw of the screen no longer rebuilds them. Same look, sizes and VoiceOver labels.
+- Not done, as nothing measured it: acting at touch-down (C) and deferring the system's edge gestures (B, it would also
+  change how the home indicator works). If it is still hard: the buttons sit near the bottom and left edges, where iOS
+  holds a touch back for its own gestures; the next step is a build that counts touches on the real phone.
+
 ## The app icon (D-106, both phones, 15/12/2026)
 
 **Done in code, waiting for Hugo's check.** The icon Hugo chose (contour lines, summit, trail, on cream paper) replaces the "OS" placeholder. `tools/icon/icon.py` (Python, Pillow) draws it; `make-icon.swift` is gone. Run it from the repository root and commit what it writes.
