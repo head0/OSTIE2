@@ -63,7 +63,7 @@ class MapViewTest {
         }
         assertEquals(listOf("Map", "Map lines"), listOf(textOf(R.string.layer_map), textOf(R.string.layer_map_lines)))
         assertEquals(
-            listOf("Carte", "Lignes de la carte"),
+            listOf("Carte", "Traits de la carte"),
             listOf(textOf(R.string.layer_map, "values-fr"), textOf(R.string.layer_map_lines, "values-fr")),
         )
     }

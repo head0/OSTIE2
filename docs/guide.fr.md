@@ -18,7 +18,7 @@ Chaque carte que tu télécharges, ouvres ou découpes s'ajoute aux autres : rie
 
 Là où deux cartes couvrent le même endroit, **une seule est dessinée** : celle du dessus cache celle du dessous sur tout son rectangle, si bien qu'aucune route ni aucun nom n'apparaît en double. Chaque carte garde son ombrage et ses courbes de niveau.
 
-- **Sur Android, l'ordre est celui du panneau Carte** (plus bas) : *Montrer en premier* n'existe plus, sauf sur une carte que le démarrage prudent a mise de côté après un plantage, pour la réessayer. Sur iPhone, **A · Montrer en premier** met toujours une carte en premier parmi celles de son genre.
+- **L'ordre est celui du panneau Carte** (plus bas) : *Montrer en premier* n'existe plus, sauf sur une carte que le démarrage prudent a mise de côté après un plantage, pour la réessayer.
 - **X · Supprimer** retire une carte avec ses noms de lieux, son relief et ses courbes de niveau, après confirmation. Les autres cartes restent. Une région toute faite peut être téléchargée de nouveau.
 - Une région téléchargée de nouveau remplace sa propre copie, et rien d'autre. Une carte ouverte depuis un fichier, ou découpée sur un serveur de cartes, est une carte de plus, nommée d'après sa date.
 - La recherche lit les noms de lieux de toutes les cartes (un lieu présent dans deux cartes n'est listé qu'une fois). L'altitude, le profil et la ligne de vue viennent de la carte du dessus qui couvre le point et qui a un relief.
@@ -34,17 +34,15 @@ Là où deux cartes couvrent le même endroit, **une seule est dessinée** : cel
 
 Le bouton **Carte** (les feuilles empilées), un **appui long sur Volume −**, **Y** sur une manette, ou **Menu** → **Vue et couches de carte** ouvre le panneau Carte. En paysage il se met à droite et la carte se rétrécit à côté, le réticule toujours au milieu de ce que tu vois.
 
-**Sur Android (D-104), Ce que je vois est une liste de couches, la ligne du haut dessinée au-dessus :**
-- **Carte** : toutes les cartes dessinées. **Lignes de la carte** : les mêmes cartes en traits seuls (chemins, routes, courbes de niveau, rivières, noms, et les bâtiments par leur contour), à mettre sur une photo. Puis une ligne par source de photos (une carte découpée dans un serveur de photos ou de tuiles), au nom de la source, listée seulement quand ses photos sont à l'écran.
-- Chaque ligne a, de gauche à droite : la **poignée** (≡) : tiens-la et fais glisser la ligne vers le haut ou le bas pour changer l'ordre ; le **nom** et combien la couche se voit (*100 %*) ; la **case** : cochée, la couche est dessinée ; **−** et **+** : de 10 en 10 %, de 10 à 100 %. Avec les touches : haut et bas choisissent une ligne, **OK** coche ou décoche la case, gauche et droite changent le pourcentage.
+**Ce que je vois est une liste de couches (D-104), la ligne du haut dessinée au-dessus :**
+- **Carte** : toutes les cartes dessinées. **Traits de la carte** : les mêmes cartes en traits seuls (chemins, routes, courbes de niveau, rivières, noms, et les bâtiments par leur contour), à mettre sur une photo. Puis une ligne par source de photos (une carte découpée dans un serveur de photos ou de tuiles), au nom de la source, listée seulement quand ses photos sont à l'écran.
+- Chaque ligne a, de gauche à droite : la **poignée** (≡) : tiens-la et fais glisser la ligne vers le haut ou le bas pour changer l'ordre ; le **nom** et combien la couche se voit (*100 %*) ; la **case** : cochée, la couche est dessinée ; **−** et **+** : de 10 en 10 %, de 10 à 100 %. Avec les touches : haut et bas choisissent une ligne, **OK** coche ou décoche la case, gauche et droite changent le pourcentage. Sur iPhone la poignée et les cases font une ligne de haut (54 points) et, avec VoiceOver, la poignée a les actions *Monter* et *Descendre* ; le panneau défile quand la liste est longue.
 - Une source qui sort de l'écran garde sa place et ses réglages pour quand tu y reviens.
 - Une carte vue à moins de 100 % est transparente morceau par morceau : là où deux de ses morceaux se recouvrent (les bouts arrondis de deux rues à un carrefour, une route sur son bord), ils se voient un peu plus clairs ou plus foncés.
-- La première fois, la liste est faite d'après la vue que tu avais : *Carte*, *Photo*, *Lignes sur photo* ou *Photo transparente* (son pourcentage va aux photos).
-- **Volume −** (appui court) met dessus tour à tour la carte, les photos, puis les lignes de la carte sur les photos, et le dit dans un court message ; sans photo à l'écran, il le dit. Les pourcentages restent ceux que tu as mis.
+- La première fois, la liste est faite d'après la vue que tu avais : *Carte*, *Photo*, *Traits sur photo* ou *Photo transparente* (son pourcentage va aux photos).
+- **Volume −** (appui court) met dessus tour à tour la carte, les photos, puis les traits de la carte sur les photos, et le dit dans un court message ; sans photo à l'écran, il le dit. Les pourcentages restent ceux que tu as mis. L'iPhone n'a pas de touches de volume : c'est **Menu** → **Toutes les actions** → **Vue suivante**.
 - **Grille**, **Relief**, **Courbes de niveau** : affichés ou non (*oui* / *non*).
 - **Garder cette zone hors ligne ›** et **Toutes mes cartes ›** ouvrent *Mes cartes*.
-
-**Sur iPhone, toujours une vue pour toutes les cartes :** **Carte**, **Photo**, **Lignes sur photo**, **Photo transparente** (la photo sur la carte au pourcentage que tu choisis avec **−** et **+**, de 10 à 90 %). **Vue suivante** est dans **Menu** → **Toutes les actions**. La liste de couches viendra plus tard sur iPhone.
 
 La liste (ou la vue), les pourcentages et les trois interrupteurs sont gardés après un redémarrage. La recherche, l'altitude, le profil et la ligne de vue ne changent pas.
 
@@ -438,7 +436,7 @@ Tout se fait sans toucher l'écran, sauf taper du texte.
 | Bouton | Action |
 | --- | --- |
 | Volume + | Court : poser un point. Long : ouvrir la roue d'actions. Dans la roue : l'action d'avant |
-| Volume − | Court : la carte, les photos ou les lignes de la carte dessus, tour à tour. Long : le panneau Carte. Dans la roue : l'action suivante |
+| Volume − | Court : la carte, les photos ou les traits de la carte dessus, tour à tour. Long : le panneau Carte. Dans la roue : l'action suivante |
 | A | Ma position ; dans un panneau : valider |
 | B | Y aller / Arrêter la navigation ; dans un panneau : fermer |
 | X | Chercher |
@@ -469,6 +467,7 @@ Les deux téléphones ont les mêmes écrans et les mêmes mots. Ce qui diffère
 | | Android | iPhone |
 | --- | --- | --- |
 | Sur verrouillage, touches de volume, manette et croix directionnelle | oui | non |
+| Couche suivante au-dessus (carte, photos, traits de la carte) | Volume − court | **Menu** → **Toutes les actions** → **Vue suivante** |
 | Écran : s'éteint normalement, ou reste allumé | non | oui |
 | Trace enregistrée téléphone verrouillé | pas encore | oui |
 | Un texte partagé vers OSTIE depuis une messagerie | oui | non : copie-le, puis *Coller un texte* |

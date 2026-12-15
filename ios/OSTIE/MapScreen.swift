@@ -529,20 +529,59 @@ enum Maps {
         UserDefaults.standard.object(forKey: layer) == nil || UserDefaults.standard.bool(forKey: layer)
     }
 
-    /// The view chosen in the Map panel, and how much of the photo the see-through view shows, in percent.
-    static var view: MapViewMode { MapViewMode.companion.stored(name: UserDefaults.standard.string(forKey: "map-view")) }
-    static var alpha: Int32 {
+    /// The view and the percent kept before the list of layers (D-104): they give the list its first state.
+    private static var keptView: MapViewMode { MapViewMode.companion.stored(name: UserDefaults.standard.string(forKey: "map-view")) }
+    private static var keptAlpha: Int32 {
         Int32(UserDefaults.standard.object(forKey: "see-through") as? Int ?? Int(SeeThrough.companion.OWN_DEFAULT))
     }
 
-    /// The maps as the style draws them in the chosen view, the lowest first (the core's `arranged`).
-    static func drawn() -> [StyleMap] { MapViewsKt.arranged(maps: installed(), mode: view, alpha: alpha) }
+    /// The layers of the Map panel, top first, kept as text (`map-layers`, Android's name); the first time, the list that
+    /// draws what the kept view drew.
+    static var list: LayerList {
+        get {
+            LayerList.companion.decode(text: UserDefaults.standard.string(forKey: "map-layers"))
+                ?? LayerList.companion.fromView(view: keptView, alpha: keptAlpha)
+        }
+        set { UserDefaults.standard.set(newValue.encode(), forKey: "map-layers") }
+    }
 
-    /// A photo is on the phone: a map that is not drawn from data, cut out of a source.
-    static func hasPhoto() -> Bool { installed().contains { !$0.vector } }
+    /// The maps as the style draws them, the lowest first (the core's `arranged`); a new source of photos gets its line.
+    static func drawn() -> [StyleMap] {
+        let maps = sourced()
+        let known = list
+        let withSources = known.withSources(sources: maps.filter { !$0.map.vector }.map(\.source))
+        if withSources != known { list = withSources }
+        return withSources.arranged(maps: maps)
+    }
+
+    /// The maps top first, each with the line of its source.
+    static func sourced() -> [SourcedMap] { entries().map { SourcedMap(map: $0.map, source: $0.key) } }
+
+    /// The sources of photos on the screen now; all of them before the map is up.
+    static func onScreen(_ view: MLNMapView?) -> Set<String> {
+        let maps = sourced()
+        guard let seen = view?.visibleCoordinateBounds else { return Set(maps.map(\.source)) }
+        return LayerList.companion.onScreen(maps: maps, sw: LatLon(lat: seen.sw.latitude, lon: seen.sw.longitude),
+                                            ne: LatLon(lat: seen.ne.latitude, lon: seen.ne.longitude))
+    }
+
+    /// The name of a line of the Map panel: *Map*, *Map lines*, an open source by its plain name, a source of one's own
+    /// by its name, an imported file by its map's.
+    static func layerName(_ key: String) -> String {
+        switch key {
+        case LayerList.companion.MAP: return tr("layer_map")
+        case LayerList.companion.LINES: return tr("layer_map_lines")
+        default:
+            if let open = OpenSources.shared.all.first(where: { LayerList.companion.imagesKey(source: $0.source.name) == key }) {
+                return tr(open.nameKey)
+            }
+            let of = entries().first { $0.key == key }?.installed
+            return of?.source ?? of?.name ?? key
+        }
+    }
 
     /// The maps of the maps folder in the order of its index, the top one first.
-    private static func installed() -> [StyleMap] {
+    private static func entries() -> [(installed: InstalledMap, map: StyleMap, key: String)] {
         MapFolder.index().maps.filter { !$0.leftOut }.map { map in
             func path(_ ending: MapFolder.Ending) -> String? {
                 let url = MapFolder.file(map.stem, ending)
@@ -550,7 +589,7 @@ enum Maps {
             }
             let file = MapFolder.file(map.stem, .pmtiles).path
             let info = MapFolder.start(URL(fileURLWithPath: file), 127).flatMap { MapFile.shared.info(header: $0.kotlin) }
-            return StyleMap(
+            let style = StyleMap(
                 file: file,
                 vector: info?.vector ?? true,
                 relief: path(.relief),
@@ -560,6 +599,7 @@ enum Maps {
                 minZoom: info?.minZoom ?? 0,
                 look: MapLook(opacity: 1, linesOnly: false)
             )
+            return (map, style, map.imagesKey(jpeg: info?.jpeg ?? false))
         }
     }
 

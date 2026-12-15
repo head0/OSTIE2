@@ -57,8 +57,12 @@ struct PanelView: View {
     @AppStorage("grid") private var grid = true
     @AppStorage("relief") private var relief = true
     @AppStorage("contours") private var contours = true
-    @AppStorage("map-view") private var viewName = MapViewMode.map.name
-    @AppStorage("see-through") private var seeThrough = Int(SeeThrough.companion.OWN_DEFAULT)
+    /// The list of layers (D-104) as text; written by `setLayers`, which also builds the style again.
+    @AppStorage("map-layers") private var layersText = ""
+    /// The layer being dragged by its handle, and how far its line is from its place.
+    @State private var dragged: String?
+    @State private var dragBase = 0
+    @State private var dragOffset: CGFloat = 0
     /// The list *Send or paste* was opened from, to go back to it; `nil`: the short menu.
     @State var exchangeFrom: LibraryTab?
     @AppStorage("angles") var anglesName = "DEGREES"
@@ -276,68 +280,106 @@ struct PanelView: View {
         here.show(tr("map_next_on_top", top.name))
     }
 
-    /// Android's *Next view* (its Volume −): the views in turn, when there is a photo.
+    /// Android's *Next view* (its Volume −): map on top, photos on top, map lines on top.
     private func showNextView() {
-        guard let next = MapViewsKt.nextView(mode: Maps.view, hasPhoto: Maps.hasPhoto()) else { return here.show(tr("no_photo")) }
-        show(view: next)
-        here.show(tr("view_now", Self.viewName(next)))
+        let on = Maps.onScreen(here.map)
+        guard let next = Maps.list.next(onScreen: on) else { return here.show(tr("no_photo")) }
+        setLayers(next)
+        here.show(tr("on_top_now", Maps.layerName(next.listed(onScreen: on).first { $0.shown }?.key ?? "")))
     }
 
-    private func show(view: MapViewMode) {
-        viewName = view.name
+    private func setLayers(_ list: LayerList) {
+        guard list != Maps.list else { return }
+        layersText = list.encode()
         NotificationCenter.default.post(name: .mapsChanged, object: nil) // the style is built again
     }
 
-    private func setSeeThrough(_ percent: Int32) {
-        seeThrough = Int(percent)
-        NotificationCenter.default.post(name: .mapsChanged, object: nil)
-    }
-
-    static func viewName(_ mode: MapViewMode) -> String {
-        switch mode {
-        case .photo: tr("view_photo")
-        case .linesOverPhoto: tr("view_lines_over_photo")
-        case .seeThrough: tr("view_see_through")
-        default: tr("view_map")
-        }
-    }
-
-    /// Android's Map panel (block I3), its lines from the core's `layerLines`; without a photo there is no view to
-    /// choose, so none is listed.
+    /// The Map panel as Android's (D-104): the layers listed now, then grid, relief, contour lines and the ways to more maps.
     @ViewBuilder private func layers(_ p: Palette) -> some View {
-        let hasPhoto = Maps.hasPhoto()
-        let state = MapLayers(view: MapViewMode.companion.stored(name: viewName), alpha: Int32(seeThrough), grid: grid,
-                              relief: relief, contours: contours, hasPhoto: hasPhoto)
-        let lines = MapViewsKt.layerLines(l: state).filter { hasPhoto || !($0 is LayerLineView) }
+        let on = Maps.onScreen(here.map)
+        let list = Maps.list.withSources(sources: Maps.sourced().filter { !$0.map.vector }.map(\.source))
+        let listed = list.listed(onScreen: on)
         section(tr("what_i_see"), first: true)
-        ForEach(Array(lines.enumerated()), id: \.offset) { _, item in
+        ForEach(Array(MapLayerListKt.mapPanelLines(listed: listed).enumerated()), id: \.offset) { _, item in
             switch item {
-            case let view as LayerLineView:
-                line(Self.viewName(view.mode), value: view.mode == state.view ? "✓" : nil) { show(view: view.mode) }
-            case is LayerLineAlpha:
-                HStack(spacing: Look.gap) {
-                    line(tr("photo_visible_at"), value: "\(state.alpha) %") { setSeeThrough(PhotoPercent.shared.pressed(alpha: state.alpha)) }
-                    // Two buttons for a finger, no slider (D-64, point 9).
-                    button("−", p) { setSeeThrough(PhotoPercent.shared.by(alpha: state.alpha, by: -1)) }
-                    button("+", p) { setSeeThrough(PhotoPercent.shared.by(alpha: state.alpha, by: 1)) }
-                }
-                .padding(.trailing, Look.gap)
-            case is LayerLineGrid:
+            case let layer as MapPanelLineLayer:
+                if let at = listed.firstIndex(where: { $0.key == layer.key }) { layerRow(listed[at], at, list, on, p) }
+            case is MapPanelLineGrid:
                 line(tr("menu_grid"), value: grid ? tr("state_yes") : tr("state_no")) { grid.toggle() }
-            case is LayerLineRelief:
+            case is MapPanelLineRelief:
                 line(tr("layer_relief"), value: relief ? tr("state_yes") : tr("state_no")) {
                     relief.toggle()
                     NotificationCenter.default.post(name: .mapsChanged, object: nil)
                 }
-            case is LayerLineContours:
+            case is MapPanelLineContours:
                 line(tr("layer_contours"), value: contours ? tr("state_yes") : tr("state_no")) {
                     contours.toggle()
                     NotificationCenter.default.post(name: .mapsChanged, object: nil)
                 }
-            case is LayerLineKeepArea: line(tr("keep_this_area"), value: "›") { choose(.keepMap) }
+            case is MapPanelLineKeepArea: line(tr("keep_this_area"), value: "›") { choose(.keepMap) }
             default: line(tr("all_my_maps"), value: "›") { panel = .maps(nil, []) }
             }
         }
+    }
+
+    /// One layer: the handle, its name over its percent, its box, − and +. Every target is a line high (54), for gloves.
+    private func layerRow(_ layer: MapLayer, _ at: Int, _ list: LayerList, _ on: Set<String>, _ p: Palette) -> some View {
+        let name = Maps.layerName(layer.key)
+        let key = layer.key
+        let step = Look.line
+        let moving = dragged == key
+        func move(_ to: Int) {
+            let now = Maps.list.withSources(sources: Maps.sourced().filter { !$0.map.vector }.map(\.source))
+            let keys = now.listed(onScreen: on).map(\.key)
+            guard let from = keys.firstIndex(of: key), to >= 0, to < keys.count, to != from else { return }
+            setLayers(now.moved(onScreen: on, from: Int32(from), to: Int32(to)))
+        }
+        return HStack(spacing: 0) {
+            // A drag moves the line under the finger, one place at each line height; VoiceOver has two actions instead.
+            Text("≡").font(.system(size: Look.text * 1.6)).frame(width: step, height: step).contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                        .onChanged { v in
+                            if dragged != key {
+                                dragged = key
+                                dragBase = Maps.list.listed(onScreen: on).firstIndex { $0.key == key } ?? at
+                            }
+                            let count = Maps.list.listed(onScreen: on).count
+                            let to = min(max(dragBase + Int((v.translation.height / step).rounded()), 0), count - 1)
+                            move(to)
+                            dragOffset = v.translation.height - CGFloat(to - dragBase) * step
+                        }
+                        .onEnded { _ in
+                            dragged = nil
+                            dragOffset = 0
+                        }
+                )
+                .accessibilityElement()
+                .accessibilityLabel(tr("layer_drag") + ": " + name)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(named: tr("ios_layer_move_up")) { move(at - 1) }
+                .accessibilityAction(named: tr("ios_layer_move_down")) { move(at + 1) }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(name).font(.system(size: Look.text)).lineLimit(2)
+                Text("\(layer.percent) %").font(.system(size: Look.small)).foregroundStyle(p.muted)
+            }
+            Spacer(minLength: 4)
+            Button { setLayers(list.shown(key: key, shown: !layer.shown)) } label: {
+                RoundedRectangle(cornerRadius: Look.corner / 2).strokeBorder(p.ink, lineWidth: 2).frame(width: 28, height: 28)
+                    .overlay { if layer.shown { Text("✓").font(.system(size: Look.text, weight: .bold)) } }
+                    .frame(width: step, height: step).contentShape(Rectangle())
+            }
+            .accessibilityLabel(name)
+            .accessibilityValue(layer.shown ? tr("state_yes") : tr("state_no"))
+            button("−", p) { setLayers(list.percent(key: key, by: -1)) }
+            button("+", p) { setLayers(list.percent(key: key, by: 1)) }
+        }
+        .foregroundStyle(p.ink)
+        .padding(.leading, Look.padding / 2).padding(.trailing, Look.gap)
+        .frame(minHeight: step)
+        .background(moving ? p.raised : .clear)
+        .offset(y: moving ? dragOffset : 0)
+        .zIndex(moving ? 1 : 0)
     }
 
     /// Android's Settings (block I4), less what the iPhone has not: the volume keys, the lock screen (D-89).
