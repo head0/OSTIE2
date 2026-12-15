@@ -3,10 +3,18 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## The app icon (D-106, both phones, 15/12/2026)
+
+**Done in code, waiting for Hugo's check.** The icon Hugo chose (contour lines, summit, trail, on cream paper) replaces the "OS" placeholder. `tools/icon/icon.py` (Python, Pillow) draws it; `make-icon.swift` is gone. Run it from the repository root and commit what it writes.
+- **iPhone**: `AppIcon.appiconset` has the light icon as the default 1024 image and the dark one as its `luminosity: dark` appearance (iOS 18, the deployment target). Both are RGB with no alpha, pixel-identical to the approved images. `project.pbxproj` is untouched.
+- **Android**: an adaptive icon (`mipmap-anydpi/ic_launcher.xml`): plain cream background, and a 432 px foreground with the drawing at 0.6, so that the dark contour, the summit and the triangle fit the 66 dp safe circle. The manifest names it as `icon` and `roundIcon`. minSdk is 31, and the S7 runs Android 12 (LineageOS 19.1), so every phone takes the adaptive icon and no bitmap fallback is needed. Light only.
+- Screenshots: [`screenshots-app-icon/`](../screenshots-app-icon/README.md).
+
+**Checked:** both iPhone images compared pixel by pixel with the approved ones; `:app:assembleDebug`; the icon in the emulator's app list (Pixel 6 image); round and squircle masks drawn on the PC. **Not checked:** the iPhone (CI's `ios-app` job builds the asset catalogue, no phone seen), the dark icon on a phone, the S7's launcher.
+
 ## First TestFlight build, iPhone (15/12/2026)
 
-The app is ready to archive. Added: a placeholder icon (`tools/icon/make-icon.swift` draws "OS" white-ish on the panel
-colour, 1024 px, no alpha; Hugo's logo replaces `ios/OSTIE/Assets.xcassets/AppIcon.appiconset/icon-1024.png` later);
+The app is ready to archive. Added: a placeholder icon, since replaced by D-106;
 `ITSAppUsesNonExemptEncryption = NO`; `ios/set-build-number.sh` (build number = date and time, `yymmddHHMM`;
 `MARKETING_VERSION` stays 0.1).
 
