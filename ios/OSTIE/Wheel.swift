@@ -95,6 +95,7 @@ struct ActionsButton: View {
                 // A rim in the panel's colour: orange alone fades into an orange road (audit 3).
                 .overlay(Circle().strokeBorder(p.panel, lineWidth: Look.actionsRim))
         }
+        .buttonStyle(RoundTap())
         .accessibilityLabel(tr("actions_button"))
     }
 }
