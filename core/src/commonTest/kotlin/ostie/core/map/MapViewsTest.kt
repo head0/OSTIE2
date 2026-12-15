@@ -2,9 +2,8 @@ package ostie.core.map
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
-/** Block I3 (D-64 points 5 to 7, D-72): one chosen view for all the maps, and the Map panel; moved from Android. */
+/** The four views of before D-104: `MapLayerListTest` checks that the list carries each of them over. */
 class MapViewsTest {
     // Top first, as the maps are listed: a drawn map, a photo, another drawn map.
     private val drawnPhotoDrawn = listOf(true, false, true)
@@ -30,15 +29,6 @@ class MapViewsTest {
         assertEquals(MapViewMode.SEE_THROUGH, MapViewMode.stored("SEE_THROUGH\n"))
         assertEquals(MapViewMode.MAP, MapViewMode.stored(null))
         assertEquals(MapViewMode.MAP, MapViewMode.stored("SOMETHING"))
-    }
-
-    @Test
-    fun thePhotoPercentGoesBy10From10To90() {
-        assertEquals(60, PhotoPercent.pressed(50))
-        assertEquals(10, PhotoPercent.pressed(90))
-        assertEquals(40, PhotoPercent.by(50, -1))
-        assertEquals(10, PhotoPercent.by(10, -1))
-        assertEquals(90, PhotoPercent.by(90, 1))
     }
 
     @Test
@@ -80,38 +70,5 @@ class MapViewsTest {
         for (mode in MapViewMode.entries) {
             assertEquals(listOf(1 to MapLook(), 0 to MapLook()), arrange(listOf(true, true), mode, 50))
         }
-    }
-
-    @Test
-    fun volumeDownGoesRoundTheViewsOnlyWithAPhoto() {
-        assertEquals(MapViewMode.PHOTO, nextView(MapViewMode.MAP, hasPhoto = true))
-        assertEquals(MapViewMode.MAP, nextView(MapViewMode.SEE_THROUGH, hasPhoto = true))
-        assertNull(nextView(MapViewMode.MAP, hasPhoto = false))
-    }
-
-    @Test
-    fun theMapPanelLines() {
-        val now = MapLayers(MapViewMode.MAP, alpha = 50, grid = true, relief = true, contours = false, hasPhoto = true)
-        assertEquals(
-            listOf(
-                LayerLine.View(MapViewMode.MAP),
-                LayerLine.View(MapViewMode.PHOTO),
-                LayerLine.View(MapViewMode.LINES_OVER_PHOTO),
-                LayerLine.View(MapViewMode.SEE_THROUGH),
-                LayerLine.Grid,
-                LayerLine.Relief,
-                LayerLine.Contours,
-                LayerLine.KeepArea,
-                LayerLine.AllMyMaps,
-            ),
-            layerLines(now),
-        )
-        // The percent of the photo comes under the views, only in the see-through view.
-        assertEquals(LayerLine.Alpha, layerLines(now.copy(view = MapViewMode.SEE_THROUGH))[4])
-        // Without a photo only the map can be chosen.
-        assertEquals(
-            listOf(LayerLine.View(MapViewMode.MAP)),
-            layerLines(now.copy(hasPhoto = false)).filterIsInstance<LayerLine.View>(),
-        )
     }
 }

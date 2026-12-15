@@ -1,6 +1,9 @@
 package ostie.core.map
 
 /**
+ * D-104: the Map panel is a list of layers ([LayerList]); what stays here is the kept view, which gives the list its first
+ * state ([LayerList.fromView]), and [arrange], the old stacking, which the tests keep as the reference for that.
+ *
  * One chosen view for all the maps (D-64 points 5 and 6, D-72): it replaces the look of each map
  * (D-55), whose saved values are left in the maps' index, unread. Pure code, read by both phones; each phone
  * names the views in its own words and keeps the chosen one, by [name], after a restart.
@@ -62,27 +65,6 @@ fun arranged(
         }
     }
 
-/** The next view, for Volume − short; `null` without a photo, where the map is the only view. */
-fun nextView(
-    mode: MapViewMode,
-    hasPhoto: Boolean,
-): MapViewMode? = if (hasPhoto) MapViewMode.entries[(mode.ordinal + 1) % MapViewMode.entries.size] else null
-
-/** How much of the photo is seen in the see-through view (*Photo visible at*): by 10 %, from 10 % to 90 %. */
-object PhotoPercent {
-    const val STEP = 10
-    const val MAX = 90
-
-    /** A press on its line: up by 10 %, and from the top back to the bottom. */
-    fun pressed(alpha: Int): Int = if (alpha >= MAX) STEP else alpha + STEP
-
-    /** Left (`-1`) or right (`+1`), or its − and + buttons. */
-    fun by(
-        alpha: Int,
-        by: Int,
-    ): Int = (alpha + by * STEP).coerceIn(STEP, MAX)
-}
-
 /** What the Map panel shows and changes (D-64 point 6). */
 data class MapLayers(
     val view: MapViewMode,
@@ -92,28 +74,3 @@ data class MapLayers(
     val contours: Boolean,
     val hasPhoto: Boolean,
 )
-
-/** The lines of the Map panel, top to bottom. */
-sealed interface LayerLine {
-    data class View(
-        val mode: MapViewMode,
-    ) : LayerLine
-
-    /** How much of the photo is seen: left and right by 10 % ([PhotoPercent]). */
-    data object Alpha : LayerLine
-
-    data object Grid : LayerLine
-
-    data object Relief : LayerLine
-
-    data object Contours : LayerLine
-
-    data object KeepArea : LayerLine
-
-    data object AllMyMaps : LayerLine
-}
-
-fun layerLines(l: MapLayers): List<LayerLine> =
-    (if (l.hasPhoto) MapViewMode.entries else listOf(MapViewMode.MAP)).map { LayerLine.View(it) } +
-        listOfNotNull(LayerLine.Alpha.takeIf { l.view == MapViewMode.SEE_THROUGH && l.hasPhoto }) +
-        listOf(LayerLine.Grid, LayerLine.Relief, LayerLine.Contours, LayerLine.KeepArea, LayerLine.AllMyMaps)

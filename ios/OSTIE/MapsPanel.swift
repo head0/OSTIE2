@@ -73,7 +73,8 @@ extension PanelView {
         if let entry = entryOf(current), downloads.progress[entry.id] != nil {
             // While its region comes, the line's button stops it.
             list.append((tr("cancel"), true, { downloads.cancel(entry.id) }))
-        } else if let action = state.action {
+        } else if let action = state.action, action != .putOnTop || (current as? MapRowInstalled)?.map.leftOut == true {
+            // D-104: the order is the Map panel's; *Show first* stays to try again a map the safe start left out (D-63).
             list.append((Self.actionText(action), true, { act(action, current, state) }))
         }
         if let source = current as? MapRowSource {

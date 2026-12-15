@@ -113,6 +113,8 @@
 "ios_kind_line" = "ligne";
 "ios_kind_point" = "point";
 "ios_kind_track" = "trace";
+"ios_layer_move_down" = "Descendre";
+"ios_layer_move_up" = "Monter";
 "ios_location_off" = "La localisation est coupée pour OSTIE : Réglages de l'iPhone → OSTIE → Position";
 "ios_north" = "Nord en haut";
 "ios_opening" = "Ouverture de %1$@…";
@@ -129,6 +131,9 @@
 "keep_this_area" = "Garder cette zone hors ligne";
 "kept_as_line" = "Gardée : %1$@, dans Mes points et traces, onglet Lignes";
 "layer_contours" = "Courbes de niveau";
+"layer_drag" = "Glisser pour changer l'ordre";
+"layer_map" = "Carte";
+"layer_map_lines" = "Lignes de la carte";
 "layer_relief" = "Relief";
 "magnetic_bearing" = "%1$@ mag";
 "map_copy_failed" = "La carte n'a pas pu être copiée";
@@ -221,6 +226,7 @@
 "nothing_yet" = "Rien pour l'instant";
 "ok" = "OK";
 "on_the_map" = "Sur la carte";
+"on_top_now" = "Dessus : %1$@";
 "one_by_one" = "Un par un, pour une radio";
 "open_group" = "Ouvrir";
 "open_map_france" = "Carte IGN (Plan IGN)";
@@ -232,7 +238,6 @@
 "part_relief" = "le relief";
 "paste_a_text" = "Coller un texte";
 "paste_again" = "Coller à nouveau";
-"photo_visible_at" = "Photo visible à";
 "point_deleted" = "Point supprimé";
 "point_name" = "Point %1$ld";
 "point_symbol" = "Point symbole…";
@@ -360,11 +365,6 @@
 "track_started" = "Trace démarrée";
 "track_stopped" = "Trace enregistrée";
 "under_the_position" = "Sous la position";
-"view_lines_over_photo" = "Lignes sur photo";
-"view_map" = "Carte";
-"view_now" = "Vue : %1$@";
-"view_photo" = "Photo";
-"view_see_through" = "Photo transparente";
 "waiting_gps" = "En attente du GPS…";
 "walk" = "Marche %1$@";
 "what_i_see" = "Ce que je vois";

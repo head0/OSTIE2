@@ -18,7 +18,7 @@ Each map you download, open or cut is one more map on the phone: nothing is eras
 
 Where two maps cover the same place, **one only is drawn**: the upper one hides the lower one over its whole rectangle, so that no road or name shows twice. Each map keeps its own hillshade and contour lines.
 
-- **On Android, the order is the Map panel's** (below): *Show first* is gone, except on a map the safe start left out after a crash, to try it again. On iPhone, **A · Show first** on a map still puts it first among the maps of its kind.
+- **The order is the Map panel's** (below): *Show first* is gone, except on a map the safe start left out after a crash, to try it again.
 - **X · Delete** removes a map with its place names, relief and contour lines, after asking. The other maps stay. A ready-made region can be downloaded again.
 - A region you download again replaces its own copy and nothing else. A map opened from a file, or cut from a map server, is one more map, named after its date.
 - The search reads the place names of every map (a place that is in two maps is listed once). The altitude, the profile and the line of sight come from the upper map that covers the point and has relief.
@@ -34,17 +34,15 @@ Where two maps cover the same place, **one only is drawn**: the upper one hides 
 
 The **Map** button (the stacked sheets), a **long press on Volume −**, **Y** on a gamepad, or **Menu** → **Map view and layers** opens the Map panel. In landscape it sits on the right and the map narrows beside it, the crosshair still in the middle of what you see.
 
-**On Android (D-104), What I see is a list of layers, the top line drawn on top:**
+**What I see is a list of layers (D-104), the top line drawn on top:**
 - **Map**: every drawn map. **Map lines**: the same maps as lines only (paths, roads, contour lines, rivers, names, and the buildings as their outline), to put over a photo. Then one line per source of photos (a map cut out of a photo or tile server), named after the source, listed only when its photos are on the screen.
-- Each line has, from left to right: the **handle** (≡): hold it and drag the line up or down to change the order; the **name** and how much of the layer is seen (*100 %*); the **box**: ticked, the layer is drawn; **−** and **+**: by 10 %, from 10 to 100 %. With the keys: up and down choose a line, **OK** ticks or unticks the box, left and right change the percent.
+- Each line has, from left to right: the **handle** (≡): hold it and drag the line up or down to change the order; the **name** and how much of the layer is seen (*100 %*); the **box**: ticked, the layer is drawn; **−** and **+**: by 10 %, from 10 to 100 %. With the keys: up and down choose a line, **OK** ticks or unticks the box, left and right change the percent. On iPhone the handle and the boxes are a full line high (54 points) and, with VoiceOver, the handle has the actions *Move up* and *Move down*; the panel scrolls when the list is long.
 - A source that leaves the screen keeps its place and its settings for when you come back to it.
 - A map seen at less than 100 % is see-through piece by piece: where two pieces of it overlap (the rounded ends of two streets at a crossing, a road over its edge), they show a little lighter or darker.
 - The first time, the list is set up from the view you had: *Map*, *Photo*, *Lines over photo* or *See-through photo* (its percent goes to the photos).
-- **Volume −** (a short press) puts on top in turn the map, the photos, then the map lines over the photos, and says which in a short message; without a photo on the screen it says so. The percents stay as you set them.
+- **Volume −** (a short press) puts on top in turn the map, the photos, then the map lines over the photos, and says which in a short message; without a photo on the screen it says so. The percents stay as you set them. The iPhone has no volume keys: the same is **Menu** → **All actions** → **Next view**.
 - **Grid**, **Relief**, **Contour lines**: shown or not (*yes* / *no*).
 - **Keep this area offline ›** and **All my maps ›** open *My maps*.
-
-**On iPhone, still one view for all the maps:** **Map**, **Photo**, **Lines over photo**, **See-through photo** (the photo over the map at a percent you choose with **−** and **+**, from 10 to 90 %). **Next view** is in **Menu** → **All actions**. The list of layers comes to the iPhone later.
 
 The list (or the view), the percents and the three switches are kept after a restart. Search, altitude, profile and line of sight do not change.
 
@@ -469,6 +467,7 @@ Both phones have the same screens and words. What differs today:
 | | Android | iPhone |
 | --- | --- | --- |
 | Over lock screen, Volume keys, gamepad and direction pad | yes | no |
+| Next layer on top (map, photos, map lines) | short Volume − | **Menu** → **All actions** → **Next view** |
 | Screen: switches off normally, or stays on | no | yes |
 | Track recorded with the phone locked | not yet | yes |
 | A text shared to OSTIE from a messaging app | yes | no: copy it, then *Paste a text* |

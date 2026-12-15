@@ -113,6 +113,8 @@
 "ios_kind_line" = "line";
 "ios_kind_point" = "point";
 "ios_kind_track" = "track";
+"ios_layer_move_down" = "Move down";
+"ios_layer_move_up" = "Move up";
 "ios_location_off" = "Location is off for OSTIE: iPhone Settings → OSTIE → Location";
 "ios_north" = "North up";
 "ios_opening" = "Opening %1$@…";
@@ -129,6 +131,9 @@
 "keep_this_area" = "Keep this area offline";
 "kept_as_line" = "Kept: %1$@, in My points and tracks, tab Lines";
 "layer_contours" = "Contour lines";
+"layer_drag" = "Drag to change the order";
+"layer_map" = "Map";
+"layer_map_lines" = "Map lines";
 "layer_relief" = "Relief";
 "magnetic_bearing" = "%1$@ mag";
 "map_copy_failed" = "The map could not be copied";
@@ -221,6 +226,7 @@
 "nothing_yet" = "Nothing here yet";
 "ok" = "OK";
 "on_the_map" = "On the map";
+"on_top_now" = "On top: %1$@";
 "one_by_one" = "One by one, for a radio";
 "open_group" = "Open";
 "open_map_france" = "IGN map (Plan IGN)";
@@ -232,7 +238,6 @@
 "part_relief" = "relief";
 "paste_a_text" = "Paste a text";
 "paste_again" = "Paste again";
-"photo_visible_at" = "Photo visible at";
 "point_deleted" = "Point deleted";
 "point_name" = "Point %1$ld";
 "point_symbol" = "Symbol point…";
@@ -360,11 +365,6 @@
 "track_started" = "Track started";
 "track_stopped" = "Track saved";
 "under_the_position" = "Under the position";
-"view_lines_over_photo" = "Lines over photo";
-"view_map" = "Map";
-"view_now" = "View: %1$@";
-"view_photo" = "Photo";
-"view_see_through" = "See-through photo";
 "waiting_gps" = "Waiting for GPS…";
 "walk" = "Walk %1$@";
 "what_i_see" = "What I see";
