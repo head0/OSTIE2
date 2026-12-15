@@ -689,4 +689,5 @@ Statuses: **accepted**, **proposed** (to be validated), **replaced**.
 4. *Official maps* and *My own maps* become *Maps from the app* (ready-made regions) and *My additions* (cuts and imported files), on the same screen.
 5. Roads in tunnels are drawn apart from open roads. A trial on a small area comes before any region is rebuilt.
 **What it changes:** D-64, points 5 and 6, and the four views of D-72, point 1: the user sets the order again. D-64, point 9 ("no slider to drag, no fine gesture"): this one drag is allowed, with a handle large enough for gloves.
-**Open:** what the arrow does exactly; the orchestrator reads it as opening the line to show its transparency, to be confirmed by Hugo. How a transparent drawn map looks where its own parts overlap is to be tried before it is promised.
+**Settled the same day:** the arrow was a misunderstanding. Hugo agreed ("voila parfait") to the simple line: the handle for the order, a box to show or hide, - and + for the transparency, no arrow. Up and down buttons may come later if dragging with gloves proves hard.
+**Open:** how a transparent drawn map looks where its own parts overlap is to be tried before it is promised.
