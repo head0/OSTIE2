@@ -701,3 +701,7 @@ Hugo asked on 15/12/2026 to send the iPhone app to TestFlight, for himself as an
 3. Hugo's Apple team id (`DEVELOPMENT_TEAM`) is written in the project in the repository, by his yes of 15/12/2026, so that a pull no longer clashes with his local signing. It is not a secret: every signed app carries it.
 4. The build number is the date and time (`ios/set-build-number.sh`), undone after each upload.
 5. Creating the app in App Store Connect, signing and the upload stay Hugo's alone (his Apple account and keychain).
+
+### D-106 — The app icon · accepted · 15/12/2026
+
+Replaces point 1 of D-105. The icon is the one Hugo chose on 15/12/2026: contour lines round a summit with its triangle, a dashed trail, a faint grid, on cream paper. It is the same on both phones. On the iPhone in dark mode it is the same drawing in inverted colours (iOS 18 dark appearance), at Hugo's request; Android has the light one only. `tools/icon/icon.py` draws all of them, one drawing with two palettes. On Android, an adaptive icon shrinks the drawing so that the dark contour, the summit and the triangle stay inside the safe circle of any launcher's mask.
