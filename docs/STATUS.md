@@ -3,6 +3,24 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## Study: a lock for the app and an erase code (ADR 0010, proposed, 15/12/2026)
+
+**Docs only, for Hugo to read and decide.** [`adr/0010-app-lock-and-erase-code.md`](adr/0010-app-lock-and-erase-code.md) does five things:
+- lists, from the code, everything OSTIE keeps that is personal, on each phone;
+- compares the phone's own check (Face ID, fingerprint, the phone's code) with OSTIE's own code;
+- studies an erase code: deleting the files, or encrypting them and destroying the key;
+- states the honest limits, with the wording the app would show, in English and French;
+- gives three options (A, B, C), a recommendation (A, then B) and five questions with suggested answers.
+
+Found on the way, true today without any lock:
+- A point deleted in the app stays in the session journal file (its creation line).
+- On the iPhone, the maps folder is visible in the Files app.
+- Backups and an Android device-to-device transfer can copy the journal.
+- The app switcher shows the last map screen.
+- The S7's permanent logging is on.
+
+Nothing is coded and no decision is written.
+
 ## The app icon (D-106, both phones, 15/12/2026)
 
 **Done in code, waiting for Hugo's check.** The icon Hugo chose (contour lines, summit, trail, on cream paper) replaces the "OS" placeholder. `tools/icon/icon.py` (Python, Pillow) draws it; `make-icon.swift` is gone. Run it from the repository root and commit what it writes.
