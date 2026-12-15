@@ -70,8 +70,8 @@ The detailed state, with how each part was checked and what is still to check on
 | --- | --- | --- |
 | <img src="screenshots-short-menu-fits/1-s7-landscape-day.png" alt="The short menu beside the map, six lines" width="270"> | <img src="screenshots-sector-short-way/2-other-side.png" alt="Setting a sector from a stand, the other side shown" width="270"> | <img src="screenshots-f3/l-day-measure.png" alt="A measure with its profile and walking time" width="270"> |
 | The short menu: *My points and tracks*, *Stand*, *Send or paste*, *My maps*, *Settings*, *All actions*. | Setting a sector from a stand, *Other side* pressed. | A measure: profile, climb, line of sight, walking time. |
-| <img src="screenshots-open-sources/1-download-open-sources.png" alt="Maps, Download: the open sources of France and Luxembourg, then my sources" width="270"> | <img src="screenshots-remarks-android/3-night-after.png" alt="The map at night" width="270"> | <img src="screenshots-stand-iphone/2-stand-sheet.png" alt="iPhone: the sheet of a stand, Rings and Sector first" width="270"> |
-| *Maps › Download*: the open sources, then your own. | Night theme. | iPhone: the sheet of a stand. |
+| <img src="screenshots-open-sources-names/1-english.png" alt="Maps, Download: the open sources of France and Luxembourg, then my sources" width="270"> | <img src="screenshots-map-layers/1-panel.png" alt="The Map panel: a list of layers, each with a handle, a box and its percent" width="270"> | <img src="screenshots-stand-iphone/2-stand-sheet.png" alt="iPhone: the sheet of a stand, Rings and Sector first" width="270"> |
+| *Maps › Download*: the open sources, then your own. | The Map panel: layers in the order you drag them. | iPhone: the sheet of a stand. |
 
 Screens from the Android emulator at the Galaxy S7's size, and the iPhone 16e simulator.
 

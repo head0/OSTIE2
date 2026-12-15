@@ -102,6 +102,10 @@ How: each `OpenSource` has a `nameKey` (`open_photos_france`, `open_map_france`,
 
 **iPhone:** done, see *Plain names for the open sources on iPhone*.
 
+## README and guides after D-104 (docs only, 15/12/2026)
+
+The feature pull requests since #92 kept the guides current; left over and fixed here: the two lines that still named *Put on top* (now *Show first*, or the Map panel's order), the README's pictures of *Download* (plain names) and of the Map panel (layers), the guides' date.
+
 ## READMEs and user guides brought up to date (docs only, 14/12/2026)
 
 **Done.** `README.md` rewritten: what OSTIE is and for whom, what it does today on each phone, what it does not do (D-67), how to get it (the CI APK; the iPhone app from Xcode), a short user manual pointing to the guides, then the layout, build and test, where things are written, the licence. `docs/guide.md` and `docs/guide.fr.md` brought to main as of today: the short menu's six lines, *Stand* with *Rings*, *Sector* (short way, *Other side*) and *Move*, the point sheet's order, walking time, the hunting symbols, *Position, sun and moon* in Settings, the track on iPhone, and a closing table of what differs between Android and iPhone. The same day: the README of `head0/OSTIE-Maps` and a *paused* notice on `head0/OSTIE`. No code changed.
