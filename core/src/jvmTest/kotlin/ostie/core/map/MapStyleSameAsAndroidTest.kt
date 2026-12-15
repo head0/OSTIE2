@@ -118,8 +118,13 @@ class MapStyleSameAsAndroidTest {
                                     theme,
                                     nightTable,
                                 )
+                            // D-104 changed one thing on purpose: lines only draws the buildings as their outline.
+                            val linesOnly = stack.any { it.look.linesOnly }
                             assertTrue(
-                                JSONObject(old).similar(JSONObject(new)),
+                                withoutBuildings(
+                                    JSONObject(old),
+                                    linesOnly,
+                                ).similar(withoutBuildings(JSONObject(new), linesOnly)),
                                 "$theme $world ${stack.map { it.file }} $relief $contours",
                             )
                             compared++
@@ -130,6 +135,18 @@ class MapStyleSameAsAndroidTest {
         }
         // Three themes, two worlds, nine stacks, three relief/contours choices, with and without the night table.
         assertTrue(compared == 3 * 2 * 9 * 3 * 2)
+    }
+
+    private fun withoutBuildings(
+        style: JSONObject,
+        linesOnly: Boolean,
+    ): JSONObject {
+        if (!linesOnly) return style
+        val layers = style.getJSONArray("layers")
+        for (i in layers.length() - 1 downTo 0) {
+            if (layers.getJSONObject(i).getString("id").endsWith("-buildings")) layers.remove(i)
+        }
+        return style
     }
 
     @Test

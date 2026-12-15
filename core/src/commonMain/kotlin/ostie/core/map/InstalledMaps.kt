@@ -34,7 +34,21 @@ data class InstalledMap(
     val leftOut: Boolean = false,
     /** What the provider of a cut asks to be shown with its images (D-103); `null` when it asked nothing. */
     val attribution: String? = null,
+    /** The name of the source a cut came from (D-104): the cuts of one source are one line of the Map panel. */
+    val source: String? = null,
 ) {
+    /** The signature before D-104, for Swift, which does not see Kotlin's default arguments. */
+    constructor(
+        stem: String,
+        name: String,
+        regionId: String?,
+        catalogued: Map<String, String>?,
+        seeThrough: SeeThrough,
+        linesOnly: Boolean,
+        leftOut: Boolean,
+        attribution: String?,
+    ) : this(stem, name, regionId, catalogued, seeThrough, linesOnly, leftOut, attribution, null)
+
     /** The signature before D-103, for Swift, which does not see Kotlin's default arguments. */
     constructor(
         stem: String,
@@ -44,7 +58,13 @@ data class InstalledMap(
         seeThrough: SeeThrough,
         linesOnly: Boolean,
         leftOut: Boolean,
-    ) : this(stem, name, regionId, catalogued, seeThrough, linesOnly, leftOut, null)
+    ) : this(stem, name, regionId, catalogued, seeThrough, linesOnly, leftOut, null, null)
+
+    /**
+     * Its line in the Map panel when it is a map of images (D-104): the cuts of one source together; a cut made before
+     * the source was kept goes with those of the same provider, and an imported file is a line of its own.
+     */
+    val imagesKey: String get() = LayerList.imagesKey(source ?: attribution ?: stem)
 
     val family: MapFamily get() = if (regionId != null) MapFamily.OFFICIAL else MapFamily.OWN
 

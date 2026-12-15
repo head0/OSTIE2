@@ -1,5 +1,6 @@
 package ostie.app
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -126,13 +127,18 @@ private fun headingText(
 
 /** The plain name of an open source, in the phone's words; the provider's own name if the key is unknown. */
 @Composable
-private fun openName(open: OpenSource) =
-    when (open.nameKey) {
-        "open_photos_france" -> R.string.open_photos_france
-        "open_map_france" -> R.string.open_map_france
-        "open_photos_luxembourg" -> R.string.open_photos_luxembourg
-        else -> null
-    }?.let { stringResource(it) } ?: open.source.name
+private fun openName(open: OpenSource) = open.nameRes?.let { stringResource(it) } ?: open.source.name
+
+/** The phone's words for an open source's plain name, or `null` for a key this version does not know. */
+@get:StringRes
+val OpenSource.nameRes: Int?
+    get() =
+        when (nameKey) {
+            "open_photos_france" -> R.string.open_photos_france
+            "open_map_france" -> R.string.open_map_france
+            "open_photos_luxembourg" -> R.string.open_photos_luxembourg
+            else -> null
+        }
 
 /** The name of a line in front, its details smaller and paler under it. */
 @Composable
@@ -250,7 +256,8 @@ private fun ColumnScope.Browsing(
     val current = state.current
     val action =
         when (state.action) {
-            MapAction.PUT_ON_TOP -> R.string.put_on_top
+            // D-104: the Map panel gives the order; *Show first* stays only to try again a map the safe start left out (D-63).
+            MapAction.PUT_ON_TOP -> R.string.put_on_top.takeIf { (current as? MapRow.Installed)?.map?.leftOut == true }
             MapAction.OPEN_GROUP -> R.string.open_group
             MapAction.DOWNLOAD -> R.string.download
             MapAction.CUT -> R.string.source_cut

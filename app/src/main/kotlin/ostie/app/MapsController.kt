@@ -138,7 +138,8 @@ class MapsController(
             is ChooserState.Browsing -> {
                 when (val row = now.current) {
                     null -> Unit
-                    is MapRow.Installed -> putOnTop(now, row.map)
+                    // D-104: the order is the Map panel's; only a map the safe start left out is tried again (D-63).
+                    is MapRow.Installed -> if (row.map.leftOut) putOnTop(now, row.map)
                     is MapRow.Group -> state = now.copy(path = now.path + row.id, selected = 0, message = null)
                     is MapRow.Region -> download(now, row.entry)
                     is MapRow.Source -> startCut(now, row.source)

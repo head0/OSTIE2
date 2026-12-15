@@ -154,9 +154,11 @@ class AreaCutter(
                     area.southWest,
                     area.northEast,
                 )
-                // The provider's attribution goes with the map (D-103) and is shown on its line.
+                // The provider's attribution goes with the map (D-103) and is shown on its line; its source makes its line in
+                // the Map panel (D-104).
                 val installed =
-                    maps.install(target, attribution = source.attribution) == MapFiles.InstallResult.INSTALLED
+                    maps.install(target, attribution = source.attribution, source = source.name) ==
+                        MapFiles.InstallResult.INSTALLED
                 Cut(if (installed) Result.INSTALLED else Result.FAILED, missing, tiles.size)
             } catch (e: IOException) {
                 Cut(Result.FAILED)

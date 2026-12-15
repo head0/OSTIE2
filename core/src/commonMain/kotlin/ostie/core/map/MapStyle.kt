@@ -42,6 +42,9 @@ class StyleMap(
  * D-55: an image map can be see-through (`look.opacity`), and then has no ground rectangle under
  * it; a drawn map can be lines only (`look.linesOnly`): no ground colours, no hillshade and no
  * rectangle, so the map below shows through between its lines.
+ *
+ * D-104: a drawn map can be see-through as well (`look.opacity`), each of its layers on its own; lines only then
+ * draws the buildings as their outline.
  */
 object MapStyle {
     fun compose(
@@ -101,6 +104,7 @@ object MapStyle {
             name: String,
             file: String,
             linesOnly: Boolean = false,
+            opacity: Double = 1.0,
             before: (JsonObject) -> Unit = {},
         ) {
             sources[name] = JsonObject(templateSource + ("url" to JsonPrimitive(url(file))))
@@ -116,7 +120,14 @@ object MapStyle {
                         ("paint" to obj("line-color" to ink.edge, "line-width" to 1.2))
                 }
                 if (linesOnly && id == PATHS_HALO) copy = copy + ("paint" to softHalo(ink))
-                layers += JsonObject(copy)
+                // D-104: *Map lines* draws the buildings as their outline.
+                if (linesOnly && id == BUILDINGS) {
+                    val edge = (layer["paint"] as? JsonObject)?.get("fill-outline-color") ?: JsonPrimitive(ink.edge)
+                    copy =
+                        copy + ("type" to JsonPrimitive("line")) +
+                        ("paint" to obj("line-color" to edge, "line-width" to 1))
+                }
+                layers += seen(JsonObject(copy), opacity)
             }
         }
 
@@ -129,7 +140,9 @@ object MapStyle {
             val ne = map.northEast
             val seeThrough = !map.vector && map.look.opacity < 1.0
             val linesOnly = map.vector && map.look.linesOnly
-            if (index > 0 && sw != null && ne != null && !seeThrough && !linesOnly) {
+            // D-104: a drawn map can be see-through too; then, as lines only, nothing hides the maps below it.
+            val drawnOpacity = if (map.vector) map.look.opacity else 1.0
+            if (index > 0 && sw != null && ne != null && !seeThrough && !linesOnly && drawnOpacity >= 1.0) {
                 sources["$name-area"] = cover(sw, ne)
                 layers +=
                     obj(
@@ -170,7 +183,7 @@ object MapStyle {
                 }
                 continue
             }
-            addLayers(name, map.file, linesOnly) { layer ->
+            addLayers(name, map.file, linesOnly, drawnOpacity) { layer ->
                 if (layer.getValue("id").jsonPrimitive.content != SHADE_BELOW) return@addLayers
                 // A photo has its own shadows: lines only drops the hillshade too.
                 if (relief && map.relief != null && !linesOnly) {
@@ -184,23 +197,26 @@ object MapStyle {
                         )
                     val shade = table?.getValue("_hillshade")?.jsonObject
                     layers +=
-                        obj(
-                            "id" to "relief-hillshade$suffix",
-                            "type" to "hillshade",
-                            "source" to "relief$suffix",
-                            "paint" to
-                                obj(
-                                    "hillshade-exaggeration" to
-                                        (shade?.getValue("exaggeration")?.jsonPrimitive?.double ?: 0.75),
-                                    "hillshade-shadow-color" to MapNight.colour(shade, "shadow", "#473B24", theme),
-                                    "hillshade-highlight-color" to
-                                        MapNight.colour(
-                                            shade,
-                                            "highlight",
-                                            "#FFFFFF",
-                                            theme,
-                                        ),
-                                ),
+                        seen(
+                            obj(
+                                "id" to "relief-hillshade$suffix",
+                                "type" to "hillshade",
+                                "source" to "relief$suffix",
+                                "paint" to
+                                    obj(
+                                        "hillshade-exaggeration" to
+                                            (shade?.getValue("exaggeration")?.jsonPrimitive?.double ?: 0.75),
+                                        "hillshade-shadow-color" to MapNight.colour(shade, "shadow", "#473B24", theme),
+                                        "hillshade-highlight-color" to
+                                            MapNight.colour(
+                                                shade,
+                                                "highlight",
+                                                "#FFFFFF",
+                                                theme,
+                                            ),
+                                    ),
+                            ),
+                            drawnOpacity,
                         )
                 }
                 if (contours && map.contours != null && contourLines != null) {
@@ -210,15 +226,21 @@ object MapStyle {
                         if (linesOnly && line.getValue("type").jsonPrimitive.content == "line") {
                             // A pale line under a contour, so that it reads over a dark forest as well as over bare ground (D-55).
                             layers +=
-                                JsonObject(
-                                    line + ("id" to JsonPrimitive("$id-halo$suffix")) +
-                                        ("source" to JsonPrimitive("contours$suffix")) + ("paint" to softHalo(ink)),
+                                seen(
+                                    JsonObject(
+                                        line + ("id" to JsonPrimitive("$id-halo$suffix")) +
+                                            ("source" to JsonPrimitive("contours$suffix")) + ("paint" to softHalo(ink)),
+                                    ),
+                                    drawnOpacity,
                                 )
                         }
                         layers +=
-                            JsonObject(
-                                line + ("id" to JsonPrimitive(id + suffix)) +
-                                    ("source" to JsonPrimitive("contours$suffix")),
+                            seen(
+                                JsonObject(
+                                    line + ("id" to JsonPrimitive(id + suffix)) +
+                                        ("source" to JsonPrimitive("contours$suffix")),
+                                ),
+                                drawnOpacity,
                             )
                     }
                 }
@@ -228,6 +250,64 @@ object MapStyle {
     }
 
     private fun url(path: String) = "pmtiles://file://$path"
+
+    /**
+     * A layer of a drawn map seen at [opacity] (D-104): every opacity of its paint multiplied. Each layer is made
+     * see-through on its own, so where two layers of the same map overlap (a road over a field) both show.
+     */
+    private fun seen(
+        layer: JsonObject,
+        opacity: Double,
+    ): JsonObject {
+        if (opacity >= 1.0) return layer
+        val keys =
+            when (layer["type"]?.jsonPrimitive?.content) {
+                "fill" -> listOf("fill-opacity")
+                "line" -> listOf("line-opacity")
+                "symbol" -> listOf("text-opacity", "icon-opacity")
+                "raster" -> listOf("raster-opacity")
+                "hillshade" -> listOf("hillshade-exaggeration")
+                else -> return layer
+            }
+        val paint = (layer["paint"] as? JsonObject) ?: JsonObject(emptyMap())
+        val default = if (layer["type"]?.jsonPrimitive?.content == "hillshade") 0.5 else 1.0
+        return JsonObject(
+            layer +
+                (
+                    "paint" to
+                        JsonObject(paint + keys.associateWith { times(paint[it] ?: JsonPrimitive(default), opacity) })
+                ),
+        )
+    }
+
+    /** A paint value times [k]: a number, the outputs of a zoom curve (which must stay outermost), or an expression. */
+    private fun times(
+        value: JsonElement,
+        k: Double,
+    ): JsonElement {
+        if (value is JsonPrimitive) return JsonPrimitive(value.double * k)
+        val a = value.jsonArray
+        val op = (a.getOrNull(0) as? JsonPrimitive)?.content
+        val zoom = { i: Int -> a.getOrNull(i)?.toString() == "[\"zoom\"]" }
+        return when {
+            // ["interpolate", how, ["zoom"], z1, v1, z2, v2…]: the values are at 4, 6, 8…
+            op == "interpolate" && zoom(2) ->
+                JsonArray(
+                    a.mapIndexed { i, e ->
+                        if (i >= 4 &&
+                            i % 2 == 0
+                        ) {
+                            times(e, k)
+                        } else {
+                            e
+                        }
+                    },
+                )
+            // ["step", ["zoom"], v0, z1, v1…]: the values are at 2, 4, 6…
+            op == "step" && zoom(1) -> JsonArray(a.mapIndexed { i, e -> if (i >= 2 && i % 2 == 0) times(e, k) else e })
+            else -> JsonArray(listOf(JsonPrimitive("*"), value, JsonPrimitive(k)))
+        }
+    }
 
     /** The pale edge under a line in lines only: thin, faint and blurred, so a photo still shows around it (D-62). */
     private fun softHalo(ink: Ink) =
@@ -285,6 +365,7 @@ object MapStyle {
     private val GROUND_LAYERS = setOf("earth", "forest", "landuse")
     private const val WATER_AREA = "water"
     private const val PATHS_HALO = "paths-halo"
+    private const val BUILDINGS = "buildings"
     private const val WATER_EDGE = "#2F7FBF"
 
     /** The two colours of lines only that are not in a layer of the template: the pale edge under a line, a lake's edge. */
