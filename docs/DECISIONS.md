@@ -691,3 +691,13 @@ Statuses: **accepted**, **proposed** (to be validated), **replaced**.
 **What it changes:** D-64, points 5 and 6, and the four views of D-72, point 1: the user sets the order again. D-64, point 9 ("no slider to drag, no fine gesture"): this one drag is allowed, with a handle large enough for gloves.
 **Settled the same day:** the arrow was a misunderstanding. Hugo agreed ("voila parfait") to the simple line: the handle for the order, a box to show or hide, - and + for the transparency, no arrow. Up and down buttons may come later if dragging with gloves proves hard.
 **Open:** how a transparent drawn map looks where its own parts overlap is to be tried before it is promised.
+
+### D-105 — The iPhone app goes to TestFlight · accepted · 15/12/2026
+
+Hugo asked on 15/12/2026 to send the iPhone app to TestFlight, for himself as an internal tester first.
+
+1. A placeholder icon ("OS" on the panel grey) until Hugo's own logo replaces `icon-1024.png`.
+2. Export compliance answer: no non-exempt encryption (`ITSAppUsesNonExemptEncryption = NO`). The app only uses the system's HTTPS and a SHA-256 check of downloads; the core's `Sealer` and `Signer` have no implementation in the app while team mode is shelved (D-67). To be asked again when team mode comes back.
+3. Hugo's Apple team id (`DEVELOPMENT_TEAM`) is written in the project in the repository, by his yes of 15/12/2026, so that a pull no longer clashes with his local signing. It is not a secret: every signed app carries it.
+4. The build number is the date and time (`ios/set-build-number.sh`), undone after each upload.
+5. Creating the app in App Store Connect, signing and the upload stay Hugo's alone (his Apple account and keychain).
