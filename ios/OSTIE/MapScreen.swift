@@ -24,6 +24,7 @@ struct MapScreen: View {
     @State private var wheelState = WheelState()
     @ObservedObject private var tools = Tools.shared
     @State private var mapsNotice: String?
+    @State private var zoomAim: (to: Double, at: Date)?
     /// The point dropped by *Stand*: its sheet starts with Rings and Sector.
     @State private var hunted: String?
     @State private var safe = EdgeInsets()
@@ -221,6 +222,7 @@ extension MapScreen {
                 .frame(width: Look.mapButton, height: Look.mapButton) // 56 or more, for gloves (D-64)
                 .background(p.panel, in: Circle())
         }
+        .buttonStyle(RoundTap())
         .accessibilityLabel(label)
     }
 
@@ -237,9 +239,14 @@ extension MapScreen {
         Slope.companion.at(place: place) { ReliefFiles.elevation($0).map { KotlinDouble(value: $0) } }
     }
 
+    /// One step per touch, even in a quick row of them: while the last step still glides, the next one adds to its
+    /// aim instead of to the level halfway there, which made a second touch look lost.
     private func zoom(_ by: Double) {
         guard let map = here.map else { return }
-        map.setZoomLevel(map.zoomLevel + by, animated: true)
+        let from = zoomAim.flatMap { Date().timeIntervalSince($0.at) < 0.6 ? $0.to : nil } ?? map.zoomLevel
+        let to = min(max(from + by, map.minimumZoomLevel), map.maximumZoomLevel)
+        zoomAim = (to, Date())
+        map.setZoomLevel(to, animated: true)
     }
 
     private func openSearch() {
@@ -641,6 +648,17 @@ struct CompassButton: View {
             .frame(width: Look.mapButton, height: Look.mapButton)
             .background(palette.panel, in: Circle())
         }
+        .buttonStyle(RoundTap())
         .accessibilityLabel(tr("ios_north"))
+    }
+}
+
+/// The style of the round map buttons: the whole circle answers a touch (the hit area is the drawn disc, not only
+/// the icon's own pixels) and it dims while pressed, so a touch is seen to land.
+struct RoundTap: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(Circle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
