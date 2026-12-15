@@ -1,21 +1,13 @@
 package ostie.app
 
-import androidx.annotation.StringRes
+import ostie.core.map.LayerList
 import ostie.core.map.MapViewMode
 import java.io.File
 
-/** The name of a view on Android; the views themselves are the core's (`ostie.core.map.MapViews`). */
-@get:StringRes
-val MapViewMode.label: Int
-    get() =
-        when (this) {
-            MapViewMode.MAP -> R.string.view_map
-            MapViewMode.PHOTO -> R.string.view_photo
-            MapViewMode.LINES_OVER_PHOTO -> R.string.view_lines_over_photo
-            MapViewMode.SEE_THROUGH -> R.string.view_see_through
-        }
-
-/** The view, the relief and the contours, kept after a restart. The see-through percent is [SeeThroughOwnSetting]. */
+/**
+ * The relief and the contours, kept after a restart, and the view chosen before D-104, which is only read once:
+ * to give the first list of layers ([MapLayersSetting]).
+ */
 class MapViewSetting(
     dir: File,
 ) {
@@ -23,11 +15,7 @@ class MapViewSetting(
     private val noRelief = File(dir, "no-relief")
     private val noContours = File(dir, "no-contours")
 
-    var mode: MapViewMode = MapViewMode.stored(file.takeIf { it.exists() }?.readText())
-        set(value) {
-            file.writeText(value.name)
-            field = value
-        }
+    val mode: MapViewMode get() = MapViewMode.stored(file.takeIf { it.exists() }?.readText())
 
     var relief: Boolean = !noRelief.exists()
         set(value) {
@@ -38,6 +26,25 @@ class MapViewSetting(
     var contours: Boolean = !noContours.exists()
         set(value) {
             if (value) noContours.delete() else noContours.createNewFile()
+            field = value
+        }
+}
+
+/**
+ * The Map panel's list of layers (D-104), kept after a restart in `map-layers`. Without it, the list is made from
+ * the view and the see-through percent kept before ([MapViewSetting], [SeeThroughOwnSetting]), whose files stay.
+ */
+class MapLayersSetting(
+    dir: File,
+    oldView: () -> MapViewMode,
+    oldPercent: () -> Int,
+) {
+    private val file = File(dir, "map-layers")
+
+    var list: LayerList =
+        LayerList.decode(file.takeIf { it.exists() }?.readText()) ?: LayerList.fromView(oldView(), oldPercent())
+        set(value) {
+            if (value != field) file.writeText(value.encode())
             field = value
         }
 }

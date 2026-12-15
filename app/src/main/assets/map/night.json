@@ -41,6 +41,7 @@
   "contours-labels": { "text-color": "#DDA06A", "text-halo-color": "#0C1013" },
   "_hillshade": { "shadow": "#000000", "highlight": "#2E353B", "exaggeration": 0.55 },
   "_waterEdge": "#3A7CB0",
+  "_buildingEdge": "#B8BEC4",
   "_softHalo": "#000000",
   "_veil": { "night": ["#000000", 0.55], "red": ["#4A0000", 0.8] }
 }

@@ -82,14 +82,15 @@ import ostie.core.grid.RangeRings
 import ostie.core.grid.Readout
 import ostie.core.grid.UtmProjection
 import ostie.core.map.ChooserState
+import ostie.core.map.LayerList
 import ostie.core.map.MapFile
 import ostie.core.map.MapInfo
 import ostie.core.map.MapLayers
 import ostie.core.map.MapStyle
+import ostie.core.map.OpenSources
 import ostie.core.map.Slope
 import ostie.core.map.SourceFile
 import ostie.core.map.Terrain
-import ostie.core.map.nextView
 import ostie.core.module.BuiltinModules
 import ostie.core.search.Hit
 import ostie.core.search.Place
@@ -381,7 +382,10 @@ class MainActivity : ComponentActivity() {
                 val world = maps.world()
                 // The altitudes are read from the same files the hillshade is drawn from.
                 stack.load()
-                val installed = stack.styleMaps(viewSetting.mode, seeThroughOwn.percent)
+                // A source of images met for the first time gets its line in the Map panel (D-104).
+                val sourced = stack.sourced
+                layersSetting.list = layersSetting.list.withSources(sourced.filter { !it.map.vector }.map { it.source })
+                val installed = layersSetting.list.arranged(sourced)
                 if (world == null && installed.isEmpty()) {
                     null
                 } else {
@@ -951,6 +955,7 @@ class MainActivity : ComponentActivity() {
 
     private val gridSetting by lazy { GridSetting(filesDir) }
     private val viewSetting by lazy { MapViewSetting(filesDir) }
+    private val layersSetting by lazy { MapLayersSetting(filesDir, { viewSetting.mode }, { seeThroughOwn.percent }) }
     private val lockScreenSetting by lazy { LockScreenSetting(filesDir) }
     private val seeThroughOwn by lazy { SeeThroughOwnSetting(filesDir) }
     private val themeSetting by lazy { ThemeSetting(filesDir) }
@@ -1096,10 +1101,18 @@ class MainActivity : ComponentActivity() {
                         gridSetting.shown,
                         viewSetting.relief,
                         viewSetting.contours,
-                        stack.hasPhoto,
+                        false,
                     )
 
                 override fun setLayers(l: MapLayers) = this@MainActivity.setLayers(l)
+
+                override fun layerList() = layersSetting.list
+
+                override fun onScreen() = this@MainActivity.onScreen()
+
+                override fun layerName(key: String) = this@MainActivity.layerName(key)
+
+                override fun setLayerList(l: LayerList) = this@MainActivity.setLayerList(l)
 
                 override fun keepArea() = this@MainActivity.keepArea()
 
@@ -1146,21 +1159,53 @@ class MainActivity : ComponentActivity() {
         library.openSettings()
     }
 
-    /** Volume − short: the next view, said in a short message; without a photo, why not. */
+    /**
+     * Volume − short (D-104): map on top, then the photos on top, then the map's lines on top, said in a short message;
+     * without a photo on the screen, why not.
+     */
     private fun nextViewOfMaps() {
-        val next = nextView(viewSetting.mode, stack.hasPhoto)
+        val on = onScreen()
+        val next = layersSetting.list.next(on)
         if (next == null) {
             toast(getString(R.string.no_photo))
             return
         }
-        setLayers(library.layers().copy(view = next))
-        toast(getString(R.string.view_now, getString(next.label)))
+        setLayerList(next)
+        val top = next.listed(on).first { it.shown }.key
+        toast(getString(R.string.on_top_now, layerName(top)))
+    }
+
+    /** The sources of images whose maps cross the screen now; all of them before the map is up. */
+    private fun onScreen(): Set<String> {
+        val sourced = stack.sourced
+        val box = map?.projection?.visibleRegion?.latLngBounds ?: return sourced.map { it.source }.toSet()
+        return LayerList.onScreen(
+            sourced,
+            LatLon(box.latitudeSouth, box.longitudeWest),
+            LatLon(box.latitudeNorth, box.longitudeEast),
+        )
+    }
+
+    /** The name of a line of the Map panel: *Map*, *Map lines*, or the source of its images in the phone's words. */
+    private fun layerName(key: String): String =
+        when (key) {
+            LayerList.MAP -> getString(R.string.layer_map)
+            LayerList.LINES -> getString(R.string.layer_map_lines)
+            // An open source by its plain name, a source of the user's by its own name, an imported file by its map's.
+            else ->
+                OpenSources.all.find { LayerList.imagesKey(it.source.name) == key }?.let { o ->
+                    o.nameRes?.let(::getString) ?: o.source.name
+                } ?: stack.imagesOf(key)?.let { it.source ?: it.name } ?: key
+        }
+
+    private fun setLayerList(l: LayerList) {
+        if (l == layersSetting.list) return
+        layersSetting.list = l
+        lifecycleScope.launch { loadStyle(moveToMap = false) }
     }
 
     private fun setLayers(l: MapLayers) {
         val before = library.layers()
-        viewSetting.mode = l.view
-        seeThroughOwn.percent = l.alpha
         viewSetting.relief = l.relief
         viewSetting.contours = l.contours
         if (l.grid != gridSetting.shown) toggleGrid()

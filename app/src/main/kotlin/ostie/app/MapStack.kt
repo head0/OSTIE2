@@ -1,11 +1,11 @@
 package ostie.app
 
 import ostie.core.grid.LatLon
+import ostie.core.map.InstalledMap
 import ostie.core.map.MapCoverage
 import ostie.core.map.MapInfo
-import ostie.core.map.MapViewMode
+import ostie.core.map.SourcedMap
 import ostie.core.map.StyleMap
-import ostie.core.map.arranged
 import ostie.core.map.firstAnswer
 import ostie.core.search.Hit
 import ostie.core.search.Search
@@ -54,31 +54,34 @@ class MapStack(
         old.forEach { it.relief?.close() }
     }
 
-    /** Whether a photo (a map of images) is on the phone: the views other than the map need one. */
-    val hasPhoto get() = loaded.any { it.info?.vector == false }
-
-    /**
-     * The maps for the style, lowest first, in the order and look of the chosen view (D-64 point 6);
-     * `alpha` is the photo's percent in the see-through view.
-     */
-    fun styleMaps(
-        mode: MapViewMode,
-        alpha: Int,
-    ): List<StyleMap> {
-        val maps =
+    /** Every map, top first, with the line of the Map panel an image map is on (D-104). */
+    val sourced: List<SourcedMap>
+        get() =
             loaded.map {
-                StyleMap(
-                    file = it.installed.file.absolutePath,
-                    vector = it.info?.vector ?: true,
-                    relief = it.installed.relief?.absolutePath,
-                    contours = it.installed.contours?.absolutePath,
-                    southWest = it.info?.southWest,
-                    northEast = it.info?.northEast,
-                    minZoom = it.info?.minZoom ?: 0,
+                SourcedMap(
+                    StyleMap(
+                        file = it.installed.file.absolutePath,
+                        vector = it.info?.vector ?: true,
+                        relief = it.installed.relief?.absolutePath,
+                        contours = it.installed.contours?.absolutePath,
+                        southWest = it.info?.southWest,
+                        northEast = it.info?.northEast,
+                        minZoom = it.info?.minZoom ?: 0,
+                    ),
+                    it.installed.map.imagesKey(it.info?.jpeg ?: false),
                 )
             }
-        return arranged(maps, mode, alpha)
-    }
+
+    /** The upper map of images on the line [key]: what names the line. */
+    fun imagesOf(key: String): InstalledMap? =
+        loaded
+            .firstOrNull {
+                it.info?.vector == false &&
+                    it.installed.map.imagesKey(
+                        it.info.jpeg,
+                    ) == key
+            }?.installed
+            ?.map
 
     /** Altitude from the uppermost map that covers `place` and has relief, or `null`. */
     fun elevation(place: LatLon): Double? {

@@ -152,9 +152,9 @@
 "map_update_available" = "Update available";
 "maps_available" = "Ready-made regions";
 "maps_button" = "Maps";
-"maps_official" = "Official maps";
+"maps_official" = "Maps from the app";
 "maps_open" = "Open sources · %1$@";
-"maps_own" = "My own maps";
+"maps_own" = "My additions";
 "maps_sources" = "My sources";
 "mbtiles_bad_bounds" = "This MBTiles file has a tile or an area outside the world. Nothing was added.";
 "mbtiles_bad_zooms" = "This MBTiles file has a zoom outside 0 to 22. Nothing was added.";

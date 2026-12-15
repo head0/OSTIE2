@@ -6,7 +6,9 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +35,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -48,12 +52,15 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -75,9 +82,11 @@ import ostie.core.app.placesOf
 import ostie.core.design.Design
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
-import ostie.core.map.LayerLine
+import ostie.core.map.LayerList
+import ostie.core.map.MapLayer
 import ostie.core.map.MapNight
-import ostie.core.map.layerLines
+import ostie.core.map.MapPanelLine
+import ostie.core.map.mapPanelLines
 import ostie.core.paste.PasteResult
 import ostie.core.sky.offsetText
 import java.time.LocalDate
@@ -409,66 +418,119 @@ private fun ColumnScope.SheetScreen(
     }
 }
 
-/** The Map panel (block I3): what I see, then what is drawn on top, then the ways to more maps. */
+/**
+ * The Map panel (D-104): the layers, top first, each with its handle (drag it up or down for the order), its name
+ * and how much of it is seen, its box (shown or not), − and +; then what is drawn over every map, then the ways to
+ * more maps.
+ */
 @Composable
 private fun ColumnScope.LayersScreen(lib: LibraryController) {
     val l = lib.layers()
     val yes = stringResource(R.string.state_yes)
     val no = stringResource(R.string.state_no)
+    val listed = lib.listedLayers()
     Section(stringResource(R.string.what_i_see), first = true)
     Lines(lib.selected) {
-        layerLines(l).forEachIndexed { i, line ->
-            item {
+        mapPanelLines(listed).forEachIndexed { i, line ->
+            item(key = (line as? MapPanelLine.Layer)?.key ?: line.toString()) {
                 val on = i == lib.selected
                 val choose = { lib.choose(i) }
                 when (line) {
-                    is LayerLine.View ->
-                        Line(
-                            on,
-                            choose,
-                            stringResource(line.mode.label),
-                            value =
-                                if (line.mode ==
-                                    l.view
-                                ) {
-                                    "✓"
-                                } else {
-                                    null
-                                },
-                        )
-                    LayerLine.Alpha ->
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Line(
-                                on,
-                                choose,
-                                stringResource(R.string.photo_visible_at),
-                                value = "${l.alpha} %",
-                                modifier = Modifier.weight(1f),
-                            )
-                            // Two buttons for a finger; left and right for the keys. No slider (D-64, point 9).
-                            Square("−") { lib.alpha(-1, i) }
-                            Square("+") { lib.alpha(1, i) }
-                        }
-                    LayerLine.Grid ->
+                    is MapPanelLine.Layer -> LayerRow(lib, listed, i, on)
+                    MapPanelLine.Grid ->
                         Line(
                             on,
                             choose,
                             stringResource(R.string.menu_grid),
                             value = if (l.grid) yes else no,
                         )
-                    LayerLine.Relief ->
+                    MapPanelLine.Relief ->
                         Line(
                             on,
                             choose,
                             stringResource(R.string.layer_relief),
                             value = if (l.relief) yes else no,
                         )
-                    LayerLine.Contours ->
+                    MapPanelLine.Contours ->
                         Line(on, choose, stringResource(R.string.layer_contours), value = if (l.contours) yes else no)
-                    LayerLine.KeepArea -> Line(on, choose, stringResource(R.string.keep_this_area), value = "›")
-                    LayerLine.AllMyMaps -> Line(on, choose, stringResource(R.string.all_my_maps), value = "›")
+                    MapPanelLine.KeepArea -> Line(on, choose, stringResource(R.string.keep_this_area), value = "›")
+                    MapPanelLine.AllMyMaps -> Line(on, choose, stringResource(R.string.all_my_maps), value = "›")
                 }
             }
+        }
+    }
+}
+
+/** One layer: the handle, its name and percent, its box, − and +. Every target is a full line high, for gloves. */
+@Composable
+private fun LayerRow(
+    lib: LibraryController,
+    listed: List<MapLayer>,
+    index: Int,
+    on: Boolean,
+) {
+    val layer = listed[index]
+    val name =
+        when (layer.key) {
+            LayerList.MAP -> stringResource(R.string.layer_map)
+            LayerList.LINES -> stringResource(R.string.layer_map_lines)
+            else -> lib.layerName(layer.key)
+        }
+    val ink = if (on) Look.INVERTED else Look.TEXT
+    // The drag follows the layer, not the place it started from: its line moves under the finger.
+    val now by rememberUpdatedState(index)
+    val count by rememberUpdatedState(listed.size)
+    val step = with(LocalDensity.current) { ROW.toPx() }
+    val drag = stringResource(R.string.layer_drag)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = ROW)
+            .background(if (on) Look.TEXT else Color.Transparent)
+            .clickable { lib.choose(index) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CompositionLocalProvider(LocalInk provides if (on) Look.INVERTED else null) {
+            Box(
+                Modifier
+                    .size(ROW)
+                    .semantics { contentDescription = "$drag: $name" }
+                    .pointerInput(layer.key) {
+                        var moved = 0f
+                        detectVerticalDragGestures(onDragStart = { moved = 0f }) { change, dy ->
+                            change.consume()
+                            moved += dy
+                            if (moved > step / 2 && now < count - 1) {
+                                lib.moveLayer(now, now + 1)
+                                moved -= step
+                            } else if (moved < -step / 2 && now > 0) {
+                                lib.moveLayer(now, now - 1)
+                                moved += step
+                            }
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText("≡", style = lineStyle().copy(color = ink, fontSize = lineStyle().fontSize * 1.6f))
+            }
+            Column(Modifier.weight(1f)) {
+                // A long source name takes two lines rather than be cut.
+                BasicText(name, style = lineStyle().copy(color = ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                BasicText("${layer.percent} %", style = smallStyle().copy(color = if (on) ink else Look.MUTED))
+            }
+            Box(
+                Modifier.size(ROW).clickable { lib.toggleLayer(index) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier.size(28.dp).border(2.dp, ink, Look.CORNERS),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (layer.shown) BasicText("✓", style = lineStyle().copy(color = ink, fontWeight = FontWeight.Bold))
+                }
+            }
+            Square("−", ROW, ink) { lib.percent(-1, index) }
+            Square("+", ROW, ink) { lib.percent(1, index) }
         }
     }
 }
@@ -947,7 +1009,7 @@ internal fun Header(
         Modifier.fillMaxWidth().heightIn(min = height).lineBelow(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (back != null) Square("‹", height, back) else Box(Modifier.width(Dimension.PANEL_PADDING.dp))
+        if (back != null) Square("‹", height, onClick = back) else Box(Modifier.width(Dimension.PANEL_PADDING.dp))
         BasicText(
             title,
             style = lineStyle().copy(fontSize = Look.TITLE, fontWeight = FontWeight.Bold),
@@ -956,7 +1018,7 @@ internal fun Header(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Square("✕", height, onClose)
+        Square("✕", height, onClick = onClose)
     }
 }
 
@@ -965,10 +1027,11 @@ internal fun Header(
 private fun Square(
     sign: String,
     size: Dp = Dimension.HEADER.dp,
+    colour: Color = Look.TEXT,
     onClick: () -> Unit,
 ) {
     Box(Modifier.size(size).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        BasicText(sign, style = lineStyle().copy(fontWeight = FontWeight.Bold))
+        BasicText(sign, style = lineStyle().copy(color = colour, fontWeight = FontWeight.Bold))
     }
 }
 

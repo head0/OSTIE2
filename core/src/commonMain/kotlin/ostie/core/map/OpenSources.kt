@@ -35,6 +35,7 @@ object OpenSources {
     private const val LICENCE_OUVERTE = "Licence Ouverte 2.0"
 
     /** Within a country, the photos first, the drawn map after. */
+
     val all: List<OpenSource> =
         listOf(
             // BD ORTHO, 20 cm: Licence Ouverte 2.0 (data.gouv.fr, IGN); the Géoplateforme WMTS has no key and no limit
@@ -82,4 +83,14 @@ object OpenSources {
                 "open_photos_luxembourg",
             ),
         )
+
+    /** The open source of a provider's [attribution]; between two, the one whose images are JPEG or not. */
+    fun of(
+        attribution: String,
+        jpeg: Boolean,
+    ): OpenSource? {
+        val same = all.filter { it.attribution == attribution }
+        return same.singleOrNull()
+            ?: same.firstOrNull { ("image/jpeg" in it.source.template || ".jpeg" in it.source.template) == jpeg }
+    }
 }

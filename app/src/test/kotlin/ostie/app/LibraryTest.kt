@@ -17,6 +17,7 @@ import ostie.core.app.libraryItems
 import ostie.core.grid.AngleUnit
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
+import ostie.core.map.LayerList
 import ostie.core.map.MapLayers
 import ostie.core.map.MapViewMode
 import ostie.core.paste.PasteFormat
@@ -147,6 +148,8 @@ class LibraryTest {
     }
 
     private val did = mutableListOf<String>()
+    private val photos = LayerList.imagesKey("BD ORTHO")
+    private var listNow = LayerList.fromView(MapViewMode.MAP, 50).withSources(listOf(photos))
     private var layersNow =
         MapLayers(MapViewMode.MAP, alpha = 50, grid = true, relief = true, contours = true, hasPhoto = true)
     private val lib =
@@ -232,6 +235,16 @@ class LibraryTest {
 
                 override fun setLayers(l: MapLayers) {
                     layersNow = l
+                }
+
+                override fun layerList() = listNow
+
+                override fun onScreen() = setOf(photos)
+
+                override fun layerName(key: String) = key
+
+                override fun setLayerList(l: LayerList) {
+                    listNow = l
                 }
 
                 override fun keepArea() {
@@ -418,20 +431,19 @@ class LibraryTest {
     fun I3_theMapPanelWithKeysOnly() {
         lib.openLayers()
         assertEquals(LibraryScreen.Layers, lib.screen)
-        // The see-through photo, then its percent appears under it.
-        keys(
-            KeyEvent.KEYCODE_DPAD_DOWN,
-            KeyEvent.KEYCODE_DPAD_DOWN,
-            KeyEvent.KEYCODE_DPAD_DOWN,
-            KeyEvent.KEYCODE_DPAD_CENTER,
-        )
-        assertEquals(MapViewMode.SEE_THROUGH, layersNow.view)
-        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
-        assertEquals(60, layersNow.alpha)
-        repeat(9) { keys(KeyEvent.KEYCODE_DPAD_LEFT) }
-        assertEquals(10, layersNow.alpha)
-        keys(KeyEvent.KEYCODE_DPAD_CENTER)
-        assertEquals(20, layersNow.alpha)
+        // Map, Map lines, the photos: a press on a layer shows or hides it, left and right change its percent.
+        assertEquals(listOf(LayerList.MAP, LayerList.LINES, photos), lib.listedLayers().map { it.key })
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertTrue(listNow.layers.first { it.key == LayerList.LINES }.shown)
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals(80, listNow.layers.first { it.key == photos }.percent)
+        repeat(5) { keys(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        assertEquals(100, listNow.layers.first { it.key == photos }.percent)
+        // The handle: the photos dragged to the top; the keys stay on them.
+        lib.moveLayer(2, 0)
+        assertEquals(listOf(photos, LayerList.MAP, LayerList.LINES), lib.listedLayers().map { it.key })
+        assertEquals(0, lib.selected)
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
         // Grid, relief, contours: yes or no at each press.
         keys(
             KeyEvent.KEYCODE_DPAD_DOWN,

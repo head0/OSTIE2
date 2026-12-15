@@ -19,10 +19,11 @@ import ostie.core.app.placesOf
 import ostie.core.grid.CoordinateFormat
 import ostie.core.grid.LatLon
 import ostie.core.grid.UtmProjection
-import ostie.core.map.LayerLine
+import ostie.core.map.LayerList
+import ostie.core.map.MapLayer
 import ostie.core.map.MapLayers
-import ostie.core.map.PhotoPercent
-import ostie.core.map.layerLines
+import ostie.core.map.MapPanelLine
+import ostie.core.map.mapPanelLines
 import ostie.core.paste.PasteObjects
 import ostie.core.paste.PasteReader
 import ostie.core.paste.PasteResult
@@ -173,6 +174,15 @@ class LibraryController(
 
         fun setLayers(l: MapLayers)
 
+        /** The list of layers (D-104), the sources of images on the screen now, a line's name, and a change. */
+        fun layerList(): LayerList
+
+        fun onScreen(): Set<String>
+
+        fun layerName(key: String): String
+
+        fun setLayerList(l: LayerList)
+
         /** *Keep this area offline*: cut what the screen shows out of a source. */
         fun keepArea()
 
@@ -212,17 +222,51 @@ class LibraryController(
 
     fun openMenu(line: Int = 0) = show(LibraryScreen.Menu, line)
 
-    /** The Map panel, on the view in use. */
-    fun openLayers() =
-        show(
-            LibraryScreen.Layers,
-            layerLines(host.layers()).indexOf(LayerLine.View(host.layers().view)).coerceAtLeast(0),
-        )
+    /** The Map panel, on its top layer. */
+    fun openLayers() = show(LibraryScreen.Layers, 0)
 
     // The settings behind the Map panel are files, not Compose state: this redraws it after a change.
     private var changes by mutableStateOf(0)
 
     fun layers(): MapLayers = changes.let { host.layers() }
+
+    /** The layers listed now, top first (D-104). */
+    fun listedLayers(): List<MapLayer> = changes.let { host.layerList().listed(host.onScreen()) }
+
+    fun panelLines(): List<MapPanelLine> = mapPanelLines(listedLayers())
+
+    fun layerName(key: String): String = host.layerName(key)
+
+    private fun changeLayers(f: (LayerList) -> LayerList) {
+        host.setLayerList(f(host.layerList()))
+        changes++
+    }
+
+    /** The listed layer at [from] dragged to [to]; the keys stay on it. */
+    fun moveLayer(
+        from: Int,
+        to: Int,
+    ) {
+        changeLayers { it.moved(host.onScreen(), from, to) }
+        selected = to
+    }
+
+    /** The box of a layer: shown or hidden. */
+    fun toggleLayer(line: Int) {
+        selected = line
+        val layer = listedLayers().getOrNull(line) ?: return
+        changeLayers { it.shown(layer.key, !layer.shown) }
+    }
+
+    /** Left and right on a layer, or its − and + buttons: how much of it is seen, by 10 %, from 10 % to 100 %. */
+    fun percent(
+        by: Int,
+        line: Int = selected,
+    ) {
+        selected = line
+        val layer = listedLayers().getOrNull(line) ?: return
+        changeLayers { it.percent(layer.key, by) }
+    }
 
     fun settings(): AppSettings = changes.let { host.settings() }
 
@@ -403,15 +447,13 @@ class LibraryController(
             }
             LibraryScreen.Layers -> {
                 val l = host.layers()
-                when (val line = layerLines(l).getOrNull(selected)) {
-                    is LayerLine.View -> setLayers(l.copy(view = line.mode))
-                    // A press goes up by 10 %, and from the top back to the bottom.
-                    LayerLine.Alpha -> setLayers(l.copy(alpha = PhotoPercent.pressed(l.alpha)))
-                    LayerLine.Grid -> setLayers(l.copy(grid = !l.grid))
-                    LayerLine.Relief -> setLayers(l.copy(relief = !l.relief))
-                    LayerLine.Contours -> setLayers(l.copy(contours = !l.contours))
-                    LayerLine.KeepArea -> host.keepArea()
-                    LayerLine.AllMyMaps -> host.openMaps()
+                when (panelLines().getOrNull(selected)) {
+                    is MapPanelLine.Layer -> toggleLayer(selected)
+                    MapPanelLine.Grid -> setLayers(l.copy(grid = !l.grid))
+                    MapPanelLine.Relief -> setLayers(l.copy(relief = !l.relief))
+                    MapPanelLine.Contours -> setLayers(l.copy(contours = !l.contours))
+                    MapPanelLine.KeepArea -> host.keepArea()
+                    MapPanelLine.AllMyMaps -> host.openMaps()
                     null -> Unit
                 }
             }
@@ -516,7 +558,7 @@ class LibraryController(
                             LibraryTab.entries[(s.tab.ordinal + key.by).mod(LibraryTab.entries.size)],
                         )
                     is LibraryScreen.Confirm -> selected = (selected + key.by).coerceIn(0, 1)
-                    LibraryScreen.Layers -> alpha(key.by)
+                    LibraryScreen.Layers -> percent(key.by)
                     else -> Unit
                 }
             ListKey.Confirm -> confirm()
@@ -608,7 +650,7 @@ class LibraryController(
             is LibraryScreen.Sheet -> objectOf(s.id)?.let { actions(it).size } ?: 0
             is LibraryScreen.Rename -> 0
             is LibraryScreen.Confirm -> 2
-            LibraryScreen.Layers -> layerLines(host.layers()).size
+            LibraryScreen.Layers -> panelLines().size
             LibraryScreen.Settings -> settingLines().size
             is LibraryScreen.Note -> 0
             LibraryScreen.Shown -> ReadoutItem.entries.size + SkyPill.entries.size + 1
@@ -675,17 +717,6 @@ class LibraryController(
                 PasteObjects.preview(it.elements, session().state().objects.values)
             }
         show(LibraryScreen.Paste(result, preview, exchange))
-    }
-
-    /** Left and right on the photo's percent, or its − and + buttons: by 10 %, from 10 % to 90 %. */
-    fun alpha(
-        by: Int,
-        line: Int = selected,
-    ) {
-        selected = line
-        val l = host.layers()
-        if (layerLines(l).getOrNull(selected) != LayerLine.Alpha) return
-        setLayers(l.copy(alpha = PhotoPercent.by(l.alpha, by)))
     }
 
     private fun toggled(

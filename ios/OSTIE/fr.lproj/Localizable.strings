@@ -152,9 +152,9 @@
 "map_update_available" = "Mise à jour disponible";
 "maps_available" = "Régions toutes faites";
 "maps_button" = "Cartes";
-"maps_official" = "Cartes officielles";
+"maps_official" = "Cartes de l'application";
 "maps_open" = "Sources ouvertes · %1$@";
-"maps_own" = "Mes cartes perso";
+"maps_own" = "Mes ajouts";
 "maps_sources" = "Mes sources";
 "mbtiles_bad_bounds" = "Ce fichier MBTiles a une tuile ou une zone hors du monde. Rien n'a été ajouté.";
 "mbtiles_bad_zooms" = "Ce fichier MBTiles a un zoom hors de 0 à 22. Rien n'a été ajouté.";

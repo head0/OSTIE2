@@ -82,7 +82,7 @@ object LegacyMapStyle {
                 ?.let { ground = it }
         }
 
-        fun url(file: File) = "pmtiles://file://${file.absolutePath}"
+        fun url(file: File) = "pmtiles://file://${file.invariantSeparatorsPath}"
         world?.let { addLayers("world", "", it, templateLayers, templateSource, sources, layers, ink) }
         for ((index, map) in maps.withIndex()) {
             // The first map keeps the names of the single-map style; the others get a number.
@@ -225,7 +225,10 @@ object LegacyMapStyle {
         linesOnly: Boolean = false,
         before: (JSONObject) -> Unit = {},
     ) {
-        sources.put(name, JSONObject(templateSource.toString()).put("url", "pmtiles://file://${file.absolutePath}"))
+        sources.put(
+            name,
+            JSONObject(templateSource.toString()).put("url", "pmtiles://file://${file.invariantSeparatorsPath}"),
+        )
         for (i in 0 until templateLayers.length()) {
             val layer = templateLayers.getJSONObject(i)
             if (!layer.has("source")) continue

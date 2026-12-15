@@ -142,8 +142,8 @@
     <string name="lock_screen_warning">Qui rallume le téléphone voit ta carte et tes points, sans code.</string>
     <string name="drop_point">Poser un point</string>
     <string name="hunt_point">Affût</string>
-    <string name="maps_official">Cartes officielles</string>
-    <string name="maps_own">Mes cartes perso</string>
+    <string name="maps_official">Cartes de l\'application</string>
+    <string name="maps_own">Mes ajouts</string>
     <string name="maps_sources">Mes sources</string>
     <string name="maps_open">Sources ouvertes · %1$s</string>
     <string name="open_photos_france">Photos aériennes · France (IGN)</string>
@@ -245,20 +245,25 @@
     <string name="ok">OK</string>
 
     <!-- Block I3: the Map panel, one view for all the maps, My maps for everyone. -->
+    <string name="layer_map">Carte</string>
+    <string name="layer_map_lines">Lignes de la carte</string>
+    <string name="layer_drag">Glisser pour changer l\'ordre</string>
+    <string name="on_top_now">Dessus : %1$s</string>
+    <!-- The four views of before D-104: the iPhone still shows them, in the same words. -->
     <string name="view_map">Carte</string>
     <string name="view_photo">Photo</string>
     <string name="view_lines_over_photo">Lignes sur photo</string>
     <string name="view_see_through">Photo transparente</string>
+    <string name="photo_visible_at">Photo visible à</string>
+    <string name="view_now">Vue : %1$s</string>
     <string name="map_panel_title">Carte</string>
     <string name="what_i_see">Ce que je vois</string>
-    <string name="photo_visible_at">Photo visible à</string>
     <string name="on_top">Par-dessus</string>
     <string name="layer_relief">Relief</string>
     <string name="layer_contours">Courbes de niveau</string>
     <string name="keep_this_area">Garder cette zone hors ligne</string>
     <string name="all_my_maps">Toutes mes cartes</string>
     <string name="no_photo">Pas de photo sur le téléphone : découpe-en une dans une source, dans Mes cartes</string>
-    <string name="view_now">Vue : %1$s</string>
     <string name="menu_next_view">Vue suivante</string>
     <string name="menu_map_panel">Vue et couches de carte</string>
     <string name="keep_frame_hint">Le cadre sur la carte est la zone gardée</string>
