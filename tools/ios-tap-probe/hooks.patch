@@ -1,0 +1,178 @@
+--- a/ios/OSTIE/MapScreen.swift
++++ b/ios/OSTIE/MapScreen.swift
+@@ -34,6 +34,13 @@
+     @Environment(\.verticalSizeClass) private var height
+ 
+     var body: some View {
++        Probe.enter()
++        let v = content
++        Probe.leave()
++        return v.overlay(alignment: .top) { if Probe.on { ProbeText() } }
++    }
++
++    @ViewBuilder var content: some View {
+         let theme = Maps.theme
+         let palette = Palette.of(theme)
+         let angles = AngleUnit.companion.read(saved: anglesName)
+@@ -221,6 +228,7 @@
+     /// One step per touch, even in a quick row of them: while the last step still glides, the next one adds to its
+     /// aim instead of to the level halfway there, which made a second touch look lost.
+     private func zoom(_ by: Double) {
++        Probe.zooms += 1
+         guard let map = here.map else { return }
+         let from = zoomAim.flatMap { Date().timeIntervalSince($0.at) < 0.6 ? $0.to : nil } ?? map.zoomLevel
+         let to = min(max(from + by, map.minimumZoomLevel), map.maximumZoomLevel)
+@@ -470,6 +478,10 @@
+         // (MapLibre's heading indicator turns location on by itself: set only when location may start.)
+         if [.authorizedWhenInUse, .authorizedAlways].contains(CLLocationManager().authorizationStatus) { Here.show(view) }
+         here.map = view
++        if Probe.on {
++            Probe.streams(view)
++            Probe.feedMe = { n in grid.located(CLLocation(latitude: 49.6116 + Double(n % 7) * 0.000001, longitude: 6.1319), heading: nil) }
++        }
+         here.redraw = { [weak view] in if let view { grid.draw(view) } }
+         view.setCenter(CLLocationCoordinate2D(latitude: left.lat, longitude: left.lon), zoomLevel: left.zoom,
+                        direction: left.direction, animated: false)
+--- a/ios/OSTIE.xcodeproj/project.pbxproj
++++ b/ios/OSTIE.xcodeproj/project.pbxproj
+@@ -16,13 +16,53 @@
+ 		A10000000000000000000010 /* OSTIE.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OSTIE.app; sourceTree = BUILT_PRODUCTS_DIR; };
+ 		A10000000000000000000011 /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = assets; path = ../app/src/main/assets; sourceTree = SOURCE_ROOT; };
+ 		A10000000000000000000013 /* drawings */ = {isa = PBXFileReference; lastKnownFileType = folder; name = drawings; path = ../drawings; sourceTree = SOURCE_ROOT; };
++		A10000000000000000000110 /* OSTIEUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OSTIEUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
++		A10000000000000000000111 /* OSTIEUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = OSTIEUITests; sourceTree = "<group>"; };
+ /* End PBXFileReference section */
+ 
+ /* Begin PBXFileSystemSynchronizedRootGroup section */
+ 		A10000000000000000000012 /* OSTIE */ = {isa = PBXFileSystemSynchronizedRootGroup; path = OSTIE; sourceTree = "<group>"; };
+ /* End PBXFileSystemSynchronizedRootGroup section */
+ 
++/* Begin PBXContainerItemProxy section */
++		A10000000000000000000160 /* PBXContainerItemProxy */ = {
++			isa = PBXContainerItemProxy;
++			containerPortal = A10000000000000000000060 /* Project object */;
++			proxyType = 1;
++			remoteGlobalIDString = A10000000000000000000050;
++			remoteInfo = OSTIE;
++		};
++/* End PBXContainerItemProxy section */
++
++/* Begin PBXTargetDependency section */
++		A10000000000000000000161 /* PBXTargetDependency */ = {
++			isa = PBXTargetDependency;
++			target = A10000000000000000000050 /* OSTIE */;
++			targetProxy = A10000000000000000000160 /* PBXContainerItemProxy */;
++		};
++/* End PBXTargetDependency section */
++
++/* Begin PBXSourcesBuildPhase section */
++		A10000000000000000000131 /* Sources */ = {
++			isa = PBXSourcesBuildPhase;
++			buildActionMask = 2147483647;
++			files = (
++			);
++			runOnlyForDeploymentPostprocessing = 0;
++		};
++/* End PBXSourcesBuildPhase section */
++
+ /* Begin PBXFrameworksBuildPhase section */
++		A10000000000000000000132 /* Frameworks */ = {
++			isa = PBXFrameworksBuildPhase;
++			buildActionMask = 2147483647;
++			files = (
++			);
++			runOnlyForDeploymentPostprocessing = 0;
++		};
++/* End PBXFrameworksBuildPhase section */
++
++/* Begin PBXFrameworksBuildPhase section */
+ 		A10000000000000000000030 /* Frameworks */ = {
+ 			isa = PBXFrameworksBuildPhase;
+ 			buildActionMask = 2147483647;
+@@ -38,6 +78,7 @@
+ 			isa = PBXGroup;
+ 			children = (
+ 				A10000000000000000000012 /* OSTIE */,
++				A10000000000000000000111 /* OSTIEUITests */,
+ 				A10000000000000000000011 /* assets */,
+ 				A10000000000000000000013 /* drawings */,
+ 				A10000000000000000000041 /* Products */,
+@@ -48,6 +89,7 @@
+ 			isa = PBXGroup;
+ 			children = (
+ 				A10000000000000000000010 /* OSTIE.app */,
++				A10000000000000000000110 /* OSTIEUITests.xctest */,
+ 			);
+ 			name = Products;
+ 			sourceTree = "<group>";
+@@ -79,6 +121,26 @@
+ 			productReference = A10000000000000000000010 /* OSTIE.app */;
+ 			productType = "com.apple.product-type.application";
+ 		};
++		A10000000000000000000150 /* OSTIEUITests */ = {
++			isa = PBXNativeTarget;
++			buildConfigurationList = A10000000000000000000171 /* Build configuration list for PBXNativeTarget "OSTIEUITests" */;
++			buildPhases = (
++				A10000000000000000000131 /* Sources */,
++				A10000000000000000000132 /* Frameworks */,
++			);
++			buildRules = (
++			);
++			dependencies = (
++				A10000000000000000000161 /* PBXTargetDependency */,
++			);
++			fileSystemSynchronizedGroups = (
++				A10000000000000000000111 /* OSTIEUITests */,
++			);
++			name = OSTIEUITests;
++			productName = OSTIEUITests;
++			productReference = A10000000000000000000110 /* OSTIEUITests.xctest */;
++			productType = "com.apple.product-type.bundle.ui-testing";
++		};
+ /* End PBXNativeTarget section */
+ 
+ /* Begin PBXProject section */
+@@ -108,6 +170,7 @@
+ 			projectRoot = "";
+ 			targets = (
+ 				A10000000000000000000050 /* OSTIE */,
++				A10000000000000000000150 /* OSTIEUITests */,
+ 			);
+ 		};
+ /* End PBXProject section */
+@@ -264,6 +327,20 @@
+ 			};
+ 			name = Release;
+ 		};
++		A10000000000000000000182 /* Debug */ = {
++			isa = XCBuildConfiguration;
++			buildSettings = {
++				GENERATE_INFOPLIST_FILE = YES;
++				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
++				PRODUCT_BUNDLE_IDENTIFIER = org.ostie.uitests;
++				PRODUCT_NAME = "$(TARGET_NAME)";
++				SDKROOT = iphoneos;
++				SWIFT_VERSION = 5.0;
++				TARGETED_DEVICE_FAMILY = 1;
++				TEST_TARGET_NAME = OSTIE;
++			};
++			name = Debug;
++		};
+ /* End XCBuildConfiguration section */
+ 
+ /* Begin XCConfigurationList section */
+@@ -285,6 +362,14 @@
+ 			defaultConfigurationIsVisible = 0;
+ 			defaultConfigurationName = Release;
+ 		};
++		A10000000000000000000171 /* Build configuration list for PBXNativeTarget "OSTIEUITests" */ = {
++			isa = XCConfigurationList;
++			buildConfigurations = (
++				A10000000000000000000182 /* Debug */,
++			);
++			defaultConfigurationIsVisible = 0;
++			defaultConfigurationName = Debug;
++		};
+ /* End XCConfigurationList section */
+ 
+ /* Begin XCRemoteSwiftPackageReference section */

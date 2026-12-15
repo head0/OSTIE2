@@ -1,0 +1,64 @@
+import XCTest
+
+final class TapTests: XCTestCase {
+    override func setUp() { continueAfterFailure = true }
+
+    private func counts(_ app: XCUIApplication) -> [String: Double] {
+        let t = app.staticTexts["probe"].label
+        var out: [String: Double] = [:]
+        for part in t.split(separator: " ") {
+            let kv = part.split(separator: "=")
+            if kv.count == 2 { out[String(kv[0])] = Double(kv[1]) }
+        }
+        return out
+    }
+
+    private func run(_ name: String, extra: [String], style: String, n: Int = 40) {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-probe", "YES", "-lat", "49.61", "-lon", "6.13", "-zoom", "13"] + extra
+        app.launch()
+        let plus = app.buttons["Zoom in"]
+        XCTAssertTrue(plus.waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 4)
+        let before = counts(app)
+        let t0 = Date()
+        for i in 0..<n {
+            switch style {
+            case "tap": plus.tap()
+            case "quick": plus.press(forDuration: 0.03)
+            case "edge":
+                // near the rim of the disc, on the side toward the screen corner
+                plus.coordinate(withNormalizedOffset: CGVector(dx: i % 2 == 0 ? 0.18 : 0.82, dy: 0.5)).tap()
+            case "drag":
+                let a = plus.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                a.press(forDuration: 0.03, thenDragTo: plus.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.6)))
+            case "slide":
+                // a finger that rolls out of the disc before it lifts
+                let a = plus.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                a.press(forDuration: 0.05, thenDragTo: plus.coordinate(withNormalizedOffset: CGVector(dx: 1.5, dy: 0.5)))
+            default: break
+            }
+            Thread.sleep(forTimeInterval: 0.15)
+        }
+        let secs = Date().timeIntervalSince(t0)
+        Thread.sleep(forTimeInterval: 0.5)
+        let after = counts(app)
+        let sent = Double(n), did = (after["zooms"] ?? 0) - (before["zooms"] ?? 0)
+        let bodies = (after["bodies"] ?? 0) - (before["bodies"] ?? 0)
+        print("RESULT \(name) style=\(style) sent=\(Int(sent)) actions=\(Int(did)) bodies/s=\(String(format: "%.1f", bodies / secs)) bodyMs=\(after["bodyMs"] ?? 0) bodyMaxMs=\(after["bodyMaxMs"] ?? 0) stalls=\(after["stalls"] ?? 0) stallMaxMs=\(after["stallMaxMs"] ?? 0)")
+    }
+
+    func testIdleTap() { run("idle", extra: [], style: "tap") }
+    func testIdleQuick() { run("idle", extra: [], style: "quick") }
+    func testIdleEdge() { run("idle", extra: [], style: "edge") }
+    func testIdleDrag() { run("idle", extra: [], style: "drag") }
+    func testMeTap() { run("me50Hz", extra: ["-probeMe", "YES"], style: "tap") }
+    func testMeQuick() { run("me50Hz", extra: ["-probeMe", "YES"], style: "quick") }
+    func testMeEdge() { run("me50Hz", extra: ["-probeMe", "YES"], style: "edge") }
+    func testMeDrag() { run("me50Hz", extra: ["-probeMe", "YES"], style: "drag") }
+    func testGlideTap() { run("glide", extra: ["-probeGlide", "YES"], style: "tap") }
+    func testGlideQuick() { run("glide", extra: ["-probeGlide", "YES"], style: "quick") }
+    func testIdleSlide() { run("idle", extra: [], style: "slide") }
+    func testBothTap() { run("both", extra: ["-probeMe", "YES", "-probeGlide", "YES"], style: "tap") }
+    func testBothQuick() { run("both", extra: ["-probeMe", "YES", "-probeGlide", "YES"], style: "quick") }
+}

@@ -103,23 +103,12 @@ struct MapScreen: View {
             // zoom and My position bottom left, a row in landscape and a column in portrait; Menu, Search, Maps and
             // the larger Actions button in a column bottom right.
             if panel == nil && !covered && tools.draft == nil {
-                (landscape ? AnyLayout(HStackLayout(spacing: Look.gap)) : AnyLayout(VStackLayout(spacing: Look.gap))) {
-                    round("ic_plus", tr("zoom_in"), palette) { zoom(1) }
-                    round("ic_minus", tr("zoom_out"), palette) { zoom(-1) }
-                    round("ic_locate", tr("my_position"), palette) { here.recenter() }
-                }
-                .padding(Look.gap)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                if !sheet {
-                    VStack(spacing: Look.gap) {
-                        round("ic_menu", tr("menu_button"), palette) { panel = .menu }
-                        round("ic_search", tr("search_button"), palette) { openSearch() }
-                        round("ic_layers", tr("map_panel_button"), palette) { openLayers() }
-                        ActionsButton(theme: theme) { openWheel() }
-                    }
-                    .padding(Look.gap)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                }
+                // Their own view, which does not look at `Here`: the map's own noise (a glide, the compass) draws the
+                // screen again, and the buttons stay as they are (`==` below).
+                MapButtons(theme: theme, landscape: landscape, sheet: sheet,
+                           zoomIn: { zoom(1) }, zoomOut: { zoom(-1) }, locate: { here.recenter() },
+                           menu: { panel = .menu }, search: openSearch, layers: openLayers, actions: openWheel)
+                    .equatable()
             }
             // The compass, only while the map is turned: a touch brings north back up.
             if here.direction != 0, !covered, !sheet {
@@ -216,16 +205,6 @@ struct MapScreen: View {
 }
 
 extension MapScreen {
-    private func round(_ symbol: String, _ label: String, _ p: Palette, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Icon(name: symbol).foregroundStyle(p.ink)
-                .frame(width: Look.mapButton, height: Look.mapButton) // 56 or more, for gloves (D-64)
-                .background(p.panel, in: Circle())
-        }
-        .buttonStyle(RoundTap())
-        .accessibilityLabel(label)
-    }
-
     /// The pills of the sun and moon (F2), for the phone's position, or the crosshair before it is known (ADR 0009),
     /// to about a kilometre so as not to compute at every movement.
     @ViewBuilder private func pills(_ theme: MapTheme, _ side: HorizontalAlignment) -> some View {
@@ -660,5 +639,53 @@ struct RoundTap: ButtonStyle {
         configuration.label
             .contentShape(Circle())
             .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+/// The round map buttons at Android's places (D-71): zoom and My position bottom left, a row in landscape and a column in
+/// portrait; Menu, Search, Maps and the larger Actions button in a column bottom right. Equal while the theme, the
+/// turn of the phone and the sheet are, whatever the map does.
+struct MapButtons: View, Equatable {
+    let theme: MapTheme
+    let landscape: Bool
+    let sheet: Bool
+    let zoomIn: () -> Void, zoomOut: () -> Void, locate: () -> Void
+    let menu: () -> Void, search: () -> Void, layers: () -> Void, actions: () -> Void
+
+    static func == (a: MapButtons, b: MapButtons) -> Bool {
+        a.theme == b.theme && a.landscape == b.landscape && a.sheet == b.sheet
+    }
+
+    var body: some View {
+        let palette = Palette.of(theme)
+        ZStack {
+            (landscape ? AnyLayout(HStackLayout(spacing: Look.gap)) : AnyLayout(VStackLayout(spacing: Look.gap))) {
+                round("ic_plus", tr("zoom_in"), palette, zoomIn)
+                round("ic_minus", tr("zoom_out"), palette, zoomOut)
+                round("ic_locate", tr("my_position"), palette, locate)
+            }
+            .padding(Look.gap)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            if !sheet {
+                VStack(spacing: Look.gap) {
+                    round("ic_menu", tr("menu_button"), palette, menu)
+                    round("ic_search", tr("search_button"), palette, search)
+                    round("ic_layers", tr("map_panel_button"), palette, layers)
+                    ActionsButton(theme: theme, action: actions)
+                }
+                .padding(Look.gap)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            }
+        }
+    }
+
+    private func round(_ symbol: String, _ label: String, _ p: Palette, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Icon(name: symbol).foregroundStyle(p.ink)
+                .frame(width: Look.mapButton, height: Look.mapButton) // 56 or more, for gloves (D-64)
+                .background(p.panel, in: Circle())
+        }
+        .buttonStyle(RoundTap())
+        .accessibilityLabel(label)
     }
 }

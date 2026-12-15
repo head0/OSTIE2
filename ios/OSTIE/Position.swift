@@ -39,12 +39,25 @@ final class Here: ObservableObject {
     }
 
     func update(_ view: MLNMapView) {
+        // Each assignment to a `@Published` tells the whole screen to be drawn again, equal value or not: only a change
+        // is published (a glide calls this at every frame, and the same corners are no news).
         let b = view.visibleCoordinateBounds
-        seen = [b.ne, b.sw, CLLocationCoordinate2D(latitude: b.ne.latitude, longitude: b.sw.longitude),
-                CLLocationCoordinate2D(latitude: b.sw.latitude, longitude: b.ne.longitude)].map(Here.latLon)
-        place = Here.latLon(view.centerCoordinate)
-        direction = view.direction
+        let corners = [b.ne, b.sw, CLLocationCoordinate2D(latitude: b.ne.latitude, longitude: b.sw.longitude),
+                       CLLocationCoordinate2D(latitude: b.sw.latitude, longitude: b.ne.longitude)].map(Here.latLon)
+        if corners != seen { seen = corners }
+        let centre = Here.latLon(view.centerCoordinate)
+        if centre != place { place = centre }
+        if view.direction != direction { direction = view.direction }
     }
+
+    /// My position, published when it moved by about a metre or more: the compass calls MapLibre's delegate many times a
+    /// second with the same place, and each call drew the whole screen again, the round buttons included.
+    func setMe(_ at: LatLon) {
+        if let me, abs(me.lat - at.lat) < Here.step, abs(me.lon - at.lon) < Here.step { return }
+        me = at
+    }
+
+    private static let step = 1e-5 // degrees: about 1.1 m
 
     /// The *My position* button: asks for the permission the first time, then centres the map on me.
     func recenter() {

@@ -21,6 +21,44 @@
 
 **For Hugo, in order:** see the PR (#108 or the next number): run the script once, keep the key and password safe, merge the PR, then *Actions* → *Android release* → *Run workflow* on `main`.
 
+## Round map buttons, second look (iPhone, 15/12/2026)
+
+#102 did not cure it on Hugo's iPhone. Measured this time, on the simulator, with real taps (`XCUIElement.tap`, short
+presses, taps on the rim, a tap with a small drag and with a slide out of the disc; 40 of each) while a phone's noise
+was simulated (position and compass callbacks at 50 Hz, the map gliding). Harness: `tools/ios-tap-probe/` (not built).
+
+- **No lost tap could be reproduced**: 40 taps sent, 40 actions run, in every case, before and after the change.
+  So the cause of "several taps" is **not proven**; only a real finger shows it.
+- **Proven and fixed: the screen was drawn again for nothing.** `Here` published `me`, `place`, `seen` and `direction` at
+  each call even when the value was the same; the compass calls `didUpdate` many times a second. With the position
+  stream: 57 redraws a second before, 13 after (the 10-13 left are the zoom taps' own moves). Main-thread stalls over
+  50 ms during the run: 12-20 before, 5-8 after. One redraw costs about 1 ms on the Mac, so about 5-10 ms on a phone:
+  at 57 a second that is a third to a half of the main thread, which also draws the map.
+- Now: `Here` publishes only a change (`setMe` by about a metre; `place`, `seen`, `direction` when different) and the
+  round buttons are their own `MapButtons` view, equal while the theme, the turn of the phone and the sheet are, so a
+  redraw of the screen no longer rebuilds them. Same look, sizes and VoiceOver labels.
+- Not done, as nothing measured it: acting at touch-down (C) and deferring the system's edge gestures (B, it would also
+  change how the home indicator works). If it is still hard: the buttons sit near the bottom and left edges, where iOS
+  holds a touch back for its own gestures; the next step is a build that counts touches on the real phone.
+
+## Study: a lock for the app and an erase code (ADR 0010, proposed, 15/12/2026)
+
+**Docs only, for Hugo to read and decide.** [`adr/0010-app-lock-and-erase-code.md`](adr/0010-app-lock-and-erase-code.md) does five things:
+- lists, from the code, everything OSTIE keeps that is personal, on each phone;
+- compares the phone's own check (Face ID, fingerprint, the phone's code) with OSTIE's own code;
+- studies an erase code: deleting the files, or encrypting them and destroying the key;
+- states the honest limits, with the wording the app would show, in English and French;
+- gives three options (A, B, C), a recommendation (A, then B) and five questions with suggested answers.
+
+Found on the way, true today without any lock:
+- A point deleted in the app stays in the session journal file (its creation line).
+- On the iPhone, the maps folder is visible in the Files app.
+- Backups and an Android device-to-device transfer can copy the journal.
+- The app switcher shows the last map screen.
+- The S7's permanent logging is on.
+
+Nothing is coded and no decision is written.
+
 ## The app icon (D-106, both phones, 15/12/2026)
 
 **Done in code, waiting for Hugo's check.** The icon Hugo chose (contour lines, summit, trail, on cream paper) replaces the "OS" placeholder. `tools/icon/icon.py` (Python, Pillow) draws it; `make-icon.swift` is gone. Run it from the repository root and commit what it writes.
