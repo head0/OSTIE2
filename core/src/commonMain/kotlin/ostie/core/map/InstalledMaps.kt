@@ -64,7 +64,16 @@ data class InstalledMap(
      * Its line in the Map panel when it is a map of images (D-104): the cuts of one source together; a cut made before
      * the source was kept goes with those of the same provider, and an imported file is a line of its own.
      */
-    val imagesKey: String get() = LayerList.imagesKey(source ?: attribution ?: stem)
+    val imagesKey: String get() = imagesKey(jpeg = false)
+
+    /**
+     * The same, knowing whether its images are JPEG: a cut made before its source was kept takes the open source of
+     * its provider, told apart by the kind of image when the provider has two (BD ORTHO in JPEG, Plan IGN in PNG).
+     */
+    fun imagesKey(jpeg: Boolean): String =
+        LayerList.imagesKey(
+            source ?: attribution?.let { OpenSources.of(it, jpeg)?.source?.name } ?: attribution ?: stem,
+        )
 
     val family: MapFamily get() = if (regionId != null) MapFamily.OFFICIAL else MapFamily.OWN
 

@@ -85,6 +85,9 @@
           "siding",
           "spur",
           "yard"
+        ],
+        "is_tunnel": [
+          true
         ]
       }
     },
@@ -180,6 +183,25 @@
         "kind": [
           "minor_road",
           "other"
+        ],
+        "is_tunnel": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "roads-minor-tunnel-casing",
+      "layer": "roads",
+      "geometry": [],
+      "minzoom": 0,
+      "maxzoom": 24,
+      "reads": {
+        "kind": [
+          "minor_road",
+          "other"
+        ],
+        "is_tunnel": [
+          true
         ]
       }
     },
@@ -198,6 +220,30 @@
           "secondary_link",
           "tertiary",
           "tertiary_link"
+        ],
+        "is_tunnel": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "roads-yellow-tunnel-casing",
+      "layer": "roads",
+      "geometry": [],
+      "minzoom": 0,
+      "maxzoom": 24,
+      "reads": {
+        "kind": [
+          "major_road"
+        ],
+        "kind_detail": [
+          "secondary",
+          "secondary_link",
+          "tertiary",
+          "tertiary_link"
+        ],
+        "is_tunnel": [
+          true
         ]
       }
     },
@@ -216,6 +262,30 @@
           "secondary_link",
           "tertiary",
           "tertiary_link"
+        ],
+        "is_tunnel": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "roads-orange-tunnel-casing",
+      "layer": "roads",
+      "geometry": [],
+      "minzoom": 0,
+      "maxzoom": 24,
+      "reads": {
+        "kind": [
+          "major_road"
+        ],
+        "kind_detail": [
+          "secondary",
+          "secondary_link",
+          "tertiary",
+          "tertiary_link"
+        ],
+        "is_tunnel": [
+          true
         ]
       }
     },
@@ -228,6 +298,24 @@
       "reads": {
         "kind": [
           "highway"
+        ],
+        "is_tunnel": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "highways-tunnel-casing",
+      "layer": "roads",
+      "geometry": [],
+      "minzoom": 0,
+      "maxzoom": 24,
+      "reads": {
+        "kind": [
+          "highway"
+        ],
+        "is_tunnel": [
+          true
         ]
       }
     },
@@ -241,6 +329,9 @@
         "kind": [
           "minor_road",
           "other"
+        ],
+        "is_tunnel": [
+          true
         ]
       }
     },
@@ -259,6 +350,9 @@
           "secondary_link",
           "tertiary",
           "tertiary_link"
+        ],
+        "is_tunnel": [
+          true
         ]
       }
     },
@@ -277,6 +371,9 @@
           "secondary_link",
           "tertiary",
           "tertiary_link"
+        ],
+        "is_tunnel": [
+          true
         ]
       }
     },
@@ -289,6 +386,9 @@
       "reads": {
         "kind": [
           "highway"
+        ],
+        "is_tunnel": [
+          true
         ]
       }
     },
@@ -301,6 +401,9 @@
       "reads": {
         "kind": [
           "rail"
+        ],
+        "is_tunnel": [
+          true
         ]
       }
     },
@@ -313,6 +416,9 @@
       "reads": {
         "kind": [
           "path"
+        ],
+        "is_tunnel": [
+          true
         ]
       }
     },
@@ -325,6 +431,9 @@
       "reads": {
         "kind": [
           "path"
+        ],
+        "is_tunnel": [
+          true
         ]
       }
     },

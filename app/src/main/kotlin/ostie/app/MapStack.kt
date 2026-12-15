@@ -68,13 +68,20 @@ class MapStack(
                         northEast = it.info?.northEast,
                         minZoom = it.info?.minZoom ?: 0,
                     ),
-                    it.installed.map.imagesKey,
+                    it.installed.map.imagesKey(it.info?.jpeg ?: false),
                 )
             }
 
     /** The upper map of images on the line [key]: what names the line. */
     fun imagesOf(key: String): InstalledMap? =
-        loaded.firstOrNull { it.info?.vector == false && it.installed.map.imagesKey == key }?.installed?.map
+        loaded
+            .firstOrNull {
+                it.info?.vector == false &&
+                    it.installed.map.imagesKey(
+                        it.info.jpeg,
+                    ) == key
+            }?.installed
+            ?.map
 
     /** Altitude from the uppermost map that covers `place` and has relief, or `null`. */
     fun elevation(place: LatLon): Double? {

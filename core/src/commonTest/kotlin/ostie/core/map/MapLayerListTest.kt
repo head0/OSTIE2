@@ -156,3 +156,23 @@ class MapLayerListTest {
         assertNull(map.next(emptySet()))
     }
 }
+
+class OldCutLineTest {
+    @Test
+    fun aCutMadeBeforeItsSourceWasKeptGoesOnTheLineOfItsOpenSource() {
+        val ign = "IGN – Géoplateforme"
+        val old = InstalledMap("region-1", "Dec 14, 2026 7:52 PM", attribution = ign)
+        assertEquals(LayerList.imagesKey("BD ORTHO"), old.imagesKey(jpeg = true))
+        assertEquals(LayerList.imagesKey("Plan IGN"), old.imagesKey(jpeg = false))
+        assertEquals(
+            LayerList.imagesKey("Orthophoto ACT"),
+            InstalledMap("region-2", "x", attribution = "ACT – geoportail.lu").imagesKey(jpeg = true),
+        )
+        // A new cut keeps its source; an imported file, with neither, is a line of its own.
+        assertEquals(
+            LayerList.imagesKey("Mine"),
+            InstalledMap("region-3", "x", attribution = ign, source = "Mine").imagesKey(true),
+        )
+        assertEquals(LayerList.imagesKey("region-4"), InstalledMap("region-4", "file.mbtiles").imagesKey(true))
+    }
+}

@@ -144,7 +144,13 @@ class MapStyleSameAsAndroidTest {
         if (!linesOnly) return style
         val layers = style.getJSONArray("layers")
         for (i in layers.length() - 1 downTo 0) {
-            if (layers.getJSONObject(i).getString("id").endsWith("-buildings")) layers.remove(i)
+            if (layers.getJSONObject(i).getString("id").let {
+                    it.endsWith("-buildings") ||
+                        it.endsWith("-buildings-halo")
+                }
+            ) {
+                layers.remove(i)
+            }
         }
         return style
     }

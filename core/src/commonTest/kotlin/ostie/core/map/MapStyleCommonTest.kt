@@ -24,7 +24,7 @@ class MapStyleCommonTest {
     private val night =
         """
         {"background": {"background-color": "#101418"}, "earth": {"fill-color": "#202020"}, "water": {"fill-color": "#1A3A5A"},
-         "_softHalo": "#000000", "_waterEdge": "#3366AA",
+         "_softHalo": "#000000", "_waterEdge": "#3366AA", "_buildingEdge": "#AAAAAA",
          "_hillshade": {"exaggeration": 0.3, "shadow": "#000000", "highlight": "#444444"},
          "_veil": {"night": ["#000000", 0.5], "red": ["#200000", 0.6]}}
         """

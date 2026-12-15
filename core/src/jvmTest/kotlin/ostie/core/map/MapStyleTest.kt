@@ -256,7 +256,7 @@ class MapStyleTest {
         // A drawn map shown whole keeps its own edge under the paths.
         val whole = MapStyle.compose(template, null, listOf(lower, upper), contoursLayers)
         val pathsEdge = layers(whole).getValue("region2-paths-halo").getJSONObject("paint")
-        assertEquals(0.75, pathsEdge.getDouble("line-opacity"))
+        assertEquals(0.75, pathsEdge.getJSONArray("line-opacity").getDouble(3))
     }
 
     @Test
@@ -289,10 +289,33 @@ class MapStyleTest {
     }
 
     @Test
+    fun D104_mapLinesKeepsTheTunnelsPalerAndDashedOnceEach() {
+        val lines = StyleMap("/maps/d.pmtiles", look = MapLook(linesOnly = true))
+        for (opacity in listOf(1.0, 0.5)) {
+            val style = MapStyle.compose(template, null, listOf(images(), lines.looking(MapLook(opacity, true))))
+            val ids = layerIds(style)
+            for (road in listOf("roads-minor", "roads-yellow", "roads-orange", "highway-links", "highways")) {
+                assertEquals(1, ids.count { it == "region2-$road-tunnel-casing" }, road)
+                assertEquals(1, ids.count { it == "region2-$road-casing" }, road)
+            }
+            val paint = layers(style).getValue("region2-roads-minor").getJSONObject("paint")
+            val tunnelCase = paint.getJSONArray("line-opacity")
+            // At 50 % the paler tunnel rule stays inside, multiplied.
+            val case = if (opacity < 1.0) tunnelCase.getJSONArray(1) else tunnelCase
+            assertEquals("case", case.getString(0))
+            assertTrue("is_tunnel" in case.toString())
+            if (opacity < 1.0) assertEquals(0.5, tunnelCase.getDouble(2), 1e-9)
+        }
+    }
+
+    @Test
     fun D104_mapLinesDrawsTheBuildingsAsTheirOutline() {
         val style = layers(MapStyle.compose(template, null, listOf(images(), reliefAndContours), contoursLayers))
         val buildings = style.getValue("region2-buildings")
         assertEquals("line", buildings.getString("type"))
+        // On a pale edge, under it, so that it reads over a photo.
+        val ids = layerIds(MapStyle.compose(template, null, listOf(images(), reliefAndContours), contoursLayers))
+        assertEquals(ids.indexOf("region2-buildings") - 1, ids.indexOf("region2-buildings-halo"))
         assertTrue(buildings.getJSONObject("paint").has("line-color"))
         assertFalse(buildings.getJSONObject("paint").has("fill-color"))
     }

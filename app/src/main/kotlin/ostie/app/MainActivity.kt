@@ -1191,16 +1191,11 @@ class MainActivity : ComponentActivity() {
         when (key) {
             LayerList.MAP -> getString(R.string.layer_map)
             LayerList.LINES -> getString(R.string.layer_map_lines)
+            // An open source by its plain name, a source of the user's by its own name, an imported file by its map's.
             else ->
-                stack.imagesOf(key)?.let { m ->
-                    m.source?.let { s ->
-                        OpenSources.all
-                            .find { it.source.name == s }
-                            ?.nameRes
-                            ?.let(::getString) ?: s
-                    }
-                        ?: m.name
-                } ?: key
+                OpenSources.all.find { LayerList.imagesKey(it.source.name) == key }?.let { o ->
+                    o.nameRes?.let(::getString) ?: o.source.name
+                } ?: stack.imagesOf(key)?.let { it.source ?: it.name } ?: key
         }
 
     private fun setLayerList(l: LayerList) {

@@ -78,6 +78,7 @@ object MapStyle {
             Ink(
                 halo = MapNight.colour(table, "_softHalo", "#FFFFFF", theme),
                 edge = MapNight.colour(table, "_waterEdge", WATER_EDGE, theme),
+                building = MapNight.colour(table, "_buildingEdge", BUILDING_EDGE, theme),
             )
         val templateSource =
             style
@@ -120,12 +121,15 @@ object MapStyle {
                         ("paint" to obj("line-color" to ink.edge, "line-width" to 1.2))
                 }
                 if (linesOnly && id == PATHS_HALO) copy = copy + ("paint" to softHalo(ink))
-                // D-104: *Map lines* draws the buildings as their outline.
+                // D-104: *Map lines* draws the buildings as their outline, on a pale edge so that it reads over a photo.
                 if (linesOnly && id == BUILDINGS) {
-                    val edge = (layer["paint"] as? JsonObject)?.get("fill-outline-color") ?: JsonPrimitive(ink.edge)
-                    copy =
-                        copy + ("type" to JsonPrimitive("line")) +
-                        ("paint" to obj("line-color" to edge, "line-width" to 1))
+                    val line = copy + ("type" to JsonPrimitive("line"))
+                    layers +=
+                        seen(
+                            JsonObject(line + ("id" to JsonPrimitive("$name-$id-halo")) + ("paint" to softHalo(ink))),
+                            opacity,
+                        )
+                    copy = line + ("paint" to obj("line-color" to ink.building, "line-width" to 1.3))
                 }
                 layers += seen(JsonObject(copy), opacity)
             }
@@ -367,10 +371,12 @@ object MapStyle {
     private const val PATHS_HALO = "paths-halo"
     private const val BUILDINGS = "buildings"
     private const val WATER_EDGE = "#2F7FBF"
+    private const val BUILDING_EDGE = "#3A3A3A"
 
     /** The two colours of lines only that are not in a layer of the template: the pale edge under a line, a lake's edge. */
     private class Ink(
         val halo: String,
         val edge: String,
+        val building: String,
     )
 }

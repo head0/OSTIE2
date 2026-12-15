@@ -485,7 +485,7 @@ private fun LayerRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .height(ROW)
+            .heightIn(min = ROW)
             .background(if (on) Look.TEXT else Color.Transparent)
             .clickable { lib.choose(index) },
         verticalAlignment = Alignment.CenterVertically,
@@ -514,7 +514,8 @@ private fun LayerRow(
                 BasicText("≡", style = lineStyle().copy(color = ink, fontSize = lineStyle().fontSize * 1.6f))
             }
             Column(Modifier.weight(1f)) {
-                BasicText(name, style = lineStyle().copy(color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // A long source name takes two lines rather than be cut.
+                BasicText(name, style = lineStyle().copy(color = ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 BasicText("${layer.percent} %", style = smallStyle().copy(color = if (on) ink else Look.MUTED))
             }
             Box(

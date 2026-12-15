@@ -10,6 +10,8 @@ data class MapInfo(
     val northEast: LatLon,
     /** Vector tiles, drawn with OSTIE's own style; otherwise images, drawn as they are (F-24). */
     val vector: Boolean = true,
+    /** Images in JPEG (photos); PNG and the other kinds are `false`. Tells an old cut of BD ORTHO from Plan IGN (D-104). */
+    val jpeg: Boolean = false,
 ) {
     /**
      * The rectangle to frame the map on, south-west then north-east, the corners put back in order:
@@ -54,6 +56,7 @@ object MapFile {
     private val MAGIC = "PMTiles".encodeToByteArray()
     private const val VERSION: Byte = 3
     private const val VECTOR_TILES = 1
+    private const val JPEG_TILES = 3
 
     /**
      * True if `header` starts like a PMTiles version 3 file. Checked before copying a file the
@@ -79,6 +82,7 @@ object MapFile {
             southWest = LatLon(degrees(106).coerceIn(-90.0, 90.0), degrees(102).coerceIn(-180.0, 180.0)),
             northEast = LatLon(degrees(114).coerceIn(-90.0, 90.0), degrees(110).coerceIn(-180.0, 180.0)),
             vector = header[99].toInt() == VECTOR_TILES,
+            jpeg = header[99].toInt() == JPEG_TILES,
         )
     }
 
