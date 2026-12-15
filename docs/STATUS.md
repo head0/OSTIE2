@@ -23,6 +23,24 @@ was simulated (position and compass callbacks at 50 Hz, the map gliding). Harnes
   change how the home indicator works). If it is still hard: the buttons sit near the bottom and left edges, where iOS
   holds a touch back for its own gestures; the next step is a build that counts touches on the real phone.
 
+## Study: a lock for the app and an erase code (ADR 0010, proposed, 15/12/2026)
+
+**Docs only, for Hugo to read and decide.** [`adr/0010-app-lock-and-erase-code.md`](adr/0010-app-lock-and-erase-code.md) does five things:
+- lists, from the code, everything OSTIE keeps that is personal, on each phone;
+- compares the phone's own check (Face ID, fingerprint, the phone's code) with OSTIE's own code;
+- studies an erase code: deleting the files, or encrypting them and destroying the key;
+- states the honest limits, with the wording the app would show, in English and French;
+- gives three options (A, B, C), a recommendation (A, then B) and five questions with suggested answers.
+
+Found on the way, true today without any lock:
+- A point deleted in the app stays in the session journal file (its creation line).
+- On the iPhone, the maps folder is visible in the Files app.
+- Backups and an Android device-to-device transfer can copy the journal.
+- The app switcher shows the last map screen.
+- The S7's permanent logging is on.
+
+Nothing is coded and no decision is written.
+
 ## The app icon (D-106, both phones, 15/12/2026)
 
 **Done in code, waiting for Hugo's check.** The icon Hugo chose (contour lines, summit, trail, on cream paper) replaces the "OS" placeholder. `tools/icon/icon.py` (Python, Pillow) draws it; `make-icon.swift` is gone. Run it from the repository root and commit what it writes.
