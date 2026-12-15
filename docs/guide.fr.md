@@ -1,6 +1,6 @@
 # OSTIE pour les nuls
 
-*Version française du [guide en anglais](guide.md). État du 14/12/2026 : ce guide décrit ce que l'appli fait aujourd'hui, pas ce qui est prévu, sur Android et sur iPhone. Là où les deux téléphones diffèrent, le guide le dit ; la liste est dans *Android et iPhone*, à la fin.*
+*Version française du [guide en anglais](guide.md). État du 15/12/2026 : ce guide décrit ce que l'appli fait aujourd'hui, pas ce qui est prévu, sur Android et sur iPhone. Là où les deux téléphones diffèrent, le guide le dit ; la liste est dans *Android et iPhone*, à la fin.*
 
 OSTIE est une carte qui marche sans réseau. Tu télécharges une région une fois ; ensuite tu peux te repérer, poser des points, mesurer et enregistrer ton trajet en mode avion. Rien ne sort du téléphone.
 
@@ -287,7 +287,7 @@ Le relief et les courbes de niveau sont dans le panneau Carte. Chaque choix est 
 | Poser un point | Mets le réticule à l'endroit voulu, puis appuie brièvement sur **Volume +** (tenu plus longtemps, il ouvre la roue). |
 | Trouver un endroit | Le bouton **Chercher** (**X** sur une manette), puis tape un nom, une adresse ou des coordonnées. Touche un résultat : la carte s'y rend. |
 | Aller quelque part | Mets le réticule sur la destination, puis **Y aller** sur la roue, ou **Menu** → **Y aller** (**B** sur une manette). Une flèche, un cap et une distance s'affichent. La même ligne, devenue **Arrêter la navigation**, y met fin. |
-| Voir l'autre carte | **Menu** → **Autre carte dessus** (Volume − change maintenant la vue, voir *Le panneau Carte*). La carte du dessus passe sous les autres, donc chaque carte que tu as monte à son tour (avec deux cartes, elles s'échangent). Un court message dit quelle carte est maintenant dessus ; avec une seule carte, il dit qu'il n'y a rien à changer. Appuyé plusieurs fois vite, la carte dessinée suit le dernier appui, et le message nomme la carte qui est dessus maintenant. L'ordre est gardé après un redémarrage, comme **Passer au-dessus** dans **Cartes**. |
+| Voir l'autre carte | **Menu** → **Autre carte dessus** (Volume − change maintenant la vue, voir *Le panneau Carte*). La carte du dessus passe sous les autres, donc chaque carte que tu as monte à son tour (avec deux cartes, elles s'échangent). Un court message dit quelle carte est maintenant dessus ; avec une seule carte, il dit qu'il n'y a rien à changer. Appuyé plusieurs fois vite, la carte dessinée suit le dernier appui, et le message nomme la carte qui est dessus maintenant. L'ordre est gardé après un redémarrage. |
 | Tout, y compris ce qui précède | **Menu** : chaque action y a sa ligne, en trois groupes (**Carte**, **Points et mesures**, **Réglages**), une ligne chacune. Un réglage montre son état à droite, en gras quand il est allumé (**Grille** *oui*). Les flèches pour choisir (gauche et droite sautent au groupe voisin), valider (**A**) pour faire, fermer (**B**) ou **Menu** pour fermer. |
 
 ## La grille
@@ -457,7 +457,7 @@ Tout se fait sans toucher l'écran, sauf taper du texte.
 | Pas d'altitude ni d'ombrage du relief | Le relief est un fichier téléchargé avec la région. Retélécharge ta région (**Cartes**), ou appuie sur **Y · Récupérer ce qui manque** si la ligne de la carte dit que le relief manque. |
 | Pas de courbes de niveau | Elles s'affichent à partir du zoom 11, seulement pour les régions qui en ont (le Luxembourg et les régions françaises faites avec la BD TOPO), et viennent avec une région téléchargée depuis décembre 2026. Retélécharge ta région (**Cartes**). |
 | « Ce fichier de carte est abîmé ou incomplet : il n'est pas installé » | Le fichier a été vérifié avant d'être installé et ne tient pas debout : une copie arrêtée en route, ou un fichier abîmé. Rien n'a été installé. Recopie le fichier depuis là où tu l'as eu. |
-| « Carte … écartée : OSTIE s'est arrêté en la dessinant » | OSTIE s'est fermé en dessinant cette carte, donc au démarrage suivant il ne la dessine plus. Son fichier est gardé. Dans **Cartes** sa ligne dit *(écartée)* : **Supprimer** l'enlève, **Passer au-dessus** la réessaie (si OSTIE se ferme encore, le démarrage suivant l'écarte de nouveau). |
+| « Carte … écartée : OSTIE s'est arrêté en la dessinant » | OSTIE s'est fermé en dessinant cette carte, donc au démarrage suivant il ne la dessine plus. Son fichier est gardé. Dans **Cartes** sa ligne dit *(écartée)* : **Supprimer** l'enlève, **Montrer en premier** la réessaie (si OSTIE se ferme encore, le démarrage suivant l'écarte de nouveau). |
 | La flèche part dans tous les sens | Éloigne le téléphone du métal et des aimants (coque aimantée, voiture) et tiens-le à plat. |
 
 ## Android et iPhone

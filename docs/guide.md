@@ -1,6 +1,6 @@
 # OSTIE for beginners
 
-*[Version française](guide.fr.md). As of 2026-12-14: this guide describes what the app does today, not what is planned, on Android and on iPhone. Where the two phones differ, the guide says so; the list is in *Android and iPhone* at the end. Button names are the English ones; the app shows French names on a phone set to French.*
+*[Version française](guide.fr.md). As of 2026-12-15: this guide describes what the app does today, not what is planned, on Android and on iPhone. Where the two phones differ, the guide says so; the list is in *Android and iPhone* at the end. Button names are the English ones; the app shows French names on a phone set to French.*
 
 OSTIE is a map that works without a network. You download a region once; after that you can find your way, drop points, measure and record your track in airplane mode. Nothing leaves the phone.
 
@@ -287,7 +287,7 @@ The relief and the contour lines are in the Map panel. Every choice is kept afte
 | Drop a point | Put the crosshair on the place, then press **Volume +** briefly (held longer, it opens the wheel). |
 | Find a place | The **Search** button (**X** on a gamepad), then type a name, an address or coordinates. Touch a result: the map goes there. |
 | Go somewhere | Put the crosshair on the destination, then **Go there** on the wheel, or **Menu** → **Go there** (**B** on a gamepad). An arrow, a bearing and a distance appear. The same line, now **Stop navigating**, ends it. |
-| See the other map | **Menu** → **Next map on top** (Volume − now changes the view, see *The Map panel*). The map on top goes under the others, so each map you have comes up in turn (with two maps they swap). A short message says which map is now on top; with one map it says there is nothing to swap. Pressed several times fast, the map drawn follows the last press, and the message names the map on top now. The order is kept after a restart, like **Put on top** in **Maps**. |
+| See the other map | **Menu** → **Next map on top** (Volume − now changes the view, see *The Map panel*). The map on top goes under the others, so each map you have comes up in turn (with two maps they swap). A short message says which map is now on top; with one map it says there is nothing to swap. Pressed several times fast, the map drawn follows the last press, and the message names the map on top now. The order is kept after a restart. |
 | Everything, these included | **Menu**: every action is a line there, in three groups (**Map**, **Points and measures**, **Settings**), one line each. A setting shows its state on the right, in bold when it is on (**Grid** *on*). Arrows to choose (left and right jump to the next group), confirm (**A**) to do it, close (**B**) or **Menu** to close. |
 
 ## The grid
@@ -457,7 +457,7 @@ Everything can be done without touching the screen, except typing text.
 | No altitude and no shaded relief | The relief is a file downloaded with the region. Download your region again (**Maps**), or press **Y · Get what is missing** if the map's line says the relief is missing. |
 | No contour lines | They show from zoom 11, only for the regions that have them (Luxembourg and the French regions built from BD TOPO), and come with a region downloaded since December 2026. Download your region again (**Maps**). |
 | "This map file is damaged or incomplete: it was not installed" | The file was checked before being installed and does not hold together: a copy that stopped halfway, or a damaged file. Nothing was installed. Copy the file again from where it came from. |
-| "Map … left out: OSTIE stopped while drawing it" | OSTIE closed while drawing that map, so at the next start it no longer draws it. Its file is kept. In **Maps** its line says *(left out)*: **Delete** removes it, **Put on top** tries it again (if OSTIE closes again, the next start leaves it out again). |
+| "Map … left out: OSTIE stopped while drawing it" | OSTIE closed while drawing that map, so at the next start it no longer draws it. Its file is kept. In **Maps** its line says *(left out)*: **Delete** removes it, **Show first** tries it again (if OSTIE closes again, the next start leaves it out again). |
 | The arrow jumps around | Keep the phone away from metal and magnets (magnetic case, car) and hold it flat. |
 
 ## Android and iPhone
