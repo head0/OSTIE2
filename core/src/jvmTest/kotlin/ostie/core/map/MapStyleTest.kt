@@ -256,7 +256,7 @@ class MapStyleTest {
         // A drawn map shown whole keeps its own edge under the paths.
         val whole = MapStyle.compose(template, null, listOf(lower, upper), contoursLayers)
         val pathsEdge = layers(whole).getValue("region2-paths-halo").getJSONObject("paint")
-        assertEquals(0.75, pathsEdge.getDouble("line-opacity"))
+        assertEquals(0.75, pathsEdge.getJSONArray("line-opacity").getDouble(3))
     }
 
     @Test
