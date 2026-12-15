@@ -692,7 +692,7 @@ Statuses: **accepted**, **proposed** (to be validated), **replaced**.
 **Settled the same day:** the arrow was a misunderstanding. Hugo agreed ("voila parfait") to the simple line: the handle for the order, a box to show or hide, - and + for the transparency, no arrow. Up and down buttons may come later if dragging with gloves proves hard.
 **Open:** how a transparent drawn map looks where its own parts overlap is to be tried before it is promised.
 
-## D-105 · The iPhone app goes to TestFlight · accepted · 15/12/2026
+### D-105 — The iPhone app goes to TestFlight · accepted · 15/12/2026
 
 Hugo asked on 15/12/2026 to send the iPhone app to TestFlight, for himself as an internal tester first.
 
