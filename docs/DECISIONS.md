@@ -737,3 +737,15 @@ Replaces point 1 of D-105. The icon is the one Hugo chose on 15/12/2026: contour
 
 **Proposed by the orchestrator, to settle with Hugo when F5 is designed:** a line style per kind; a pace for the time (slow, normal, fast); difficulties as the steep parts worked out from the relief, streams crossed if the map's data allows it, and notes the user puts along the way, since the app cannot know the state of a path; a *Fallback* button while following, in a straight line to the return itinerary, as the app computes no route before R1.
 **What it changes:** D-76's mission of one route. F5 and F6 come after F9, since a way has to be corrected to be prepared well; they are designed first, then built, and may take more than two blocks.
+
+### D-111 — F8 settled; two new symbols, Base and Camp · accepted · 16/12/2026
+
+**Context:** D-108 left three points open before F8. Hugo accepted the orchestrator's three answers ("lance") and added two symbols.
+**Choice (Hugo):**
+
+1. A placed measure tied to a point follows it when the point is moved. When the point is deleted the measure stays, no longer tied.
+2. *Stand* leaves the short menu and *All actions*. The *Hide* symbol of the hunt stays, and every point keeps *Rings* and *Sector*.
+3. The circles of a placed measure offer the same sets as a point's rings, from 50 m to 1 km, and the automatic spacing of today's measure for long distances.
+4. Two symbols for points: a house, **Base**, and a tent, **Camp**, the same words in both languages, on both phones.
+
+**What it changes:** closes the open part of D-108; D-102's *Stand* entry goes everywhere.
