@@ -7,12 +7,12 @@ enum WheelAction: CaseIterable {
     case point, goThere, measure, line, keepMap, area, track, copyPosition
 
     /// The label, as Android's `wheelLabel`: on a point, *Point* opens it; a running tool is stopped by its action;
-    /// while measuring, *Line* keeps the measure as a line (block L1).
+    /// while measuring, *Measure* places it (F8) and *Line* keeps the measure as a line (block L1).
     func label(_ s: WheelState) -> String {
         switch self {
         case .point: s.onPoint ? tr("wheel_open") : tr("wheel_point")
         case .goThere: s.navigating ? tr("wheel_stop_guiding") : tr("wheel_go_there")
-        case .measure: s.measuring ? tr("ios_wheel_end_measure") : tr("wheel_measure")
+        case .measure: s.measuring ? tr("wheel_place_measure") : tr("wheel_measure")
         case .line: s.measuring ? tr("wheel_keep_as_line") : tr("wheel_line")
         case .keepMap: tr("wheel_keep")
         case .area: tr("wheel_area")

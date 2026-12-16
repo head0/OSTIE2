@@ -64,6 +64,11 @@ final class Notebook: ObservableObject {
         session.state().objects.values.filter { $0.kind == Kinds.shared.POI && !hidden.contains($0.id as! AnyHashable) }
     }
 
+    /// Where an object is: a point's place, a track's or line's points, a placed measure's start (where the point it is
+    /// tied to is, now) then its end. Everywhere a measure can be shown goes through here: the core's one-argument
+    /// `placesOf` does not follow the tied point.
+    func places(_ o: MapObject) -> [LatLon] { LibraryKt.placesOf(o: o, objects: session.state().objects) }
+
     func object(_ id: String) -> MapObject? {
         session.state().objects.values.first { "\($0.id)" == id }
     }
@@ -120,7 +125,7 @@ final class Notebook: ObservableObject {
     /// The points with the name of their image; the image of a custom symbol is drawn when first met.
     func features(_ style: MLNStyle?, _ theme: MapTheme) -> MLNShapeCollectionFeature {
         MLNShapeCollectionFeature(shapes: shownPoints.compactMap { o in
-            guard let at = LibraryKt.placesOf(o: o).first else { return nil }
+            guard let at = places(o).first else { return nil }
             let glyph = o.fields[Fields.shared.GLYPH]
             let icon = PointSymbols.shared.imageName(symbol: o.fields[Fields.shared.SYMBOL], glyph: glyph)
             if let style, style.image(forName: icon) == nil {
@@ -137,7 +142,7 @@ final class Notebook: ObservableObject {
     func pointUnder(_ map: MLNMapView) -> MapObject? {
         let centre = CGPoint(x: map.bounds.midX, y: map.bounds.midY)
         return shownPoints.compactMap { o -> (MapObject, CGFloat)? in
-            guard let at = LibraryKt.placesOf(o: o).first else { return nil }
+            guard let at = places(o).first else { return nil }
             let p = map.convert(CLLocationCoordinate2D(latitude: at.lat, longitude: at.lon), toPointTo: map)
             return (o, hypot(p.x - centre.x, p.y - centre.y))
         }

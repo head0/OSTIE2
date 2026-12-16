@@ -18,6 +18,8 @@ extension PanelView {
                 if let text = UserDefaults.standard.string(forKey: "pasteText") { UIPasteboard.general.string = text }
                 if demo == "send" { send(sendable) } else { paste() }
             }
+        // A text has no place for a placed measure's circles or its tie (ADR 0006): say so rather than leave it out in silence.
+        if notebook.session.state().objects.values.contains(where: { $0.kind == Kinds.shared.MEASURE }) { note(tr("measures_not_sent")) }
     }
 
     private static var demoDone = false
