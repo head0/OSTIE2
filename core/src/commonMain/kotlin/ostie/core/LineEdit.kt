@@ -17,6 +17,8 @@ data class LineEdit(
     val held: Int? = null,
     /** The points before each change, the last one first undone. */
     val before: List<List<LatLon>> = emptyList(),
+    /** Where the crosshair was when the point was taken: put there again, the point has not moved. */
+    val takenAt: LatLon? = null,
 ) {
     val area: Boolean get() = kind == Kinds.AREA
     val changed: Boolean get() = before.isNotEmpty() && points != before.first()
@@ -56,12 +58,27 @@ data class LineEdit(
             ?.first
     }
 
-    fun take(i: Int): LineEdit = copy(held = i)
+    fun take(i: Int): LineEdit = copy(held = i, takenAt = null)
+
+    /** Takes the point with the crosshair at [at]: put back with the map not moved, it stays where it was. */
+    fun take(
+        i: Int,
+        at: LatLon,
+    ): LineEdit = copy(held = i, takenAt = at)
 
     fun put(at: LatLon): LineEdit {
         val i = held ?: return this
+        if (at == takenAt) return copy(held = null, takenAt = null)
         return changedTo(points.toMutableList().apply { set(i, at) })
     }
+
+    /**
+     * What *Done* keeps, as the screen shows it: a point still held is put at the crosshair; with no crosshair it
+     * stays where it was. Leaving compares this one's [changed] to say that something is not kept.
+     */
+    fun kept(crosshair: LatLon?): LineEdit = if (held != null && crosshair != null) put(crosshair) else undoHeld()
+
+    private fun undoHeld() = if (held != null) copy(held = null, takenAt = null) else this
 
     /** Null when the shape would keep fewer points than it needs: the screen says so and nothing changes. */
     fun delete(i: Int): LineEdit? = if (canDelete) changedTo(points.filterIndexed { j, _ -> j != i }) else null
@@ -80,7 +97,7 @@ data class LineEdit(
     /** First lets go of a held point, then undoes one change. */
     fun undo(): LineEdit =
         when {
-            held != null -> copy(held = null)
+            held != null -> undoHeld()
             before.isEmpty() -> this
             else -> copy(points = before.last(), before = before.dropLast(1))
         }
@@ -98,7 +115,8 @@ data class LineEdit(
         session.update(id, emptied + (LinePath.field(0) to LinePath.encode(points)))
     }
 
-    private fun changedTo(next: List<LatLon>) = copy(points = next, held = null, before = before + listOf(points))
+    private fun changedTo(next: List<LatLon>) =
+        copy(points = next, held = null, takenAt = null, before = before + listOf(points))
 
     companion object {
         /** A line or an area; null for anything else, a recorded track first of all. */

@@ -198,7 +198,7 @@ class DrawController(
                 val side = d.side
                 when {
                     held != null -> setEdit(e.put(c))
-                    chosen != null -> setEdit(e.take(chosen))
+                    chosen != null -> setEdit(e.take(chosen, c))
                     side != null -> setEdit(e.insert(side, c))
                     e.canAppend -> setEdit(e.append(c))
                     else -> host.say(R.string.edit_aim)
@@ -212,7 +212,9 @@ class DrawController(
             DrawButton.UNDO -> setEdit(e.undo())
             DrawButton.DONE -> {
                 state = null
-                if (e.changed) d.editOf?.let { e.save(session(), it) }
+                // What the screen shows: a point still held goes where the crosshair is.
+                val kept = e.kept(c)
+                if (kept.changed) d.editOf?.let { kept.save(session(), it) }
                 host.changed()
             }
             DrawButton.COLOUR, DrawButton.FLIP -> Unit
@@ -274,7 +276,7 @@ class DrawController(
         if (d.moveOf != null) return host.changed()
         // F9: leaving an edit keeps the shape as it was.
         if (d.edit != null) {
-            if (d.edit.changed) host.say(R.string.edit_not_kept)
+            if (d.edit.kept(host.crosshair()).changed) host.say(R.string.edit_not_kept)
             return host.changed()
         }
         if (d.sector) {

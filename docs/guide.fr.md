@@ -361,7 +361,7 @@ Rien n'est écrit avant **Terminé** : un dessin pas fini quand OSTIE est fermé
 - Sur un point, **Supprimer** le retire. Une ligne garde au moins 2 points et une zone 3 : en dessous, OSTIE le dit et garde le point.
 - Sur un côté entre deux points (pour une zone, aussi le côté du dernier point au premier), le grand bouton dit **Ajouter un point ici**.
 - Loin de la ligne, il dit **Continuer depuis la fin** : un nouveau point après le dernier. Une zone n'a pas de fin : le bouton dit alors **Vise un point ou un côté** et ne fait rien.
-- **Revenir** annule une étape à la fois. **Terminé** garde les nouveaux points ; la croix ou **Retour** laisse la ligne comme elle était (*Modifications non gardées*).
+- **Revenir** annule une étape à la fois. **Terminé** garde les nouveaux points, un point encore pris là où est le réticule ; la croix ou **Retour** laisse la ligne comme elle était (*Modifications non gardées*).
 
 Le nom, la couleur et la note restent ; la longueur, le dénivelé et le profil de sa fiche suivent les nouveaux points. Avec les touches : les flèches déplacent la carte, **OK** appuie sur le grand bouton, **Volume −** va à *Supprimer*, *Revenir* et *Terminé*. Une trace enregistrée ne se modifie pas.
 

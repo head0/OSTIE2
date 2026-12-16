@@ -361,7 +361,7 @@ Nothing is written before **Done**: a drawing not finished when OSTIE is closed 
 - On a point, **Delete** removes it. A line keeps at least 2 points and an area 3: below that OSTIE says so and keeps the point.
 - On a side between two points (for an area, the side from the last point back to the first too), the big button says **Add a point here**.
 - Away from the line, it says **Go on from the end**: a new point after the last one. An area has no end: the button then says **Aim at a point or a side** and does nothing.
-- **Undo** takes back one step at a time. **Done** keeps the new points; the cross or **Back** leaves the line as it was (*Changes not kept*).
+- **Undo** takes back one step at a time. **Done** keeps the new points, a point still taken where the crosshair is; the cross or **Back** leaves the line as it was (*Changes not kept*).
 
 Name, colour and note stay; the length, the climb and the profile on its sheet follow the new points. With keys: the arrows move the map, **OK** presses the big button, **Volume −** reaches *Delete*, *Undo* and *Done*. A recorded track cannot be edited.
 

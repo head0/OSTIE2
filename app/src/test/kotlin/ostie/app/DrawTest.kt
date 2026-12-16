@@ -135,6 +135,47 @@ class DrawTest {
     }
 
     @Test
+    fun F9_doneWithAPointHeldKeepsItAtTheCrosshairAndBackSaysNothingIsKept() {
+        val line = fivePointLine()
+        val five = LinePath.decode(line.fields)
+        draw.startEdit(line)
+        aimAt(five[2])
+        draw.press(DrawButton.ADD)
+        val to = UtmProjection.destination(five[2], 90.0, 60.0)
+        aimAt(to)
+        keys(KeyEvent.KEYCODE_BACK)
+        assertEquals(R.string.edit_not_kept, said.last())
+        assertEquals(
+            five,
+            LinePath.decode(
+                session
+                    .state()
+                    .objects
+                    .getValue(line.id)
+                    .fields,
+            ),
+        )
+        draw.startEdit(line)
+        aimAt(five[2])
+        draw.press(DrawButton.ADD)
+        aimAt(to)
+        draw.press(DrawButton.DONE)
+        assertEquals(
+            to.lon,
+            LinePath
+                .decode(
+                    session
+                        .state()
+                        .objects
+                        .getValue(line.id)
+                        .fields,
+                )[2]
+                .lon,
+            1e-6,
+        )
+    }
+
+    @Test
     fun F9_backLeavesTheLineAsItWasAndALineKeepsTwoPoints() {
         val line = fivePointLine()
         val five = LinePath.decode(line.fields)

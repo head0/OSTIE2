@@ -105,6 +105,35 @@ class LineEditTest {
     }
 
     @Test
+    fun F9_doneKeepsAPointStillHeldWhereTheCrosshairIs() {
+        val taken = east(five[2], 5.0)
+        val to = east(five[2], 40.0)
+        // Taken, the map moved, Done without putting it: kept at the crosshair, as the screen shows it.
+        val moved = line().take(2, taken).kept(to)
+        assertNull(moved.held)
+        assertEquals(to, moved.points[2])
+        assertTrue(moved.changed)
+        // Taken, the map not moved: nothing to write.
+        val still = line().take(2, taken).kept(taken)
+        assertEquals(five, still.points)
+        assertFalse(still.changed)
+        // No crosshair: the point stays where it was.
+        val none = line().take(2, taken).kept(null)
+        assertNull(none.held)
+        assertEquals(five, none.points)
+        assertFalse(none.changed)
+    }
+
+    @Test
+    fun F9_aPointPutBackWithTheMapNotMovedStaysWhereItWas() {
+        val taken = east(five[2], 5.0)
+        val e = line().take(2, taken).put(taken)
+        assertNull(e.held)
+        assertEquals(five, e.points)
+        assertFalse(e.canUndo)
+    }
+
+    @Test
     fun F9_doneRewritesThePathAndOldChunksAreEmptiedSoNoOldPointComesBack() {
         val s = session()
         // A line written in three chunks, as a longer path or a received one may be.
