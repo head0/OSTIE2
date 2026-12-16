@@ -13,6 +13,7 @@ final class Grid: NSObject, MLNMapViewDelegate {
     private var points: MLNShapeSource?
     private var watch: AnyCancellable?
     private var toolsWatch: AnyCancellable?
+    private var aimWatch: AnyCancellable?
     private let tools = ToolLayers()
     private weak var view: MLNMapView?
 
@@ -26,6 +27,8 @@ final class Grid: NSObject, MLNMapViewDelegate {
             points?.shape = notebook.features(view?.style, theme)
             tools.drawShapes()
         }
+        // F9: the point or side chosen at the crosshair changes as the map moves: only its ring is drawn again.
+        aimWatch = Tools.shared.$aim.dropFirst().removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.tools.drawLive() }
         // The drawing, the measure and the target, at each change of a tool (after it, hence `DispatchQueue.main`).
         let t = Tools.shared
         toolsWatch = t.$draft.map { _ in () }.merge(with: t.$target.map { _ in () }, t.$measureFrom.map { _ in () }, t.$keepFrame.map { _ in () },
