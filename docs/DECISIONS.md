@@ -705,3 +705,14 @@ Hugo asked on 15/12/2026 to send the iPhone app to TestFlight, for himself as an
 ### D-106 — The app icon · accepted · 15/12/2026
 
 Replaces point 1 of D-105. The icon is the one Hugo chose on 15/12/2026: contour lines round a summit with its triangle, a dashed trail, a faint grid, on cream paper. It is the same on both phones. On the iPhone in dark mode it is the same drawing in inverted colours (iOS 18 dark appearance), at Hugo's request; Android has the light one only. `tools/icon/icon.py` draws all of them, one drawing with two palettes. On Android, an adaptive icon shrinks the drawing so that the dark contour, the summit and the triangle stay inside the safe circle of any launcher's mask.
+
+### D-108 — Climb and profile along a line, north lock, measures that stay; *Stand* leaves the menu · accepted · 16/12/2026
+
+**Context:** only the straight measure shows the climb and the profile; a measure is lost, or kept as a plain line with no circles, when the next one starts. D-107 is taken by the Android download (#108).
+**Choice (Hugo, "mets les deux lots dans OSTIE 2"):** two blocks, on both phones.
+
+1. **F7.** The sheet of a line, and of a recorded track, gives the climb and the descent along it and its elevation profile, next to its length and walking time. Where the relief does not cover the whole line, the app says so and gives no figure. A long press on the compass locks the map with north up the screen, in portrait and in landscape; another one unlocks it.
+2. **F8.** A measure can be placed and stays on the map with its circles while another is made; several at once. It can be tied to a point. Placed measures are kept apart from points. *Stand* leaves the short menu: every point already has *Rings* and *Sector*.
+
+**What it changes:** D-102's *Stand* entry in the short menu. Recording a track does not change.
+**Open, to settle before F8:** what tying means when the point is moved or deleted, whether *Stand* stays in *All actions*, and the circles' distances offered.
