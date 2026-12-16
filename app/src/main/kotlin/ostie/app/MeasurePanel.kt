@@ -60,7 +60,12 @@ fun MeasurePanel(
         BasicText(stringResource(R.string.magnetic_bearing, angles.format(measure.magneticBearing)), style = style)
         BasicText(stringResource(R.string.rings_every, formatDistance(measure.ringStepMeters)), style = style)
         if (terrain != null) {
-            Profile(terrain, Modifier.padding(vertical = 4.dp).size(width = 190.dp, height = 54.dp))
+            Profile(
+                terrain.elevations,
+                null,
+                terrain.sight,
+                Modifier.padding(vertical = 4.dp).size(width = 190.dp, height = 54.dp),
+            )
             BasicText(
                 stringResource(R.string.climb, terrain.climb.up.roundToInt(), terrain.climb.down.roundToInt()),
                 style = style,
@@ -82,23 +87,32 @@ fun MeasurePanel(
 }
 
 /**
- * The ground in profile, start on the left, with the straight line between the two pairs of eyes:
- * green when one end sees the other, red when the ground is in the way.
+ * The ground in profile, start on the left. With a [sight], the straight line between the two pairs of eyes:
+ * green when one end sees the other, red when the ground is in the way; none along a bent line (F7).
+ * [distances], metres from the start for each altitude, spaces a bent path's samples; without, they are even.
  */
 @Composable
-private fun Profile(
-    terrain: TerrainInfo,
+fun Profile(
+    elevations: List<Double>,
+    distances: List<Double>?,
+    sight: Terrain.Sight?,
     modifier: Modifier,
 ) {
     Canvas(modifier) {
-        val elevations = terrain.elevations
         val from = elevations.first() + Terrain.EYE_METERS
         val to = elevations.last() + Terrain.EYE_METERS
         val low = elevations.min()
         // A flat line would otherwise fill the whole height with a few metres of bumps.
         val span = (maxOf(elevations.max(), from, to) - low).coerceAtLeast(MIN_PROFILE_SPAN_M)
 
-        fun x(i: Int) = size.width * i / elevations.lastIndex
+        fun x(i: Int) =
+            if (distances ==
+                null
+            ) {
+                size.width * i / elevations.lastIndex
+            } else {
+                (size.width * distances[i] / distances.last()).toFloat()
+            }
 
         fun y(meters: Double) = (size.height * (1 - (meters - low) / span)).toFloat()
         val ground = Path()
@@ -107,12 +121,14 @@ private fun Profile(
         ground.lineTo(size.width, size.height)
         ground.close()
         drawPath(ground, Look.GROUND)
-        drawLine(
-            if (terrain.sight.visible) Look.SIGHT_CLEAR else Look.SIGHT_BLOCKED,
-            Offset(0f, y(from)),
-            Offset(size.width, y(to)),
-            strokeWidth = 2.dp.toPx(),
-        )
+        if (sight != null) {
+            drawLine(
+                if (sight.visible) Look.SIGHT_CLEAR else Look.SIGHT_BLOCKED,
+                Offset(0f, y(from)),
+                Offset(size.width, y(to)),
+                strokeWidth = 2.dp.toPx(),
+            )
+        }
     }
 }
 

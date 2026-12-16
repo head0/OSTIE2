@@ -5,7 +5,20 @@
 
 ## Next blocks: F7, F8, then F9 (D-108, D-109, 16/12/2026)
 
-F7: climb, descent and profile along a line or a track, and the north lock. F8: measures that stay on the map, *Stand* out of the short menu. F9: a drawn line can be edited. All on both phones, in `PLAN-phase2.md`. None is started; each waits for Hugo's word. The core already works out the climb along a whole path for the walking time, so F7 reuses it.
+F7: climb, descent and profile along a line or a track, and the north lock. F8: measures that stay on the map, *Stand* out of the short menu. F9: a drawn line can be edited. All on both phones, in `PLAN-phase2.md`. F8 and F9 wait for Hugo's word.
+
+### F7, Android done in code (16/12/2026), iPhone to do
+
+**Done on Android:** the sheet of a line and of a recorded track gives *Up / down*, the walking time and the elevation profile; a path partly outside the relief says *The relief does not cover the whole way: no climb, no profile.*; a long press on the compass locks the map north up (the compass is always shown, ring when locked, kept after a restart, *North lock* in *All actions*); the white edge of drawn lines is stronger (8 instead of 6, 90 % instead of 50 %). Screenshots: [`screenshots-f7/`](../screenshots-f7/).
+
+**The iPhone session must:**
+- Call `PathRelief.along(path) { place -> relief.elevation(place) }` (core, `ostie.core.app`): it returns `Along(elevations, distances, climb, lengthMeters)` or `null` when any sample is outside the relief or the path has fewer than two places. It reads the relief ON the path: a sample every `STEP_METERS` (25 m) along its real legs, never along chords, at most `MAX_SAMPLES` (2000) so the step only grows above 50 km. Run it off the main thread and cache by the path rounded to about 10 m; empty that cache whenever the maps change (a region downloaded fills a gap). On Android, 3,000 points (40 km) took 85 ms and 10,000 points (132 km) 51 ms on the emulator.
+- Show on the sheet of a line and of a track (kinds `line`, `track`): `climb` text (*Up %d m · down %d m*), `Walking.minutes(along.lengthMeters, along.climb)` and the profile drawn from `elevations` against `distances` (start on the left, no line of sight). If `along` is `null`: the string `climb_unknown`, no figure. Areas and points keep `walk` as before.
+- North lock: a long press on the compass toggles it, kept after a restart, with a mark on the compass; a short press keeps its effect; locked means no two-finger turn, back to north when locking, and and the compass always visible (also facing north: there must be something to press), with a ring when locked. Add the line *North lock* (`BuiltinModules.NORTH_LOCK`, in the *Settings* group of the menu after *Grid*) which works without touch.
+- Strings (Android names, English / French): `menu_north_lock` North lock / Verrou du nord; `north_locked` Map locked, north up / Carte verrouillée, nord en haut; `north_unlocked` Map free to turn / Carte libre de tourner; `climb_unknown` The relief does not cover the whole way: no climb, no profile. / Le relief ne couvre pas tout le chemin : pas de dénivelé, pas de profil.
+- The casing is `MapColours.CASING_WIDTH` and `CASING_OPACITY`, already read by `Tools.swift`: nothing to change, check a blue line over an aerial photo.
+
+**Checked on the emulator (second round):** a track's sheet (tracks of 3,000 and 10,000 points written into the session file), red night (sheet, profile, locked ring), a short press on the compass locked and unlocked, the compass in portrait and landscape. **Not checked:** a real aerial photo (no source reachable from the emulator here), the iPhone, a track recorded live.
 
 ## Round map buttons, second look (iPhone, 15/12/2026)
 

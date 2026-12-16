@@ -290,8 +290,8 @@ object MapColours {
 
     /** A line or an area drawn by hand: its line, its casing, its fill, the dots of a drawing. */
     const val SHAPE_WIDTH = 3f
-    const val CASING_WIDTH = 6f
-    const val CASING_OPACITY = 0.5f
+    const val CASING_WIDTH = 8f
+    const val CASING_OPACITY = 0.9f
     const val AREA_FILL = 0.18f
     const val DRAFT_DOT_RADIUS = 5f
 

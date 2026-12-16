@@ -45,3 +45,16 @@ class SeeThroughOwnSetting(
             field = value
         }
 }
+
+/** North lock (D-108): the map stays with north up the screen, until unlocked; kept after a restart. */
+class NorthLockSetting(
+    dir: File,
+) {
+    private val flag = File(dir, "north-lock")
+
+    var on: Boolean = flag.exists()
+        set(value) {
+            if (value) flag.createNewFile() else flag.delete()
+            field = value
+        }
+}

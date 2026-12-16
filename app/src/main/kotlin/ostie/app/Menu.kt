@@ -42,6 +42,7 @@ private val MENU_GROUPS =
             R.string.menu_group_settings,
             listOf(
                 BuiltinModules.GRID,
+                BuiltinModules.NORTH_LOCK,
                 BuiltinModules.POSITION_FORMATS,
                 BuiltinModules.SETTINGS,
                 BuiltinModules.LOCK_SCREEN,
@@ -67,6 +68,7 @@ data class MenuState(
     val tracking: Boolean = false,
     val grid: Boolean = true,
     val lockScreen: Boolean = false,
+    val northLock: Boolean = false,
 )
 
 /** One line of the menu: its text and, for a setting, its state, written on the right (D-59). */
@@ -100,6 +102,7 @@ fun menuLine(
         BuiltinModules.POSITION_FORMATS -> MenuLine(R.string.position_formats)
         BuiltinModules.SETTINGS -> MenuLine(R.string.settings)
         BuiltinModules.LOCK_SCREEN -> setting(R.string.menu_lock_screen, s.lockScreen)
+        BuiltinModules.NORTH_LOCK -> setting(R.string.menu_north_lock, s.northLock)
         else -> error("No menu label for $action")
     }
 }

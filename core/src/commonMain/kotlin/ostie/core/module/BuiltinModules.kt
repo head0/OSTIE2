@@ -44,6 +44,7 @@ object BuiltinModules {
                 Action(SETTINGS, "Settings: theme, position format, grid, over the lock screen, about"),
                 // Expert mode is gone (D-72): what it hid is there for everyone.
                 Action(LOCK_SCREEN, "Stay usable over the lock screen, or not"),
+                Action(NORTH_LOCK, "Lock the map with north up, or not (long press on the compass)"),
                 // There are more actions than buttons: the others are in a menu.
                 Action(MENU, "More actions", Button.HOME),
             )
@@ -85,6 +86,7 @@ object BuiltinModules {
     const val GRID = "navigation.grid"
     const val SETTINGS = "navigation.settings"
     const val LOCK_SCREEN = "navigation.lock-screen"
+    const val NORTH_LOCK = "navigation.north-lock"
     const val TRACK = "notebook.track"
     const val POINT_SYMBOL = "notebook.point-symbol"
 

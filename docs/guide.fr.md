@@ -257,7 +257,7 @@ Touche une ligne (ou **OK**) pour ouvrir sa fiche :
 | --- | --- | --- |
 | **Y aller**, **Voir sur la carte**, **Changer le symbole**, **Cercles**, **Secteur**, **Renommer**, **Déplacer**, **Copier la position**, **Sur la carte** *oui*/*non*, **Supprimer** | **Sur la carte** *oui*/*non*, **Voir sur la carte**, **Renommer**, **Supprimer** | **Voir sur la carte**, **Renommer**, **Couleur** (chaque appui, la couleur suivante), **Sur la carte** *oui*/*non*, **Supprimer** |
 
-La fiche d'un point, d'une ligne ou d'une zone donne aussi le **temps de marche** (*Marche ≈ 25 min*) : de toi jusqu'au point, le long de la ligne, autour de la zone (voir *Mesurer*). **Cercles**, **Secteur** et **Déplacer** sont expliqués dans *Affût : cercles et secteur* (section 5).
+La fiche d'un point, d'une ligne ou d'une zone donne aussi le **temps de marche** (*Marche ≈ 25 min*) : de toi jusqu'au point, le long de la ligne, autour de la zone (voir *Mesurer*). La fiche d'une ligne, et d'un trajet enregistré, donne aussi le **dénivelé** le long du chemin (*D+ 420 m · D− 380 m*) et son **profil d'altitude**, départ à gauche, lu sur le chemin lui-même, virage après virage. Là où le relief ne couvre pas tout le chemin, elle le dit et ne donne aucun chiffre. **Cercles**, **Secteur** et **Déplacer** sont expliqués dans *Affût : cercles et secteur* (section 5).
 
 **Supprimer** demande d'abord, sur **Annuler** : va à droite sur **Supprimer** et valide. Une trace en cours d'enregistrement s'arrête quand on la supprime. **Renommer** ouvre le clavier ; **OK** (ou la coche du clavier) garde le nouveau nom. **Retour** revient d'un écran ; la croix ferme tout.
 
@@ -414,6 +414,8 @@ Le texte ressemble à `OST1 1/2 EAE1 182000…2S87.` : seulement des majuscules 
 ## 9. Le cap et la flèche
 
 Le cap affiché est **magnétique** : c'est le chiffre que montre une boussole à main. Pour que la flèche soit juste, tiens le téléphone **à plat**, comme une boussole.
+
+**Verrou du nord.** Un appui long sur la boussole de la carte verrouille la carte avec le nord en haut de l'écran, en portrait comme en paysage : la boussole est toujours à l'écran, et un anneau dessus montre le verrou ; deux doigts ne tournent plus la carte. Un autre appui long déverrouille. Un appui court remet toujours la carte au nord. Le même interrupteur est *Verrou du nord* dans le menu, sous *Toutes les actions*. Il est gardé après un redémarrage.
 
 Le **contre-azimut** (sous la position) est l'azimut depuis moi plus ou moins un demi-tour : le chemin du retour sur la même ligne.
 

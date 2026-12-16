@@ -257,7 +257,7 @@ Touch a line (or **OK**) to open its sheet:
 | --- | --- | --- |
 | **Go there**, **See on the map**, **Change the symbol**, **Rings**, **Sector**, **Rename**, **Move**, **Copy the position**, **On the map** *yes*/*no*, **Delete** | **On the map** *yes*/*no*, **See on the map**, **Rename**, **Delete** | **See on the map**, **Rename**, **Colour** (each press, the next colour), **On the map** *yes*/*no*, **Delete** |
 
-The sheet of a point, a line or an area shows the **walking time** (*Walk ≈ 25 min*): from you to the point, along the line, around the area (see *Measuring*). **Rings**, **Sector** and **Move** are explained in *Stand: rings and sector* (section 5).
+The sheet of a point, a line or an area shows the **walking time** (*Walk ≈ 25 min*): from you to the point, along the line, around the area (see *Measuring*). The sheet of a line, and of a recorded track, also gives the **climb and descent** along it (*Up 420 m · down 380 m*) and its **elevation profile**, start on the left, read along the path itself, bend by bend. Where the relief does not cover the whole way, it says so and gives no figure. **Rings**, **Sector** and **Move** are explained in *Stand: rings and sector* (section 5).
 
 **Delete** asks first, on **Cancel**: move right to **Delete** and confirm. A track being recorded stops when it is deleted. **Rename** opens the keyboard; **OK** (or the keyboard's tick) keeps the new name. **Back** goes back one screen; the cross closes everything.
 
@@ -414,6 +414,8 @@ The text looks like `OST1 1/2 EAE1 182000…2S87.`: capitals and digits only, so
 ## 9. The bearing and the arrow
 
 The bearing shown is **magnetic**: the figure a hand compass shows. For the arrow to be right, hold the phone **flat**, like a compass.
+
+**North lock.** A long press on the map's compass locks the map with north up the screen, in portrait and in landscape: the compass is always on the screen, and a ring on it shows the lock; two fingers no longer turn the map. Another long press unlocks. A short press still turns the map back to north. The same switch is *North lock* in the menu, under *All actions*. It is kept after a restart.
 
 The **back bearing** (*Back*, under the position) is the bearing from me plus or minus half a turn: the way back along the same line.
 

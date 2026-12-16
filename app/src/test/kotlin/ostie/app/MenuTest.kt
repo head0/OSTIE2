@@ -36,6 +36,7 @@ class MenuTest {
                 ),
                 listOf(
                     BuiltinModules.GRID,
+                    BuiltinModules.NORTH_LOCK,
                     BuiltinModules.POSITION_FORMATS,
                     BuiltinModules.SETTINGS,
                     BuiltinModules.LOCK_SCREEN,
@@ -98,9 +99,9 @@ class MenuTest {
 
     @Test
     fun D59_aSettingShowsItsStateAndKeepsItsLabel() {
-        for (action in listOf(BuiltinModules.GRID, BuiltinModules.LOCK_SCREEN)) {
-            val on = menuLine(action, MenuState(grid = true, lockScreen = true))
-            val off = menuLine(action, MenuState(grid = false, lockScreen = false))
+        for (action in listOf(BuiltinModules.GRID, BuiltinModules.LOCK_SCREEN, BuiltinModules.NORTH_LOCK)) {
+            val on = menuLine(action, MenuState(grid = true, lockScreen = true, northLock = true))
+            val off = menuLine(action, MenuState(grid = false, lockScreen = false, northLock = false))
             assertEquals(on.label, off.label, action)
             assertNotNull(on.state, action)
             assertNotNull(off.state, action)
@@ -116,11 +117,11 @@ class MenuTest {
 
     @Test
     fun D59_leftAndRightMoveToTheNeighbouringGroupOnTheSameRow() {
-        val groups = menuGroups() // 6, 6, 4 lines: flat indexes 0..5, 6..11, 12..15
+        val groups = menuGroups() // 6, 6, 5 lines: flat indexes 0..5, 6..11, 12..16
         assertEquals(7, menuAcross(groups, 1, +1))
         assertEquals(1, menuAcross(groups, 7, -1))
         assertEquals(11, menuAcross(groups, 5, +1))
-        assertEquals(15, menuAcross(groups, 11, +1), "the last row of a shorter group")
+        assertEquals(16, menuAcross(groups, 11, +1), "the last row of a shorter group")
         assertEquals(0, menuAcross(groups, 0, -1), "nothing left of the first group")
         assertEquals(15, menuAcross(groups, 15, +1), "nothing right of the last group")
     }
