@@ -230,6 +230,7 @@ class MainActivity : ComponentActivity() {
                     measure = measure,
                     terrain = terrain,
                     onPlaceMeasure = { placeMeasure(it) },
+                    onStopMeasure = { toggleMeasure() },
                     menuGroups = menuGroups(),
                     menuLines = menu?.let { menuActions().map { menuLine(it, menuState()) } },
                     menuSelected = menu ?: 0,
@@ -1088,9 +1089,6 @@ class MainActivity : ComponentActivity() {
                 ) {
                     if (o.kind == Kinds.POI) {
                         points.update(o.id, mapOf(Fields.NAME to name))
-                    } else if (o.kind == Kinds.MEASURE) {
-                        session.update(o.id, mapOf(Fields.NAME to name))
-                        saveSession()
                     } else {
                         session.update(o.id, mapOf(Fields.NAME to name))
                         saveSession()

@@ -61,6 +61,15 @@ class PlacedMeasuresTest {
     }
 
     @Test
+    fun F8_aDeletedMeasureNeverGivesItsNumberTwice() {
+        val one = PlacedMeasures.place(session, a, b, listOf(100), "Measure 1")
+        PlacedMeasures.place(session, a, b, listOf(100), "Measure 2")
+        session.delete(one)
+
+        assertEquals(3, PlacedMeasures.nextNumber(session.state().objects.values))
+    }
+
+    @Test
     fun F8_aTiedMeasureFollowsItsPointAndTheOtherEndStays() {
         val p = point()
         val id = PlacedMeasures.place(session, b, a, listOf(100), "Measure 1")

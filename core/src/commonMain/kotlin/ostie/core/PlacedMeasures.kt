@@ -103,8 +103,19 @@ object PlacedMeasures {
             .forEach { untie(session, it.id) }
     }
 
-    /** *Measure 3*: one more than the measures there are. */
-    fun nextNumber(objects: Collection<MapObject>): Int = objects.count { it.kind == Kinds.MEASURE } + 1
+    /** *Measure 3*: one more than the highest number a measure name ends with. */
+    fun nextNumber(objects: Collection<MapObject>): Int =
+        (
+            objects.filter { it.kind == Kinds.MEASURE }.maxOfOrNull {
+                it.fields[Fields.NAME]
+                    .orEmpty()
+                    .takeLastWhile(Char::isDigit)
+                    .toIntOrNull()
+                    ?: 0
+            }
+                ?: 0
+        ) +
+            1
 
     /**
      * The circles a placed measure goes through, one press after the other: the sets of a point's rings (50 m to 1 km),

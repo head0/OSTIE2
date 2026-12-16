@@ -378,7 +378,7 @@ When the map stops moving, the panel adds what the ground does along that straig
 - **In sight** or **Hidden at 1.2 km**: can someone standing at the start see someone standing at the end, and if not, how far away the ground cuts the view. Trees and buildings are not counted;
 - **Walk ≈ 25 min**: the walking time by the hiking clubs' rule: 4 km/h on the flat, 300 m an hour up, 500 m an hour down. It is an estimate for a walker with a light bag on paths. Without relief there is no time. **Go there** shows the same walking time under the distance.
 
-To finish: **Menu** → **End measure**.
+To finish without keeping it, press **End measure** on the measure panel (next to **Place the measure**). Without touch, the same two actions are bindable to a gamepad button (*Measure*, *Place the measure*) and are lines of **Menu** → **All actions**; the wheel's ruler places.
 
 **Place a measure.** While a measure runs, **Place the measure** (on the measure panel, or the wheel's ruler, or **Menu** → **All actions** → **Place the measure**) leaves it on the map: its line, its distance and its circles stay, and you can start another at once, so several can stand together. A measure of no length is allowed: it is then just circles around its start. If the measure started on a point, the panel also offers **Place, tied to** that point; OSTIE never ties without that choice.
 

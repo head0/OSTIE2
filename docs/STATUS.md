@@ -15,7 +15,7 @@ F7: climb, descent and profile along a line or a track, and the north lock. F8: 
 - Core: `PlacedMeasures` (`place`, `tie`, `untie`, `release`, `start`, `end`, `tiedTo`, `length`, `rings`, `nextCircles`, `circleChoices`, `autoCircles`, `nextNumber`); `LibraryTab.MEASURES`; `libraryItems` gives `rings` and `tiedTo`; `placesOf(o, objects)` takes the objects; `Fields.END`, `Fields.TIED`; `PointEdits.delete` already releases tied measures; `PointSymbols.home` (`base`, `camp`); `MapColours.PLACED*`; `BuiltinModules.MEASURE_PLACE` replaces `HUNT_POINT`.
 - Draw `drawings/symbols/sym_base.svg` and `sym_camp.svg` (strings `sym_base`, `sym_camp`), add the symbols to the panel's *Everyday* group.
 - Remove *Stand* from the menus and the wheel; delete the keys `ios_hunt_point` and `ios_wheel_end_measure` (I renamed them with `ios_` so the words test stays green); the wheel's ruler places while a measure runs.
-- 4th tab *Measures* with the sheet above, the measure panel's *Place* buttons, the placed layer (under the points, over the rings) and the note on the Send screen. Strings: see the new keys in `values/strings.xml` (`place_measure`, `place_tied`, `tab_measures`, `circles`, `tie_to_point`, `untie`, `tied_to`, `measures_not_sent`…).
+- 4th tab *Measures* with the sheet above, the measure panel's *Place the measure* and *End measure* (*Stop*) buttons (without touch: the `MEASURE` and `MEASURE_PLACE` actions), the placed layer (under the points, over the rings) and the note on the Send screen. Strings: see the new keys in `values/strings.xml` (`place_measure`, `place_tied`, `tab_measures`, `circles`, `tie_to_point`, `untie`, `tied_to`, `measures_not_sent`…).
 
 ### F7, done in code on both phones (16/12/2026)
 

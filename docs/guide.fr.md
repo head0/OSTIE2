@@ -378,7 +378,7 @@ Quand la carte s'arrête de bouger, le panneau ajoute ce que fait le terrain sur
 - **En vue** ou **Masqué à 1.2 km** : est-ce que quelqu'un debout au départ voit quelqu'un debout à l'arrivée, et sinon à quelle distance le terrain coupe la vue. Les arbres et les bâtiments ne sont pas comptés ;
 - **Marche ≈ 25 min** : le temps de marche selon la règle des clubs de randonnée : 4 km/h à plat, 300 m de montée à l'heure, 500 m de descente à l'heure. C'est une estimation pour un marcheur avec un sac léger, sur chemin. Sans relief, pas de temps. **Y aller** donne le même temps de marche sous la distance.
 
-Pour finir : **Menu** → **Fin de mesure**.
+Pour finir sans la garder, appuie sur **Fin de mesure** sur le panneau de la mesure (à côté de **Poser la mesure**). Sans toucher l'écran, les deux mêmes actions se lient à un bouton de manette (*Mesurer*, *Poser la mesure*) et sont des lignes de **Menu** → **Toutes les actions** ; la règle de la roue pose.
 
 **Poser une mesure.** Pendant une mesure, **Poser la mesure** (sur le panneau de la mesure, ou la règle de la roue, ou **Menu** → **Toutes les actions** → **Poser la mesure**) la laisse sur la carte : sa ligne, sa distance et ses cercles restent, et tu peux en lancer une autre aussitôt, donc plusieurs tiennent ensemble. Une mesure sans longueur est permise : ce sont alors juste des cercles autour de son départ. Si la mesure a commencé sur un point, le panneau propose aussi **Poser, liée à** ce point ; OSTIE ne lie jamais sans ce choix.
 

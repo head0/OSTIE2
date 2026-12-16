@@ -4,7 +4,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
@@ -49,6 +51,7 @@ fun MeasurePanel(
     terrain: TerrainInfo?,
     angles: AngleUnit,
     onPlace: (tie: Boolean) -> Unit,
+    onStop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val style = TextStyle(color = Look.TEXT, fontSize = Look.READOUT, fontFeatureSettings = Look.DIGITS)
@@ -58,15 +61,27 @@ fun MeasurePanel(
             .background(Look.PANEL, Look.CORNERS)
             .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {
-        BasicText(
-            formatDistance(measure.distanceMeters),
-            style = style.copy(fontSize = Look.FIGURE, fontWeight = FontWeight.Bold),
-        )
-        BasicText(stringResource(R.string.magnetic_bearing, angles.format(measure.magneticBearing)), style = style)
-        BasicText(stringResource(R.string.rings_every, formatDistance(measure.ringStepMeters)), style = style)
-        // The one clear action (F8): the measure stays on the map as it is, and a new one can start.
-        PlaceButton(stringResource(R.string.place_measure)) { onPlace(false) }
-        measure.tieName?.let { PlaceButton(stringResource(R.string.place_tied, it)) { onPlace(true) } }
+        // The buttons sit beside the figures, not under them: in landscape the panel must stay above the zoom buttons.
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column {
+                BasicText(
+                    formatDistance(measure.distanceMeters),
+                    style = style.copy(fontSize = Look.FIGURE, fontWeight = FontWeight.Bold),
+                )
+                BasicText(
+                    stringResource(R.string.magnetic_bearing, angles.format(measure.magneticBearing)),
+                    style = style,
+                )
+                BasicText(stringResource(R.string.rings_every, formatDistance(measure.ringStepMeters)), style = style)
+            }
+            // The one clear action (F8): the measure stays on the map as it is, and a new one can start; or it ends.
+            // Keys reach both through the actions MEASURE_PLACE and MEASURE (a gamepad button, the menu) (D-44).
+            Column {
+                PlaceButton(stringResource(R.string.place_measure)) { onPlace(false) }
+                PlaceButton(stringResource(R.string.stop_measure), onStop)
+                measure.tieName?.let { PlaceButton(stringResource(R.string.place_tied, it)) { onPlace(true) } }
+            }
+        }
         if (terrain != null) {
             Profile(
                 terrain.elevations,
@@ -104,10 +119,10 @@ private fun PlaceButton(
         style = TextStyle(color = Look.TEXT, fontSize = Look.READOUT, fontWeight = FontWeight.Bold),
         modifier =
             Modifier
-                .padding(top = 4.dp)
+                .padding(bottom = 4.dp)
                 .border(1.dp, Look.TEXT, Look.CORNERS)
                 .clickable(onClick = onClick)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp, vertical = 5.dp),
     )
 }
 
