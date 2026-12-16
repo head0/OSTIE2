@@ -223,13 +223,19 @@ fun MapScreen(
                 if (!panelOpen && (nav != null || measure != null)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (nav != null) NavPanel(nav, readout.angles)
-                        if (measure !=
-                            null
-                        ) {
-                            MeasurePanel(measure, terrain, readout.angles, onPlaceMeasure, onStopMeasure)
-                        }
+                        // In landscape the measure panel stands at the right of the crosshair, below.
+                        if (measure != null && !landscape) MeasurePanel(measure, terrain, readout.angles)
                     }
                 }
+            }
+            // Between the crosshair's clear square and the round buttons; the crosshair itself is never covered (F8).
+            if (!panelOpen && landscape && measure != null) {
+                MeasurePanel(
+                    measure,
+                    terrain,
+                    readout.angles,
+                    Modifier.align(Alignment.CenterEnd).padding(end = Dimension.MAP_BUTTON.dp + Dimension.GAP.dp * 2),
+                )
             }
             if (search != null) {
                 SearchPanel(
@@ -306,6 +312,7 @@ fun MapScreen(
                 )
             } else if (chooser == null && wheel == null) {
                 MapButtons(onZoom, onRecenter, onOpenMenu, onOpenSearch, onOpenMaps, onOpenWheel)
+                measure?.let { MeasureBar(it, onPlaceMeasure, onStopMeasure) }
             } else if (chooser != null) {
                 MapChooser(
                     maps,

@@ -41,7 +41,7 @@
     <string name="copied">Copié</string>
     <string name="measure">Mesurer</string>
     <string name="stop_measure">Fin de mesure</string>
-    <string name="rings_every">Cercles tous les %s</string>
+    <string name="rings_every">Cercles : %s</string>
     <string name="menu_button">Menu</string>
     <string name="record_track">Enregistrer ma trace</string>
     <string name="stop_track">Arrêter la trace</string>
