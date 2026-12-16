@@ -43,6 +43,8 @@ object SymbolIcons {
             "shot" to R.drawable.sym_shot,
             "blood" to R.drawable.sym_blood,
             "found" to R.drawable.sym_found,
+            "base" to R.drawable.sym_base,
+            "camp" to R.drawable.sym_camp,
         )
 
     /** The ids that have a drawing: a test checks that every symbol of the core has one. */

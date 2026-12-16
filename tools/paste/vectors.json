@@ -32,7 +32,9 @@
     "game-seen",
     "shot",
     "blood",
-    "found"
+    "found",
+    "base",
+    "camp"
   ],
   "colours": [
     "red",

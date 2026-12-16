@@ -103,7 +103,7 @@
 "group_switzerland" = "Switzerland";
 "group_test" = "Test maps";
 "hide_all" = "Hide all";
-"hunt_point" = "Stand";
+"ios_hunt_point" = "Stand";
 "import_file" = "Import a map file…";
 "ios_add_source_title" = "Add a map source";
 "ios_cut_keep_open" = "Keep OSTIE on the screen: the cut waits while OSTIE is away, and goes on when you come back.";
@@ -374,7 +374,7 @@
 "what_i_see" = "What I see";
 "wheel_area" = "Area";
 "wheel_copy" = "Copy position";
-"wheel_end_measure" = "End measure";
+"ios_wheel_end_measure" = "End measure";
 "wheel_go_there" = "Go there";
 "wheel_keep" = "Keep the map";
 "wheel_keep_as_line" = "Keep as a line";

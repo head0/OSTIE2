@@ -199,7 +199,7 @@ struct PanelView: View {
         case let .renameSource(source): renameSource(source, p)
         default:
             line(tr("my_things"), value: "›") { panel = .things(.points) }
-            line(tr("hunt_point")) { stand() }
+            line(tr("ios_hunt_point")) { stand() }
             line(tr("send_paste"), value: "›") {
                 exchangeFrom = nil
                 panel = .exchange
@@ -239,7 +239,7 @@ struct PanelView: View {
             }
         }
         line(tr("point_symbol")) { panel = .symbols(here.map.flatMap(notebook.pointUnder).map { "\($0.id)" }) }
-        line(tr("hunt_point")) { stand() }
+        line(tr("ios_hunt_point")) { stand() }
         action(Tools.shared.target == nil ? tr("go_there") : tr("stop_navigation"), .goThere)
         action(Tools.shared.measureFrom == nil ? tr("measure") : tr("stop_measure"), .measure)
         action(Track.shared.recording ? tr("stop_track") : tr("record_track"), .track)

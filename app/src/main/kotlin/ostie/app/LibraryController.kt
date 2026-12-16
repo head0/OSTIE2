@@ -5,8 +5,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import ostie.core.Colours
 import ostie.core.Fields
+import ostie.core.Kinds
 import ostie.core.MapObject
 import ostie.core.ObjectId
+import ostie.core.PlacedMeasures
 import ostie.core.PointRings
 import ostie.core.PointSector
 import ostie.core.Session
@@ -37,15 +39,11 @@ sealed interface LibraryScreen {
         val tab: LibraryTab,
     ) : LibraryScreen
 
-    /**
-     * `back` is the list it was opened from; `null` when it came from the wheel, and Back closes it. `huntFirst`:
-     * opened by the hunting point of the short menu, Rings and Sector come first.
-     */
+    /** `back` is the list it was opened from; `null` when it came from the wheel, and Back closes it. */
     data class Sheet(
         val id: ObjectId,
         val tab: LibraryTab,
         val back: Lists?,
-        val huntFirst: Boolean = false,
     ) : LibraryScreen
 
     data class Rename(
@@ -130,9 +128,6 @@ class LibraryController(
 
         fun openAllActions()
 
-        /** Drops the hunting point at the crosshair and opens its sheet with [openSheet]. */
-        fun dropHuntPoint()
-
         fun goThere(place: LatLon)
 
         fun seeOnMap(places: List<LatLon>)
@@ -159,6 +154,21 @@ class LibraryController(
             o: MapObject,
             rings: List<Int>,
         )
+
+        /** The circles of a placed measure (F8): radii in metres. */
+        fun setCircles(
+            o: MapObject,
+            circles: List<Int>,
+        )
+
+        /** The automatic spacing of the running measure at this view, in metres: the last set of circles offered. */
+        fun autoStep(): Double
+
+        /** F8: the measure is tied to the point under the crosshair, the panel closed. */
+        fun tieMeasure(o: MapObject)
+
+        /** F8: the measure stays where it is, no longer following a point. */
+        fun untieMeasure(o: MapObject)
 
         /** F4: the sector of this point is set at the crosshair, the panel closed. */
         fun drawSector(point: MapObject)
@@ -324,10 +334,7 @@ class LibraryController(
     }
 
     /** The sheet of a point, from the wheel: Back closes it. */
-    fun openSheet(
-        point: MapObject,
-        huntFirst: Boolean = false,
-    ) = show(LibraryScreen.Sheet(point.id, LibraryTab.POINTS, back = null, huntFirst = huntFirst))
+    fun openSheet(point: MapObject) = show(LibraryScreen.Sheet(point.id, LibraryTab.POINTS, back = null))
 
     fun close() {
         screen = null
@@ -335,6 +342,14 @@ class LibraryController(
 
     /** Read in a screen: a change made from the sheet (a colour) draws it again. */
     fun objectOf(id: ObjectId): MapObject? = changes.let { session().state().objects[id] }
+
+    fun objects(): Map<ObjectId, MapObject> = changes.let { session().state().objects }
+
+    fun hasPlacedMeasures(): Boolean =
+        session()
+            .state()
+            .objects.values
+            .any { it.kind == Kinds.MEASURE }
 
     fun items(tab: LibraryTab): List<LibraryItem> {
         val from = host.crosshair() ?: return emptyList()
@@ -345,16 +360,8 @@ class LibraryController(
         sheetActions(
             LibraryTab.of(o.kind),
             session().mayDecide(o.id),
-            (sheetNow() as? LibraryScreen.Sheet)?.huntFirst == true,
+            tied = PlacedMeasures.tiedTo(o, session().state().objects) != null,
         )
-
-    /** The sheet on screen, or the one a rename or a delete question came from. */
-    private fun sheetNow(): LibraryScreen? =
-        when (val s = screen) {
-            is LibraryScreen.Rename -> s.sheet
-            is LibraryScreen.Confirm -> s.sheet
-            else -> s
-        }
 
     /** Touching a line: it is selected, then done. */
     fun choose(index: Int) {
@@ -420,7 +427,6 @@ class LibraryController(
             LibraryScreen.Menu ->
                 when (ShortMenuLine.entries.getOrNull(selected)) {
                     ShortMenuLine.MY_THINGS -> show(LibraryScreen.Lists(LibraryTab.POINTS))
-                    ShortMenuLine.HUNT_POINT -> host.dropHuntPoint()
                     ShortMenuLine.SEND_PASTE -> show(LibraryScreen.Exchange(LibraryScreen.Menu))
                     ShortMenuLine.MY_MAPS -> host.openMaps()
                     ShortMenuLine.SETTINGS -> openSettings()
@@ -577,7 +583,7 @@ class LibraryController(
 
     private fun act(s: LibraryScreen.Sheet) {
         val o = objectOf(s.id) ?: return back()
-        val places = placesOf(o)
+        val places = placesOf(o, session().state().objects)
         when (actions(o).getOrNull(selected)) {
             SheetAction.GO_THERE ->
                 places.firstOrNull()?.let {
@@ -596,6 +602,18 @@ class LibraryController(
             SheetAction.RENAME -> show(LibraryScreen.Rename(s, o.name.orEmpty()))
             SheetAction.COLOUR -> {
                 host.recolour(o, Colours.all[(Colours.all.indexOf(o.colour) + 1) % Colours.all.size])
+                changes++
+            }
+            SheetAction.CIRCLES -> {
+                host.setCircles(o, PlacedMeasures.nextCircles(PlacedMeasures.rings(o), host.autoStep()))
+                changes++
+            }
+            SheetAction.TIE -> {
+                close()
+                host.tieMeasure(o)
+            }
+            SheetAction.UNTIE -> {
+                host.untieMeasure(o)
                 changes++
             }
             SheetAction.COPY_POSITION -> places.firstOrNull()?.let(host::copy)

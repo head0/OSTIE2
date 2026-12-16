@@ -7,6 +7,7 @@ import ostie.core.Kinds
 import ostie.core.LinePath
 import ostie.core.MapObject
 import ostie.core.ObjectId
+import ostie.core.PlacedMeasures
 import ostie.core.Session
 import ostie.core.Shapes
 import ostie.core.grid.LatLon
@@ -22,6 +23,9 @@ enum class LibraryTab(
 
     /** Lines and areas drawn by hand (block L1). */
     SHAPES(setOf(Kinds.LINE, Kinds.AREA)),
+
+    /** Measures placed on the map (F8, D-111): a list of their own, apart from the points. */
+    MEASURES(setOf(Kinds.MEASURE)),
     ;
 
     companion object {
@@ -46,11 +50,26 @@ data class LibraryItem(
     val colour: String? = null,
     /** Magnetic bearing to the same place, for [ostie.core.grid.AngleUnit] to write in degrees or mils. */
     val bearingDegrees: Double? = null,
+    /** A placed measure's circles, in metres; empty for the other kinds. */
+    val rings: List<Int> = emptyList(),
+    /** A placed measure: the name of the point it follows. */
+    val tiedTo: String? = null,
 )
 
-/** Where a point is, or the line of a track. */
-fun placesOf(o: MapObject): List<LatLon> =
-    if (o.kind == Kinds.POI) {
+/** The one-argument form, for Swift, which does not see default arguments: no tied measure is followed. */
+fun placesOf(o: MapObject): List<LatLon> = placesOf(o, emptyMap())
+
+/**
+ * Where a point is, or the line of a track; a placed measure's start then its end, where [objects] tell the point
+ * it is tied to.
+ */
+fun placesOf(
+    o: MapObject,
+    objects: Map<ObjectId, MapObject>,
+): List<LatLon> =
+    if (o.kind == Kinds.MEASURE) {
+        listOfNotNull(PlacedMeasures.start(o, objects), PlacedMeasures.end(o))
+    } else if (o.kind == Kinds.POI) {
         val lat = o.lat
         val lon = o.lon
         if (lat == null || lon == null) emptyList() else listOfNotNull(runCatching { LatLon(lat, lon) }.getOrNull())
@@ -68,13 +87,14 @@ fun libraryItems(
     from: LatLon,
     bearing: (LatLon, LatLon) -> Double,
     hidden: Set<ObjectId>,
-): List<LibraryItem> =
-    objects
+): List<LibraryItem> {
+    val byId = objects.associateBy { it.id }
+    return objects
         .filter { it.kind in tab.kinds }
         // A point without a place cannot be shown, nor gone to: it stays out of the list.
         .mapNotNull { o ->
-            val places = placesOf(o)
-            if (tab == LibraryTab.POINTS && places.isEmpty()) return@mapNotNull null
+            val places = placesOf(o, byId)
+            if ((tab == LibraryTab.POINTS || tab == LibraryTab.MEASURES) && places.isEmpty()) return@mapNotNull null
             val first = places.firstOrNull()
             val direction = first?.let { bearing(from, it) }
             LibraryItem(
@@ -86,6 +106,7 @@ fun libraryItems(
                 length =
                     when (tab) {
                         LibraryTab.POINTS -> null
+                        LibraryTab.MEASURES -> PlacedMeasures.length(o, byId)
                         LibraryTab.TRACKS -> length(places)
                         LibraryTab.SHAPES -> Shapes.length(places, closed = o.kind == Kinds.AREA)
                     },
@@ -93,8 +114,11 @@ fun libraryItems(
                 surface = if (o.kind == Kinds.AREA) Shapes.surface(places) else null,
                 colour = if (tab == LibraryTab.SHAPES) o.colour else null,
                 bearingDegrees = direction,
+                rings = if (tab == LibraryTab.MEASURES) PlacedMeasures.rings(o) else emptyList(),
+                tiedTo = if (tab == LibraryTab.MEASURES) PlacedMeasures.tiedTo(o, byId)?.name else null,
             )
         }.sortedBy { it.distance ?: Double.MAX_VALUE }
+}
 
 fun length(line: List<LatLon>): Double = line.zipWithNext { a, b -> UtmProjection.distanceMeters(a, b) }.sum()
 

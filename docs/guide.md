@@ -245,7 +245,7 @@ Touch an action to do it; touch the map around it, or **Back**, to close the whe
 
 ### The short menu
 
-**Menu** opens a short menu of six lines: **My points and tracks**, **Stand** (a point for hunting, see *Stand: rings and sector* in section 5), **Send or paste**, **My maps**, **Settings** and **All actions**. In landscape the six lines fit without scrolling. **All actions** is the menu of every action, in its three groups (**Map**, **Points and measures**, **Settings**): in this guide, **Menu** → **Grid** means **Menu** → **All actions** → **Grid**. **Back** (or **B**) in it comes back to the short menu.
+**Menu** opens a short menu of five lines: **My points and tracks**, **Send or paste**, **My maps**, **Settings** and **All actions**. In landscape the five lines fit without scrolling. **All actions** is the menu of every action, in its three groups (**Map**, **Points and measures**, **Settings**): in this guide, **Menu** → **Grid** means **Menu** → **All actions** → **Grid**. **Back** (or **B**) in it comes back to the short menu.
 
 ### My points and tracks
 
@@ -257,7 +257,7 @@ Touch a line (or **OK**) to open its sheet:
 | --- | --- | --- |
 | **Go there**, **See on the map**, **Change the symbol**, **Rings**, **Sector**, **Rename**, **Move**, **Copy the position**, **On the map** *yes*/*no*, **Delete** | **On the map** *yes*/*no*, **See on the map**, **Rename**, **Delete** | **See on the map**, **Rename**, **Colour** (each press, the next colour), **On the map** *yes*/*no*, **Delete** |
 
-The sheet of a point, a line or an area shows the **walking time** (*Walk ≈ 25 min*): from you to the point, along the line, around the area (see *Measuring*). The sheet of a line, and of a recorded track, also gives the **climb and descent** along it (*Up 420 m · down 380 m*) and its **elevation profile**, start on the left, read along the path itself, bend by bend. Where the relief does not cover the whole way, it says so and gives no figure. **Rings**, **Sector** and **Move** are explained in *Stand: rings and sector* (section 5).
+The sheet of a point, a line or an area shows the **walking time** (*Walk ≈ 25 min*): from you to the point, along the line, around the area (see *Measuring*). The sheet of a line, and of a recorded track, also gives the **climb and descent** along it (*Up 420 m · down 380 m*) and its **elevation profile**, start on the left, read along the path itself, bend by bend. Where the relief does not cover the whole way, it says so and gives no figure. **Rings**, **Sector** and **Move** are explained in *Rings and sector* (section 5).
 
 **Delete** asks first, on **Cancel**: move right to **Delete** and confirm. A track being recorded stops when it is deleted. **Rename** opens the keyboard; **OK** (or the keyboard's tick) keeps the new name. **Back** goes back one screen; the cross closes everything.
 
@@ -327,7 +327,7 @@ For a point with a symbol: **Menu** → **Symbol point…**, choose, then **A ·
 
 | Symbols | For |
 | --- | --- |
-| Everyday | Danger, rally point, resource, vehicle, person, water, medical, observation. |
+| Everyday | Danger, rally point, resource, vehicle, person, water, medical, observation, **Base** (a house), **Camp** (a tent). |
 | Hunt | High seat, hide, game seen, shot fired, blood, found. |
 | NATO | Shape and colour say **who**: blue rectangle = friend, red diamond = hostile, green square = neutral, yellow quatrefoil = unknown. The drawing inside says **what**: empty = unit, X = infantry, oval = armour, upright cross = medical. |
 | Custom | The pencil, last: type an emoji or 1 to 3 letters ("CP", "⛺"). |
@@ -356,9 +356,9 @@ Nothing is written before **Done**: a drawing not finished when OSTIE is closed 
 
 **Afterwards.** The shape is saved as *Line 1*, *Area 1*… It is drawn on the map under the points and above the tracks, an area with its name inside. It is in **Menu** → **My points and tracks**, tab **Lines**: rename it, change its colour, hide it or delete it there (see *My points and tracks*).
 
-### Stand: rings and sector
+### Rings and sector
 
-**Menu** → **Stand** (also in **All actions**, under *Points and measures*) drops a point at the crosshair with the hunt's *Hide* symbol and opens its sheet with **Rings** and **Sector** first. Every other point has the same two lines in its sheet, after **Change the symbol**.
+Every point has **Rings** and **Sector** in its sheet, after **Change the symbol**. (The *Stand* line of the menu is gone: drop a point, then open its sheet.)
 
 - **Rings**: each press gives the next set of circles around the point: 50 and 100 m, 100 and 200 m, 100, 200 and 300 m, 200 and 400 m, 250 and 500 m, 500 m and 1 km, then none again. The sheet shows the set chosen.
 - **Sector**: the map goes to the point and a panel opens. Move the map to the first edge, **Set this edge**; then to the second edge, at the range you want, **Set this edge** again. The sector is kept and drawn as a hatched wedge. The panel shows the distance and magnetic bearing from the point to the crosshair, and says, in bold, *A drawing, not a safety device.*
@@ -378,7 +378,11 @@ When the map stops moving, the panel adds what the ground does along that straig
 - **In sight** or **Hidden at 1.2 km**: can someone standing at the start see someone standing at the end, and if not, how far away the ground cuts the view. Trees and buildings are not counted;
 - **Walk ≈ 25 min**: the walking time by the hiking clubs' rule: 4 km/h on the flat, 300 m an hour up, 500 m an hour down. It is an estimate for a walker with a light bag on paths. Without relief there is no time. **Go there** shows the same walking time under the distance.
 
-To finish: **Menu** → **End measure**.
+To finish without keeping it, press **End measure** in the bar at the bottom of the map (next to **Place the measure**). Without touch, the same two actions are bindable to a gamepad button (*Measure*, *Place the measure*) and are lines of **Menu** → **All actions**; the wheel's ruler places.
+
+**Place a measure.** While a measure runs, **Place the measure** (in the bar at the bottom of the map, or the wheel's ruler, or **Menu** → **All actions** → **Place the measure**) leaves it on the map: its line, its distance and its circles stay, and you can start another at once, so several can stand together. A measure of no length is allowed: it is then just circles around its start. If the measure started on a point, the panel also offers **Place, tied to** that point; OSTIE never ties without that choice.
+
+Placed measures are named *Measure 1*, *Measure 2*… and listed in **Menu** → **My points and tracks**, tab **Measures**. Their sheet has **See on the map**, **Circles** (each press gives the next set: the sets of a point's rings, then the automatic spacing of the screen), **Tie to the point at the crosshair** / **Untie**, **Rename**, **On the map** (yes or no) and **Delete**. A tied measure starts at its point and follows it when you move it; its other end stays. If the point is deleted, the measure stays where it was, untied. Placed measures are kept after a restart. They are not carried by the text of **Send or paste**.
 
 **Keep a measure as a line.** While a measure runs, the wheel's **Line** reads **Keep as a line**. It keeps the straight line from the start to the crosshair as a line (*Line n*, red) and ends the measure. It is then in **Menu** → **My points and tracks**, tab **Lines**.
 

@@ -29,9 +29,9 @@ class MenuTest {
                 listOf(
                     BuiltinModules.DROP_POINT,
                     BuiltinModules.POINT_SYMBOL,
-                    BuiltinModules.HUNT_POINT,
                     BuiltinModules.NAVIGATE,
                     BuiltinModules.MEASURE,
+                    BuiltinModules.MEASURE_PLACE,
                     BuiltinModules.TRACK,
                 ),
                 listOf(

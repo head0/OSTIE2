@@ -12,7 +12,7 @@ enum WheelAction: CaseIterable {
         switch self {
         case .point: s.onPoint ? tr("wheel_open") : tr("wheel_point")
         case .goThere: s.navigating ? tr("wheel_stop_guiding") : tr("wheel_go_there")
-        case .measure: s.measuring ? tr("wheel_end_measure") : tr("wheel_measure")
+        case .measure: s.measuring ? tr("ios_wheel_end_measure") : tr("wheel_measure")
         case .line: s.measuring ? tr("wheel_keep_as_line") : tr("wheel_line")
         case .keepMap: tr("wheel_keep")
         case .area: tr("wheel_area")

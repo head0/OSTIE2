@@ -13,9 +13,6 @@ enum class ShortMenuLine(
 ) {
     MY_THINGS(R.string.my_things),
 
-    /** A point for the hunting tools, its sheet open on them (Hugo found none on either phone, 14/12/2026). */
-    HUNT_POINT(R.string.hunt_point),
-
     /** Mission elements as a text to paste (F-30, block X1). */
     SEND_PASTE(R.string.send_paste),
     MY_MAPS(R.string.my_maps),
@@ -44,6 +41,13 @@ enum class SheetAction(
     /** A point: put again at the crosshair, the map first taken to it. */
     MOVE(R.string.move_point),
 
+    /** A placed measure: each press, the next circles (F8, D-111). */
+    CIRCLES(R.string.circles),
+
+    /** A placed measure: tied to the point under the crosshair; or, when tied, let go. */
+    TIE(R.string.tie_to_point),
+    UNTIE(R.string.untie),
+
     /** A line or an area: each press, the next of the format's colours. */
     COLOUR(R.string.draw_colour),
     COPY_POSITION(R.string.copy_the_position),
@@ -61,7 +65,7 @@ enum class SheetAction(
 fun sheetActions(
     tab: LibraryTab,
     canDelete: Boolean,
-    huntFirst: Boolean = false,
+    tied: Boolean = false,
 ): List<SheetAction> {
     val all =
         when (tab) {
@@ -93,9 +97,17 @@ fun sheetActions(
                     SheetAction.ON_MAP,
                     SheetAction.DELETE,
                 )
+            LibraryTab.MEASURES ->
+                listOf(
+                    SheetAction.SEE_ON_MAP,
+                    SheetAction.CIRCLES,
+                    if (tied) SheetAction.UNTIE else SheetAction.TIE,
+                    SheetAction.RENAME,
+                    SheetAction.ON_MAP,
+                    SheetAction.DELETE,
+                )
         }
-    val first = if (huntFirst) listOf(SheetAction.RINGS, SheetAction.SECTOR).filter { it in all } else emptyList()
-    return (first + (all - first.toSet())).let { if (canDelete) it else it - SheetAction.DELETE }
+    return all.let { if (canDelete) it else it - SheetAction.DELETE }
 }
 
 /** What a key does in the short menu, a list, a sheet or the question before deleting. */

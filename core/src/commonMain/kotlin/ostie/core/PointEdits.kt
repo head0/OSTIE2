@@ -19,6 +19,8 @@ class PointEdits(
     }
 
     fun delete(id: ObjectId) {
+        // What a measure was tied to this point stays where the point was (D-111).
+        PlacedMeasures.release(session(), id)
         session().delete(id)
         save()
     }

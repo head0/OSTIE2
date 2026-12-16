@@ -16,7 +16,6 @@ object BuiltinModules {
                 Action(DROP_POINT, "Drop a point here", Button.VOLUME_UP),
                 Action(TRACK, "Record my track, or stop"),
                 Action(POINT_SYMBOL, "Drop a point with a symbol, or change the point under the crosshair"),
-                Action(HUNT_POINT, "Drop a hunting point and open its rings and sector"),
             )
     }
 
@@ -39,6 +38,7 @@ object BuiltinModules {
                 Action(NAVIGATE, "Navigate to the crosshair, or stop", Button.B),
                 Action(POSITION_FORMATS, "Position: formats and copy", Button.FN),
                 Action(MEASURE, "Measure from the crosshair, or stop"),
+                Action(MEASURE_PLACE, "Place the measure on the map, with its circles; it stays"),
                 Action(GRID, "Show or hide the grid"),
                 // Since block I4 the theme is chosen in Settings, with the position format and the rest.
                 Action(SETTINGS, "Settings: theme, position format, grid, over the lock screen, about"),
@@ -82,6 +82,7 @@ object BuiltinModules {
     const val NAVIGATE = "navigation.navigate"
     const val POSITION_FORMATS = "navigation.position-formats"
     const val MEASURE = "navigation.measure"
+    const val MEASURE_PLACE = "navigation.measure-place"
     const val MENU = "navigation.menu"
     const val GRID = "navigation.grid"
     const val SETTINGS = "navigation.settings"
@@ -90,8 +91,6 @@ object BuiltinModules {
     const val TRACK = "notebook.track"
     const val POINT_SYMBOL = "notebook.point-symbol"
 
-    /** Its words (*Stand*, *Affût*) may change (Hugo, 14/12/2026): they live in the strings only. */
-    const val HUNT_POINT = "notebook.hunt-point"
     const val SOS_TRIGGER = "sos.trigger"
     const val PTT_TALK = "ptt.talk"
 

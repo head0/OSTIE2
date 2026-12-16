@@ -223,25 +223,35 @@ private fun ColumnScope.ListScreen(
     val points = lib.items(LibraryTab.POINTS)
     val tracks = lib.items(LibraryTab.TRACKS)
     val shapes = lib.items(LibraryTab.SHAPES)
+    val placed = lib.items(LibraryTab.MEASURES)
     val items =
         when (tab) {
             LibraryTab.POINTS -> points
             LibraryTab.TRACKS -> tracks
             LibraryTab.SHAPES -> shapes
+            LibraryTab.MEASURES -> placed
         }
     Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Tab(
             stringResource(R.string.tab_points, points.size),
             tab == LibraryTab.POINTS,
+            small = true,
         ) { lib.setTab(LibraryTab.POINTS) }
         Tab(
             stringResource(R.string.tab_tracks, tracks.size),
             tab == LibraryTab.TRACKS,
+            small = true,
         ) { lib.setTab(LibraryTab.TRACKS) }
         Tab(
             stringResource(R.string.tab_shapes, shapes.size),
             tab == LibraryTab.SHAPES,
+            small = true,
         ) { lib.setTab(LibraryTab.SHAPES) }
+        Tab(
+            stringResource(R.string.tab_measures, placed.size),
+            tab == LibraryTab.MEASURES,
+            small = true,
+        ) { lib.setTab(LibraryTab.MEASURES) }
     }
     if (items.isEmpty()) {
         BasicText(
@@ -282,8 +292,14 @@ private fun ColumnScope.ListScreen(
                         // value fits beside the distance: an area's surface, a line's length; the sheet gives both, the
                         // perimeter too (F3: tried here, it was cut on a 1440 px wide screen in English).
                         sub =
-                            it.surface?.let { s -> measures(formatSurface(s), null) }
-                                ?: measures(null, it.length?.let(::formatDistance)),
+                            if (tab == LibraryTab.MEASURES) {
+                                // A line's length, or the circles of one that has none.
+                                it.length?.takeIf { l -> l >= 1 }?.let { l -> measures(null, formatDistance(l)) }
+                                    ?: ostie.core.PointRings.text(it.rings)
+                            } else {
+                                it.surface?.let { s -> measures(formatSurface(s), null) }
+                                    ?: measures(null, it.length?.let(::formatDistance))
+                            },
                         value = where,
                         modifier = Modifier.weight(1f),
                     ) {
@@ -295,6 +311,8 @@ private fun ColumnScope.ListScreen(
                             Image(image, contentDescription = null, modifier = Modifier.size(30.dp))
                         } else if (colour != null) {
                             ShapeIcon(it.surface != null, colour)
+                        } else if (tab == LibraryTab.MEASURES) {
+                            Icon(R.drawable.ic_ruler)
                         } else {
                             Icon(R.drawable.ic_track)
                         }
@@ -374,10 +392,17 @@ private fun ColumnScope.SheetScreen(
     walk: (List<LatLon>) -> Int?,
     along: (List<LatLon>) -> PathRelief.Along?,
 ) {
-    val places = placesOf(o)
+    val objects = lib.objects()
+    val places = placesOf(o, objects)
     val area = o.kind == ostie.core.Kinds.AREA
     val big =
         when (LibraryTab.of(o.kind)) {
+            LibraryTab.MEASURES ->
+                ostie.core.PlacedMeasures
+                    .length(o, objects)
+                    .takeIf { it >= 1 }
+                    ?.let { measures(null, formatDistance(it)) }
+                    ?: stringResource(R.string.circles_only)
             LibraryTab.POINTS -> places.firstOrNull()?.let(position)
             LibraryTab.TRACKS -> measures(null, formatDistance(length(places)))
             LibraryTab.SHAPES ->
@@ -396,6 +421,17 @@ private fun ColumnScope.SheetScreen(
             modifier = Modifier.padding(horizontal = Dimension.PANEL_PADDING.dp),
         )
     }
+    if (o.kind == ostie.core.Kinds.MEASURE) {
+        ostie.core.PlacedMeasures
+            .tiedTo(o, objects)
+            ?.let {
+                BasicText(
+                    stringResource(R.string.tied_to, it.name.orEmpty()),
+                    style = smallStyle(),
+                    modifier = Modifier.padding(horizontal = Dimension.PANEL_PADDING.dp, vertical = 2.dp),
+                )
+            }
+    }
     if (LibraryTab.of(o.kind) == LibraryTab.POINTS) {
         places.firstOrNull()?.let(fromMe)?.let { (d, b) ->
             BasicText(
@@ -408,7 +444,7 @@ private fun ColumnScope.SheetScreen(
     // The walking time (F3): from me to a point; along a line; around an area. None outside the relief.
     if (o.kind == ostie.core.Kinds.TRACK || o.kind == ostie.core.Kinds.LINE) {
         PathSheet(places, along)
-    } else if (places.isNotEmpty()) {
+    } else if (places.isNotEmpty() && o.kind != ostie.core.Kinds.MEASURE) {
         val path = if (area) places + places.first() else places
         walk(path)?.let {
             BasicText(
@@ -435,6 +471,7 @@ private fun ColumnScope.SheetScreen(
                         when (action) {
                             SheetAction.ON_MAP -> if (o.id in lib.hidden) no else yes
                             SheetAction.SYMBOL, SheetAction.RENAME -> "›"
+                            SheetAction.CIRCLES -> ostie.core.PointRings.text(ostie.core.PlacedMeasures.rings(o))
                             SheetAction.COLOUR -> stringResource(colourLabel(o.colour))
                             SheetAction.RINGS ->
                                 ostie.core.PointRings
@@ -738,6 +775,8 @@ private fun ColumnScope.ExchangeScreen(lib: LibraryController) {
             }
         }
     }
+    // A text has no place for circles or a tie (ADR 0006): say so rather than leave them out in silence.
+    if (lib.hasPlacedMeasures()) Note(stringResource(R.string.measures_not_sent))
 }
 
 @Composable
@@ -1146,6 +1185,7 @@ internal fun Line(
 internal fun RowScope.Tab(
     label: String,
     on: Boolean,
+    small: Boolean = false,
     onClick: () -> Unit,
 ) {
     Box(
@@ -1157,7 +1197,15 @@ internal fun RowScope.Tab(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(label, style = lineStyle().copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Normal))
+        BasicText(
+            label,
+            // Four tabs share the width of a 360 dp phone: the small size keeps "Measures 2" on one line.
+            style =
+                lineStyle().copy(
+                    fontSize = if (small) Look.SMALL else Look.LINE,
+                    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                ),
+        )
     }
 }
 

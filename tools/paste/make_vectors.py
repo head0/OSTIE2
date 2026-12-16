@@ -22,6 +22,7 @@ VECTORS = Path(__file__).with_name("vectors.json")
 SYMBOLS = ["point", "danger", "rally", "resource", "vehicle", "person", "water", "medical", "observation", "custom"] + [
     f"nato.{a}.{f}" for a in ("friend", "hostile", "neutral", "unknown") for f in ("unit", "infantry", "armour", "medical")
 ] + ["high-seat", "hide", "game-seen", "shot", "blood", "found"]  # F3, December 2026
+SYMBOLS += ["base", "camp"]  # D-111, December 2026: a house and a tent (32, 33)
 COLOURS = ["red", "orange", "yellow", "green", "blue", "purple", "black", "white"]
 KINDS = ["poi", "line", "area", "track"]  # 0 is the default of proto3, so a point carries no kind
 

@@ -176,6 +176,8 @@ private fun symbolLabel(symbol: String): String {
             "shot" -> R.string.sym_shot
             "blood" -> R.string.sym_blood
             "found" -> R.string.sym_found
+            "base" -> R.string.sym_base
+            "camp" -> R.string.sym_camp
             PointSymbols.CUSTOM -> R.string.sym_custom
             else -> R.string.sym_point
         },
