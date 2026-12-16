@@ -72,6 +72,14 @@
 "draw_undo" = "Revenir";
 "drop" = "Poser";
 "drop_point" = "Poser un point";
+"edit_aim" = "Vise un point ou un côté";
+"edit_aim_point" = "Vise un point pour le supprimer";
+"edit_area_keeps" = "Une zone garde au moins 3 points";
+"edit_go_on" = "Continuer depuis la fin";
+"edit_line_keeps" = "Une ligne garde au moins 2 points";
+"edit_not_kept" = "Modifications non gardées";
+"edit_points" = "Modifier les points";
+"edit_take" = "Prendre ce point";
 "facing_E" = "E";
 "facing_N" = "N";
 "facing_NE" = "NE";

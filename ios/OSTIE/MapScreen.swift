@@ -395,6 +395,136 @@ extension MapScreen {
             }
             if UserDefaults.standard.bool(forKey: "toolSheet"),
                let o = notebook.session.state().objects.values.first(where: { $0.kind == Kinds.shared.MEASURE }) { panel = .sheet("\(o.id)") }
+        // F9, screenshots on the simulator: `editLine` (five points) or `editArea` (four) is drawn and its points edited; `-editOps` is
+        // what is then done, one step every 0.7 s, through the same functions as the panel's keys: `at:i` (the crosshair on point i),
+        // `mid:i` (on the middle of side i), `to:dx,dy` (the map moved by that much on the screen), `main`, `del`, `undo`, `done`,
+        // `leave` (the cross). `sheet` (opens the shape's sheet). `-editStart NO` draws the shape only, `-editStart SHEET` draws it and opens its sheet.
+        case "editLine", "editArea":
+            let k: CGFloat = map.bounds.width < map.bounds.height ? 0.45 : 1
+            let offsets: [(CGFloat, CGFloat)] = tool == "editLine" ? [(-200, 90), (-100, -80), (20, 60), (120, -70), (220, 80)]
+                : [(-120, 70), (-100, -90), (110, -80), (130, 80)]
+            let points = offsets.map { o -> LatLon in
+                let c = map.convert(CGPoint(x: map.bounds.midX + o.0 * k, y: map.bounds.midY + o.1 * k), toCoordinateFrom: map)
+                return LatLon(lat: c.latitude, lon: c.longitude)
+            }
+            let kind = tool == "editLine" ? Kinds.shared.LINE : Kinds.shared.AREA
+            let name = Tools.newName(kind)
+            _ = Shapes.shared.save(session: Notebook.shared.session, kind: kind, name: name, colour: Colours.shared.DEFAULT, points: points)
+            Notebook.shared.save()
+            guard let o = Notebook.shared.session.state().objects.values.first(where: { $0.name == name }) else { break }
+            let start = UserDefaults.standard.string(forKey: "editStart")
+            if start == "SHEET" { panel = .sheet("\(o.id)") }
+            guard start == nil else { break }
+            tools.startEdit(o, here)
+            let ops = (UserDefaults.standard.string(forKey: "editOps") ?? "").split(separator: ";").map(String.init)
+            func centre(_ at: LatLon) {
+                map.setCenter(CLLocationCoordinate2D(latitude: at.lat, longitude: at.lon), animated: false)
+                here.update(map)
+                tools.aimEdit(map)
+            }
+            func run(_ i: Int) {
+                guard i < ops.count else { return }
+                let op = ops[i], arg = op.split(separator: ":").dropFirst().first.map(String.init) ?? ""
+                let shown = tools.draft?.edit?.points ?? points
+                switch op.split(separator: ":").first.map(String.init) ?? "" {
+                case "at": if let n = Int(arg), n < shown.count { centre(shown[n]) }
+                case "mid":
+                    if let n = Int(arg) {
+                        let a = shown[n], b = shown[(n + 1) % shown.count]
+                        centre(LatLon(lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2))
+                    }
+                case "to":
+                    let d = arg.split(separator: ",").compactMap { Double($0) }
+                    if d.count == 2 {
+                        let c = map.convert(CGPoint(x: map.bounds.midX + d[0] * k, y: map.bounds.midY + d[1] * k), toCoordinateFrom: map)
+                        centre(LatLon(lat: c.latitude, lon: c.longitude))
+                    }
+                case "main": tools.editMain(here)
+                case "del": tools.editDelete(here)
+                case "undo": tools.editUndo(here)
+                case "done": tools.editDone(here)
+                case "leave": tools.finish()
+                case "sheet": panel = .sheet("\(o.id)")
+                default: break
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { run(i + 1) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { run(0) }
+        // F9, timing on the simulator: a line of 1,000 points; the map glides 600 m while the frames are timed (no edit, an edit,
+        // a point held), then `aimEdit` alone is timed over 500 calls. Printed as `EDITPROBE` lines (`simctl launch --console`).
+        case "editLong":
+            let c0 = map.centerCoordinate
+            let pts = (0 ..< 1000).map { i in LatLon(lat: c0.latitude + 0.0004 * sin(Double(i) / 25), lon: c0.longitude - 0.02 + Double(i) * 0.00004) }
+            let name = Tools.newName(Kinds.shared.LINE)
+            _ = Shapes.shared.save(session: Notebook.shared.session, kind: Kinds.shared.LINE, name: name, colour: Colours.shared.DEFAULT, points: pts)
+            guard let o = Notebook.shared.session.state().objects.values.first(where: { $0.name == name }) else { break }
+            final class Frames: NSObject {
+                var last = 0.0, times: [Double] = []
+                @objc func tick(_ l: CADisplayLink) {
+                    if last > 0 { times.append((l.timestamp - last) * 1000) }
+                    last = l.timestamp
+                }
+            }
+            func glide(_ label: String, _ then: @escaping () -> Void) {
+                let f = Frames(), link = CADisplayLink(target: f, selector: #selector(Frames.tick(_:)))
+                link.add(to: .main, forMode: .common)
+                let to = CLLocationCoordinate2D(latitude: map.centerCoordinate.latitude, longitude: map.centerCoordinate.longitude + 0.012)
+                let camera = map.camera
+                camera.centerCoordinate = to
+                map.setCamera(camera, withDuration: 3, animationTimingFunction: CAMediaTimingFunction(name: .linear)) {
+                    link.invalidate()
+                    let t = f.times.sorted()
+                    let mean = t.reduce(0, +) / Double(max(t.count, 1))
+                    NSLog("%@", String(format: "EDITPROBE %@ frames=%d mean=%.1fms p95=%.1fms max=%.1fms over25ms=%d", label, t.count, mean,
+                                 t.isEmpty ? 0 : t[Int(Double(t.count) * 0.95)], t.last ?? 0, t.filter { $0 > 25 }.count))
+                    then()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                map.setCenter(CLLocationCoordinate2D(latitude: c0.latitude, longitude: c0.longitude - 0.006), animated: false)
+                glide("no-edit") {
+                    tools.startEdit(o, here)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                        // The view framed on the whole line: back to the glide's zoom and the start of the line.
+                        map.setCenter(CLLocationCoordinate2D(latitude: c0.latitude, longitude: c0.longitude - 0.006), zoomLevel: 15, animated: false)
+                        here.update(map)
+                        glide("along") {
+                          map.setCenter(CLLocationCoordinate2D(latitude: c0.latitude + 0.003, longitude: c0.longitude - 0.006), zoomLevel: 15, animated: false)
+                          glide("off") {
+                            // On the 300th point of the line: it is chosen, then taken, and the glide goes on from there.
+                            let on = pts[300]
+                            map.setCenter(CLLocationCoordinate2D(latitude: on.lat, longitude: on.lon), zoomLevel: 15, animated: false)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                            tools.aimEdit(map)
+                            tools.editMain(here)
+                            NSLog("%@", "EDITPROBE held=\(tools.draft?.edit?.held != nil) chosen=\(String(describing: tools.aim.chosen))")
+                            glide("edit-held") {
+                                let start = CACurrentMediaTime()
+                                for i in 0 ..< 500 {
+                                    map.setCenter(CLLocationCoordinate2D(latitude: c0.latitude + 0.00001 * Double(i % 7), longitude: c0.longitude - 0.01 + 0.00002 * Double(i)), animated: false)
+                                    tools.aimEdit(map)
+                                }
+                                NSLog("%@", String(format: "EDITPROBE setCenter+aimEdit x500: %.2f ms each", (CACurrentMediaTime() - start) * 2))
+                                if let e = tools.draft?.edit {
+                                    let at = Here.latLon(map.centerCoordinate)
+                                    let t0 = CACurrentMediaTime()
+                                    for _ in 0 ..< 20 { _ = e.pointNear(at: at, reach: 20) }
+                                    let t2 = CACurrentMediaTime()
+                                    for _ in 0 ..< 20 { _ = e.sideNear(at: at, reach: 20) }
+                                    let t3 = CACurrentMediaTime()
+                                    for _ in 0 ..< 20 { _ = e.shown(crosshair: at) }
+                                    NSLog("%@", String(format: "EDITPROBE core pointNear %.2f ms, sideNear %.2f ms, shown %.2f ms (1000 points)", (t2 - t0) * 50, (t3 - t2) * 50, (CACurrentMediaTime() - t3) * 50))
+                                }
+                                let t1 = CACurrentMediaTime()
+                                for _ in 0 ..< 500 { _ = tools.aimEdit(map) }
+                                NSLog("%@", String(format: "EDITPROBE aimEdit alone x500: %.3f ms each", (CACurrentMediaTime() - t1) * 2))
+                            }
+                            }
+                          }
+                        }
+                    }
+                }
+            }
         case "keep": choose(.keepMap)
         case "renameSource":
             if let source = Sources.all().compactMap(Sources.source).first { panel = .renameSource(source) }

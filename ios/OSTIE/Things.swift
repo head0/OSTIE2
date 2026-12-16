@@ -142,6 +142,11 @@ extension PanelView {
             if o.kind == Kinds.shared.LINE || area {
                 let colour = Colours.shared.from(code: o.fields[Fields.shared.COLOUR])
                 line(tr("draw_colour"), value: tr("colour_\(colour)")) { notebook.points.update(id: o.id, fields: [Fields.shared.COLOUR: Tools.next(colour)]) }
+                // F9: its points, changed at the crosshair; a recorded track is not offered.
+                line(tr("edit_points")) {
+                    panel = nil
+                    Tools.shared.startEdit(o, here)
+                }
             }
             if point, let at = places.first {
                 line(tr("copy_the_position")) {

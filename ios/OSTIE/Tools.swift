@@ -18,6 +18,27 @@ final class Tools: ObservableObject {
     /// The frame of the area about to be cut out of a source, while the cut screen shows how much it is (F-25).
     @Published var keepFrame: TileArea?
 
+    /// F9: the point chosen near the crosshair and, if none, the side. Apart from `draft`: it changes as the map moves, and
+    /// a change of `draft` draws every layer again.
+    struct EditAim: Equatable {
+        var chosen: Int?
+        var side: Int?
+    }
+
+    @Published var aim = EditAim()
+    private weak var editHere: Here?
+    private var figures: (edit: LineEdit, points: [LatLon], length: Double, surface: Double)?
+
+    /// What the panel and the map need of an edit, worked out once per change of it, not at each move of the map: a long line
+    /// would otherwise be sent across to the core and back at every frame.
+    func figures(_ e: LineEdit) -> (points: [LatLon], length: Double, surface: Double) {
+        if let f = figures, f.edit === e { return (f.points, f.length, f.surface) }
+        let points = e.points
+        let f = (edit: e, points: points, length: Shapes.shared.length(points: points, closed: e.area), surface: Shapes.shared.surface(points: points))
+        figures = f
+        return (f.points, f.length, f.surface)
+    }
+
     struct Draft {
         let kind: String
         var points: [LatLon] = []
@@ -30,6 +51,9 @@ final class Tools: ObservableObject {
         var wide = false
         /// The point being moved: it takes the place under the crosshair.
         var moveOf: String?
+        /// F9: the line or area whose points are edited, and the edit so far (`LineEdit`); nothing is written before *Done*.
+        var edit: LineEdit?
+        var editObject: MapObject?
         var area: Bool { kind == Kinds.shared.AREA }
         var enough: Bool { points.count >= (sector ? 2 : Int(Shapes.shared.minPoints(kind: kind))) }
         var length: Double { Shapes.shared.length(points: points, closed: area) }
@@ -59,9 +83,10 @@ final class Tools: ObservableObject {
         }
     }
 
-    /// *Done*, or ✕: kept if it has enough points, otherwise there is nothing to keep.
+    /// *Done*, or ✕: kept if it has enough points, otherwise there is nothing to keep. Leaving an edit keeps the shape as it was.
     func finish() {
         guard let d = draft else { return }
+        if d.edit != nil { return leaveEdit() }
         draft = nil
         guard d.moveOf == nil, d.enough else { return } // a sector half set is dropped, the point keeps the one it had
         if let id = d.sectorOf, let stand = d.stand {
@@ -69,6 +94,115 @@ final class Tools: ObservableObject {
         } else {
             save(d.kind, d.colour, d.points)
         }
+    }
+
+    // MARK: editing the points of a line or an area (F9, D-109), the logic is the core's `LineEdit`
+
+    /// The map goes to the shape; its points are then changed at the crosshair. A recorded track is not offered.
+    func startEdit(_ o: MapObject, _ here: Here) {
+        guard let e = LineEdit.companion.of(o: o) else { return }
+        draft = Draft(kind: o.kind, colour: Colours.shared.from(code: o.fields[Fields.shared.COLOUR]), edit: e, editObject: o)
+        aim = EditAim()
+        editHere = here
+        frame(figures(e).points, here)
+        // The panel narrows the map once it is drawn: frame the shape again in what is left of it.
+        let id = "\(o.id)"
+        for delay in [0.4, 1.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                if let d = self?.draft, d.edit != nil, d.editObject.map({ "\($0.id)" }) == id { self?.frame(self?.figures(d.edit ?? e).points ?? [], here, aimAfter: false) }
+            }
+        }
+    }
+
+    private func frame(_ points: [LatLon], _ here: Here, aimAfter: Bool = true) {
+        guard let map = here.map, let first = points.first else { return }
+        if points.count > 1 {
+            var c = points.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
+            map.setVisibleCoordinates(&c, count: UInt(c.count), edgePadding: UIEdgeInsets(top: 48, left: 48, bottom: 48, right: 48), animated: false)
+        } else {
+            map.setCenter(CLLocationCoordinate2D(latitude: first.lat, longitude: first.lon), animated: false)
+        }
+        here.update(map)
+        _ = aimEdit(map)
+    }
+
+    /// The point near the crosshair, else the side, within 24 points of it on the screen (half a finger) turned into metres.
+    /// Called as the map moves: no write, no relief, and `aim` is set only when it changes. True if it did.
+    private var lastScan = 0.0
+    private var pendingAim: DispatchWorkItem?
+    @discardableResult func aimEdit(_ view: MLNMapView) -> Bool {
+        guard let e = draft?.edit else { return false }
+        // The map's callbacks come many times a frame: look at most every 50 ms, and once more when it has settled.
+        let now = CACurrentMediaTime()
+        if now - lastScan < 0.05 {
+            pendingAim?.cancel()
+            let work = DispatchWorkItem { [weak self, weak view] in if let view { self?.lastScan = 0; self?.aimEdit(view) } }
+            pendingAim = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.06, execute: work)
+            return false
+        }
+        lastScan = now
+        let centre = view.convert(view.centerCoordinate, toPointTo: view)
+        let beside = view.convert(CGPoint(x: centre.x + 24, y: centre.y), toCoordinateFrom: view)
+        let at = Here.latLon(view.centerCoordinate)
+        let reach = UtmProjection.shared.distanceMeters(a: at, b: Here.latLon(beside))
+        let chosen = e.held.map { Int(truncating: $0) } ?? e.pointNear(at: at, reach: reach).map { Int(truncating: $0) }
+        let side = chosen == nil ? e.sideNear(at: at, reach: reach).map { Int(truncating: $0) } : nil
+        let next = EditAim(chosen: chosen, side: side)
+        guard next != aim else { return false }
+        aim = next
+        return true
+    }
+
+    private func set(_ e: LineEdit, _ here: Here) {
+        draft?.edit = e
+        if let map = here.map { aimEdit(map) }
+    }
+
+    /// The big key: puts the point held; else takes the point chosen; else adds one on the side under the crosshair; else a
+    /// line goes on from its end.
+    func editMain(_ here: Here) {
+        guard let e = draft?.edit, let at = here.place else { return }
+        if e.held != nil {
+            set(e.put(at: at), here)
+        } else if let i = aim.chosen {
+            set(e.take(i: Int32(i), at: at), here)
+        } else if let side = aim.side {
+            set(e.insert(side: Int32(side), at: at), here)
+        } else if e.canAppend {
+            set(e.append(at: at), here)
+        } else {
+            here.show(tr("edit_aim"))
+        }
+    }
+
+    func editDelete(_ here: Here) {
+        guard let e = draft?.edit else { return }
+        guard let i = aim.chosen, e.held == nil else { return here.show(tr("edit_aim_point")) }
+        if let next = e.delete(i: Int32(i)) { set(next, here) } else { here.show(tr(e.area ? "edit_area_keeps" : "edit_line_keeps")) }
+    }
+
+    func editUndo(_ here: Here) {
+        if let e = draft?.edit { set(e.undo(), here) }
+    }
+
+    /// *Done*: what the screen shows is kept, a point still held at the crosshair; nothing is written if nothing changed.
+    func editDone(_ here: Here) {
+        guard let d = draft, let e = d.edit, let o = d.editObject else { return }
+        draft = nil
+        aim = EditAim()
+        let kept = e.kept(crosshair: here.place)
+        guard kept.changed else { return }
+        kept.save(session: Notebook.shared.session, id: o.id)
+        Notebook.shared.save()
+    }
+
+    /// The cross: the shape stays as it was, and says so when something was changed.
+    private func leaveEdit() {
+        guard let e = draft?.edit else { return }
+        draft = nil
+        aim = EditAim()
+        if e.kept(crosshair: editHere?.place).changed { editHere?.show(tr("edit_not_kept")) }
     }
 
     // MARK: moving a point
@@ -192,7 +326,7 @@ final class ToolLayers {
         let saved = line("ostie-tracks-saved", tracks, core.TRACK, core.TRACK_WIDTH, dashes: [core.TRACK_DOT, core.TRACK_DOT_GAP])
         saved.predicate = NSPredicate(format: "recording == NO")
         style.addLayer(saved)
-        for id in ["ostie-shapes", "ostie-drawing"] {
+        for id in ["ostie-shapes", "ostie-drawing", "ostie-edit-live"] {
             let source = add(style, id)
             let polygon = NSPredicate(format: "$geometryType == %@", "Polygon")
             let fill = MLNFillStyleLayer(identifier: "\(id)-fill", source: source)
@@ -227,6 +361,17 @@ final class ToolLayers {
             dots.circleStrokeColor = NSExpression(forKeyPath: "halo")
             dots.predicate = NSPredicate(format: "$geometryType == %@", "Point")
             style.addLayer(dots)
+            // F9: the point chosen when editing, a wide ring round its dot in the shape's colour over a white casing; told by its shape.
+            for (ring, colour, width) in [("\(id)-chosen-casing", "halo", MapColours.shared.EDIT_CHOSEN_RING + 2 * MapColours.shared.DOT_RING),
+                                          ("\(id)-chosen", "colour", MapColours.shared.EDIT_CHOSEN_RING)] where id == "ostie-edit-live" {
+                let chosen = MLNCircleStyleLayer(identifier: ring, source: source)
+                chosen.circleRadius = NSExpression(forConstantValue: MapColours.shared.EDIT_CHOSEN_RADIUS)
+                chosen.circleOpacity = NSExpression(forConstantValue: 0)
+                chosen.circleStrokeWidth = NSExpression(forConstantValue: width)
+                chosen.circleStrokeColor = NSExpression(forKeyPath: colour)
+                chosen.predicate = NSPredicate(format: "chosen == YES")
+                style.addLayer(chosen)
+            }
         }
         addSectors(style)
         addPointRings(style)
@@ -456,25 +601,15 @@ final class ToolLayers {
         let notebook = Notebook.shared
         let tools = Tools.shared
         let shapes = notebook.session.state().objects.values.filter {
+            // The shape being edited is drawn as the draft.
             ($0.kind == Kinds.shared.LINE || $0.kind == Kinds.shared.AREA) && !notebook.hidden.contains($0.id as! AnyHashable)
+                && "\($0.id)" != tools.draft?.editObject.map({ "\($0.id)" })
         }
         sources["ostie-shapes"]?.shape = MLNShapeCollectionFeature(shapes: shapes.compactMap {
             shape(Notebook.shared.places($0), area: $0.kind == Kinds.shared.AREA, colour: Colours.shared.from(code: $0.fields[Fields.shared.COLOUR]),
                   name: $0.name)
         })
-        var draft: [MLNShape & MLNFeature] = []
-        if let d = tools.draft {
-            // A sector's edges are dots only; the sector itself is drawn by `drawSectors`.
-            if !d.sector, let s = shape(d.points, area: d.area, colour: d.colour) { draft.append(s) }
-            // A dot on each point, so that the first one shows too.
-            for p in d.points {
-                let dot = MLNPointFeature()
-                dot.coordinate = CLLocationCoordinate2D(latitude: p.lat, longitude: p.lon)
-                dot.attributes = ["colour": ink(DrawnKt.colourHex(colour: d.colour)), "halo": ink(MapColours.shared.WHITE)]
-                draft.append(dot)
-            }
-        }
-        sources["ostie-drawing"]?.shape = MLNShapeCollectionFeature(shapes: draft)
+        drawDraft()
         sources["ostie-tracks"]?.shape = MLNShapeCollectionFeature(shapes: Track.shared.lines(hidden: notebook.hidden).map { track in
             var c = track.line.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
             let feature = MLNPolylineFeature(coordinates: &c, count: UInt(c.count))
@@ -492,10 +627,80 @@ final class ToolLayers {
         drawPlaced()
     }
 
+    /// The line or area being drawn or edited, a dot on each point. Edited (F9), two sources so that a long shape costs nothing
+    /// as the map moves: `ostie-drawing` is the shape, drawn again only when the edit changes, without the point held and its
+    /// two sides; `ostie-edit-live` is what moves with the crosshair, the point held with its two sides, and the ring of the
+    /// point chosen. An area has no fill while a point is held.
+    func drawDraft() {
+        let tools = Tools.shared
+        var draft: [MLNShape & MLNFeature] = []
+        if let d = tools.draft {
+            func dot(_ p: LatLon) -> MLNPointFeature {
+                let dot = MLNPointFeature()
+                dot.coordinate = CLLocationCoordinate2D(latitude: p.lat, longitude: p.lon)
+                dot.attributes = ["colour": ink(DrawnKt.colourHex(colour: d.colour)), "halo": ink(MapColours.shared.WHITE)]
+                return dot
+            }
+            if let e = d.edit {
+                let points = tools.figures(e).points
+                if let h = e.held.map({ Int(truncating: $0) }), points.indices.contains(h) {
+                    // The rest of the shape, an open chain from the point after the one held round to the one before it.
+                    if e.area {
+                        if let s = shape(Array(points[(h + 1)...] + points[..<h]), area: false, colour: d.colour) { draft.append(s) }
+                    } else {
+                        for part in [Array(points[..<h]), Array(points[(h + 1)...])] { if let s = shape(part, area: false, colour: d.colour) { draft.append(s) } }
+                    }
+                    for (i, p) in points.enumerated() where i != h { draft.append(dot(p)) }
+                } else {
+                    if let s = shape(points, area: d.area, colour: d.colour) { draft.append(s) }
+                    for p in points { draft.append(dot(p)) }
+                }
+            } else {
+                // A sector's edges are dots only; the sector itself is drawn by `drawSectors`.
+                if !d.sector, let s = shape(d.points, area: d.area, colour: d.colour) { draft.append(s) }
+                // A dot on each point, so that the first one shows too.
+                for p in d.points { draft.append(dot(p)) }
+            }
+        }
+        sources["ostie-drawing"]?.shape = MLNShapeCollectionFeature(shapes: draft)
+        drawLive()
+    }
+
+    /// F9: the point held at the crosshair with the two sides on it, and the ring of the point chosen. Small, drawn at each move.
+    func drawLive() {
+        let tools = Tools.shared
+        var live: [MLNShape & MLNFeature] = []
+        if let d = tools.draft, let e = d.edit {
+            let points = tools.figures(e).points
+            var ring: LatLon?
+            if let h = e.held.map({ Int(truncating: $0) }), points.indices.contains(h), let at = crosshair {
+                let n = points.count
+                let before = h > 0 ? points[h - 1] : (e.area ? points[n - 1] : nil)
+                let after = h < n - 1 ? points[h + 1] : (e.area ? points[0] : nil)
+                for (a, b) in [(before, at), (at, after)] { if let a, let b, let s = shape([a, b], area: false, colour: d.colour) { live.append(s) } }
+                ring = at
+            } else if let i = tools.aim.chosen, points.indices.contains(i) {
+                ring = points[i]
+            }
+            if let ring {
+                let dot = MLNPointFeature()
+                dot.coordinate = CLLocationCoordinate2D(latitude: ring.lat, longitude: ring.lon)
+                dot.attributes = ["colour": ink(DrawnKt.colourHex(colour: d.colour)), "halo": ink(MapColours.shared.WHITE), "chosen": true]
+                live.append(dot)
+            }
+        }
+        sources["ostie-edit-live"]?.shape = MLNShapeCollectionFeature(shapes: live)
+    }
+
     /// The line from the measure's start to the crosshair, and range rings around the start: as the map moves.
     func drawMeasure(_ view: MLNMapView) {
         crosshair = Here.latLon(view.centerCoordinate)
         if Tools.shared.draft?.sector == true { drawSectors() }
+        // F9: the choice is looked for as the map moves (the `aim` it sets draws the ring); a point held follows the crosshair.
+        if Tools.shared.draft?.edit != nil {
+            Tools.shared.aimEdit(view)
+            if Tools.shared.draft?.edit?.held != nil { drawLive() }
+        }
         sources["ostie-keep"]?.shape = Tools.shared.keepFrame.map { a in
             let sw = a.southWest, ne = a.northEast
             var c = [sw, LatLon(lat: sw.lat, lon: ne.lon), ne, LatLon(lat: ne.lat, lon: sw.lon), sw]
@@ -670,7 +875,7 @@ struct DrawPanel: View {
         if let d = tools.draft {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    panelTitle(d.moveOf != nil ? tr("move_point") : d.sector ? tr("sector") : d.area ? tr("wheel_area") : tr("wheel_line"))
+                    panelTitle(d.edit != nil ? tr("edit_points") : d.moveOf != nil ? tr("move_point") : d.sector ? tr("sector") : d.area ? tr("wheel_area") : tr("wheel_line"))
                     Spacer()
                     Button { tools.finish() } label: {
                         Text("✕").font(.system(size: Look.text, weight: .bold)).frame(width: Look.header, height: Look.header).contentShape(Rectangle())
@@ -678,7 +883,9 @@ struct DrawPanel: View {
                     .accessibilityLabel(tr("close"))
                 }
                 .padding(EdgeInsets(top: 6, leading: 14, bottom: 0, trailing: 8))
-                if d.moveOf != nil {
+                if let e = d.edit {
+                    editSteps(e, p)
+                } else if d.moveOf != nil {
                     moveSteps(p)
                 } else if d.sector {
                     sectorSteps(d, p)
@@ -710,6 +917,29 @@ struct DrawPanel: View {
             .monospacedDigit()
             .background(p.panel, in: RoundedRectangle(cornerRadius: Look.corner))
         }
+    }
+
+    /// F9, as Android's `DrawPanel` for an edit: how many points and what they measure, the big key for what the crosshair is on,
+    /// then *Delete*, *Undo*, *Done*. No colour: it stays as it is.
+    @ViewBuilder private func editSteps(_ e: LineEdit, _ p: Palette) -> some View {
+        let f = tools.figures(e)
+        let points = f.points, length = f.length, surface = f.surface
+        Text([trN("n_points", points.count),
+              measures(e.area && surface > 0 ? DrawnKt.formatSurface(squareMeters: surface) : nil,
+                       length > 0 ? Search.shared.distanceText(meters: length) : nil)]
+            .compactMap { $0 }.joined(separator: "\n"))
+            .font(.system(size: Look.text)).padding(.horizontal, Look.padding)
+        let aim = tools.aim
+        let main = e.held != nil ? "move_point_here" : aim.chosen != nil ? "edit_take" : aim.side != nil ? "draw_add" : e.canAppend ? "edit_go_on" : "edit_aim"
+        VStack(spacing: 8) {
+            key(tr(main), p, height: Look.drawMainKey, dim: main == "edit_aim", main: true) { tools.editMain(here) }
+            HStack(spacing: 8) {
+                key(tr("delete"), p, dim: aim.chosen == nil || e.held != nil) { tools.editDelete(here) }
+                key(tr("draw_undo"), p, dim: !e.canUndo) { tools.editUndo(here) }
+                key(tr("draw_done"), p) { tools.editDone(here) }
+            }
+        }
+        .padding(10)
     }
 
     @ViewBuilder private func moveSteps(_ p: Palette) -> some View {
