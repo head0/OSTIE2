@@ -25,6 +25,7 @@ class IphoneOneLookTest {
         // D-93, pick 2. A new use of the accent fails here until it is said why.
         val allowed =
             mapOf(
+                "MapScreen.swift" to 1, // the ring of the compass while the map is locked (F7): what is active
                 "Menu.swift" to 2, // the outline of a chosen tab, the main button of a panel
                 "MapsPanel.swift" to 1, // the bar of a download that is running
                 "Position.swift" to 1, // the edge of the readout, the one edge left

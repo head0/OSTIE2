@@ -415,7 +415,7 @@ The text looks like `OST1 1/2 EAE1 182000…2S87.`: capitals and digits only, so
 
 The bearing shown is **magnetic**: the figure a hand compass shows. For the arrow to be right, hold the phone **flat**, like a compass.
 
-**North lock.** A long press on the map's compass locks the map with north up the screen, in portrait and in landscape: the compass is always on the screen, and a ring on it shows the lock; two fingers no longer turn the map. Another long press unlocks. A short press still turns the map back to north. The same switch is *North lock* in the menu, under *All actions*. It is kept after a restart.
+**North lock.** A long press on the map's compass locks the map with north up the screen, in portrait and in landscape: the compass is always on the screen, and a ring on it shows the lock; two fingers no longer turn the map. Another long press unlocks. A short press still turns the map back to north. The same switch is *North lock* in the menu, under *All actions*. It is kept after a restart. On iPhone, with VoiceOver, the compass has the action *North lock*, and the menu line works without touch.
 
 The **back bearing** (*Back*, under the position) is the bearing from me plus or minus half a turn: the way back along the same line.
 

@@ -30,6 +30,7 @@
 "choose_map_wifi" = "Téléchargée une fois, elle marche ensuite hors ligne. Wi-Fi conseillé.";
 "choose_what_to_send" = "Choisir quoi envoyer";
 "climb" = "D+ %1$ld m · D− %2$ld m";
+"climb_unknown" = "Le relief ne couvre pas tout le chemin : pas de dénivelé, pas de profil.";
 "close" = "Fermer";
 "colour_black" = "noir";
 "colour_blue" = "bleu";
@@ -183,6 +184,7 @@
 "menu_map_panel" = "Vue et couches de carte";
 "menu_next_map" = "Autre carte dessus";
 "menu_next_view" = "Vue suivante";
+"menu_north_lock" = "Verrou du nord";
 "menu_theme" = "Thème";
 "message_k_of_n" = "Message %1$ld sur %2$ld";
 "messages_damaged" = "Abîmé, redemande-le : message %1$@";
@@ -220,6 +222,8 @@
 "newer_version" = "Fait par un OSTIE plus récent : mets l'appli à jour.";
 "no_connection" = "Pas de connexion : impossible de lister les régions toutes faites. Tu peux quand même importer un fichier carte.";
 "no_photo" = "Pas de photo sur le téléphone : découpe-en une dans une source, dans Mes cartes";
+"north_locked" = "Carte verrouillée, nord en haut";
+"north_unlocked" = "Carte libre de tourner";
 "not_a_map" = "Ce fichier n'est ni une carte, ni une source de carte, ni un fichier MBTiles";
 "nothing_found" = "Pas de texte OSTIE dans ce qui a été collé. Copie le message, puis Coller à nouveau.";
 "nothing_new" = "Rien de nouveau : tout est déjà sur le téléphone.";

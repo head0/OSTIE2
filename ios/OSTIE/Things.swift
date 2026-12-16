@@ -95,8 +95,11 @@ extension PanelView {
                     .font(.system(size: Look.small)).foregroundStyle(p.muted)
                     .padding(EdgeInsets(top: 2, leading: Look.padding, bottom: 2, trailing: Look.padding))
             }
-            // The walking time (F3): from me to a point; along a line; around an area. None for a track or outside the relief.
-            if o.kind != Kinds.shared.TRACK, let walk = walk(places, point: point, area: area) {
+            // Climb, walking time and profile (F7) along a line or a track; the walking time (F3) from me to a point, or
+            // around an area. None outside the relief.
+            if o.kind == Kinds.shared.TRACK || o.kind == Kinds.shared.LINE {
+                PathSheet(places: places, theme: theme, p: p)
+            } else if let walk = walk(places, point: point, area: area) {
                 Text(tr("walk", walk)).font(.system(size: Look.small)).foregroundStyle(p.muted)
                     .padding(EdgeInsets(top: 2, leading: Look.padding, bottom: 2, trailing: Look.padding))
             }
@@ -234,5 +237,37 @@ func measures(_ surface: String?, _ length: String?) -> String? {
     case let (nil, l?): tr("measure_length", l)
     case let (s?, nil): tr("measure_surface", s)
     default: nil
+    }
+}
+
+/// What the relief says along a line or a track (F7, D-108), read off the main thread and kept by path: *Up 120 m · down
+/// 80 m*, the walking time, the profile; or *The relief does not cover the whole way* and no figure.
+struct PathSheet: View {
+    let places: [LatLon]
+    let theme: MapTheme
+    let p: Palette
+    @State private var read: (along: PathRelief.Along?, done: Bool) = (nil, false)
+
+    var body: some View {
+        let pad = EdgeInsets(top: 2, leading: Look.padding, bottom: 2, trailing: Look.padding)
+        // A stack, not a `Group`: the task needs a view of its own to hang on while nothing is shown yet.
+        VStack(alignment: .leading, spacing: 0) {
+            if let along = read.along {
+                Text(tr("climb", Int(along.climb.up.rounded()), Int(along.climb.down.rounded())))
+                    .font(.system(size: Look.small)).foregroundStyle(p.muted).padding(pad)
+                if let minutes = Walking.shared.minutes(lengthMeters: along.lengthMeters, climb: along.climb) {
+                    Text(tr("walk", Walking.shared.text(minutes: minutes.int32Value)))
+                        .font(.system(size: Look.small)).foregroundStyle(p.muted).padding(pad)
+                }
+                PathProfile(along: along, theme: theme).padding(pad)
+            } else if read.done, places.count > 1 {
+                Text(tr("climb_unknown")).font(.system(size: Look.small)).foregroundStyle(p.muted).padding(pad)
+            }
+        }
+        .task(id: "\(places.count) \(places.first?.lat ?? 0) \(places.first?.lon ?? 0) \(places.last?.lat ?? 0) \(places.last?.lon ?? 0)") {
+            read = (nil, false)
+            let along = await ReliefFiles.alongOffMain(places)
+            if !Task.isCancelled { read = (along, true) }
+        }
     }
 }

@@ -35,51 +35,68 @@ enum ReliefFiles {
 
     /// Altitudes at `samples` steps along a straight line, from the uppermost map that has relief under all of it.
     private static func profile(_ from: LatLon, _ to: LatLon, _ samples: Int32) -> [Double]? {
-        MapFolder.index().maps.filter { !$0.leftOut }.lazy
+        lock.lock()
+        defer { lock.unlock() }
+        return MapFolder.index().maps.filter { !$0.leftOut }.lazy
             .compactMap { reader(MapFolder.file($0.stem, .relief))?.profile(from: from, to: to, samples: samples) }
             .first?.map(\.doubleValue)
     }
 
-    /// The last walking times worked out, by their path to about 10 m: a path is read once, not each frame.
-    private static var walks: [String: String?] = [:]
+    /// The last paths read, by their places to about 10 m: a path is read once, not at each frame.
+    private static var alongs: [String: PathRelief.Along?] = [:]
+    /// The readers and the caches belong to one thread at a time: a path is read off the main thread (F7), the readout
+    /// at every frame of a move on it. Held for one altitude only, so that neither waits long for the other.
+    private static let lock = NSRecursiveLock()
 
-    /// *≈ 25 min*: the time to walk along `path` by the hiking clubs' rule (F3, the core's `Walking`), with the climb
-    /// read from the relief every 25 m, as Android's `walkMinutes`. `nil` where the relief does not cover the whole
-    /// way: no time rather than a wrong one.
-    static func walk(_ path: [LatLon]) -> String? {
+    private static func key(_ path: [LatLon]) -> String {
+        path.map { "\(Int(($0.lat * 10_000).rounded())),\(Int(($0.lon * 10_000).rounded()))" }.joined(separator: " ")
+    }
+
+    /// Climb, descent and ground profile along `path`, read on the path itself, a sample every 25 m (F7, the core's
+    /// `PathRelief`, as on Android); `nil` where the relief does not cover the whole way: no figure rather than a wrong one.
+    /// Blocks: for a short path (the straight measure) or off the main thread (`alongOffMain`).
+    static func along(_ path: [LatLon]) -> PathRelief.Along? {
         _ = watching
-        let key = path.map { "\(Int(($0.lat * 10_000).rounded())),\(Int(($0.lon * 10_000).rounded()))" }.joined(separator: " ")
-        if let known = walks[key] { return known }
-        var elevations: [KotlinDouble] = []
-        var length = 0.0
-        var whole = path.count > 1
-        for (a, b) in zip(path, path.dropFirst()) {
-            let meters = UtmProjection.shared.distanceMeters(a: a, b: b)
-            length += meters
-            if let part = profile(a, b, Int32(min(max(Int(meters / 25), 2), Int(samples)))) {
-                elevations += part.map { KotlinDouble(value: $0) }
-            } else {
-                whole = false
-            }
-        }
-        let text = whole ? Walking.shared.minutes(lengthMeters: length, climb: Terrain.shared.climb(elevations: elevations, threshold: 5))
-            .map { Walking.shared.text(minutes: $0.int32Value) } : nil
-        if walks.count >= 16 { walks = [:] }
-        walks[key] = .some(text)
-        return text
+        let key = key(path)
+        lock.lock()
+        let kept = alongs[key]
+        lock.unlock()
+        if let kept { return kept }
+        let read = PathRelief.shared.along(path: path) { elevation($0).map { KotlinDouble(value: $0) } }
+        lock.lock()
+        if alongs.count >= 16 { alongs = [:] }
+        alongs[key] = .some(read)
+        lock.unlock()
+        return read
+    }
+
+    /// The same, read off the main thread: a track has thousands of points.
+    static func alongOffMain(_ path: [LatLon]) async -> PathRelief.Along? {
+        await Task.detached(priority: .userInitiated) { along(path) }.value
+    }
+
+    /// *≈ 25 min*: the time to walk along `path` by the hiking clubs' rule (F3, the core's `Walking`); `nil` where the
+    /// relief does not cover the whole way: no time rather than a wrong one.
+    static func walk(_ path: [LatLon]) -> String? {
+        along(path).flatMap { Walking.shared.minutes(lengthMeters: $0.lengthMeters, climb: $0.climb) }
+            .map { Walking.shared.text(minutes: $0.int32Value) }
     }
 
     /// The altitude at `place`, from the uppermost map that covers it and has relief (D-53), as Android's readout.
     static func elevation(_ place: LatLon) -> Double? {
-        coverage().firstNotNil { map, coverage in
+        lock.lock()
+        defer { lock.unlock() }
+        return coverage().firstNotNil { map, coverage in
             coverage.covers(p: place) ? reader(MapFolder.file(map, .relief))?.elevation(place: place)?.doubleValue : nil
         }
     }
 
     private static var covered: [(String, MapCoverage)]?
     private static let watching = NotificationCenter.default.addObserver(forName: .mapsChanged, object: nil, queue: .main) { _ in
+        lock.lock()
         covered = nil
-        walks = [:]
+        alongs = [:] // a region downloaded fills a gap: the paths are read again
+        lock.unlock()
     }
 
     /// Each map's rectangle, top first, read again when the maps change: the readout asks at every frame of a move.
@@ -181,5 +198,32 @@ extension Sequence {
     func firstNotNil<T>(_ transform: (Element) -> T?) -> T? {
         for element in self { if let value = transform(element) { return value } }
         return nil
+    }
+}
+
+/// The ground along a line or a recorded track, as a filled profile, start on the left (F7): no line of sight, which
+/// has no meaning along a bend. The horizontal axis is the distance along the path.
+struct PathProfile: View {
+    let along: PathRelief.Along
+    let theme: MapTheme
+
+    var body: some View {
+        let p = Palette.of(theme)
+        Canvas { c, size in
+            let e = along.elevations.map(\.doubleValue), d = along.distances.map(\.doubleValue)
+            guard e.count > 1, let low = e.min(), let high = e.max(), let end = d.last, end > 0 else { return }
+            // A flat path would otherwise fill the whole height with a few metres of bumps.
+            let span = max(high - low, 20)
+            var path = Path()
+            path.move(to: CGPoint(x: 0, y: size.height))
+            for (m, at) in zip(e, d) {
+                path.addLine(to: CGPoint(x: size.width * CGFloat(at / end), y: size.height * CGFloat(1 - (m - low) / span)))
+            }
+            path.addLine(to: CGPoint(x: size.width, y: size.height))
+            path.closeSubpath()
+            c.fill(path, with: .color(p.ink.opacity(Double(Design.shared.GROUND_ALPHA))))
+        }
+        .frame(maxWidth: .infinity).frame(height: 54)
+        .accessibilityHidden(true)
     }
 }

@@ -1,6 +1,6 @@
 --- a/ios/OSTIE/MapScreen.swift
 +++ b/ios/OSTIE/MapScreen.swift
-@@ -34,6 +34,13 @@
+@@ -35,6 +35,13 @@
      @Environment(\.verticalSizeClass) private var height
  
      var body: some View {
@@ -14,7 +14,16 @@
          let theme = Maps.theme
          let palette = Palette.of(theme)
          let angles = AngleUnit.companion.read(saved: anglesName)
-@@ -221,6 +228,7 @@
+@@ -114,7 +121,7 @@
+             // The compass, always there: a touch brings north back up, a long one locks the map with north up (F7).
+             if !covered, !sheet {
+                 CompassButton(direction: here.direction, palette: palette, locked: northLock,
+-                              north: { here.map?.setDirection(0, animated: true) }, toggle: { NorthLock.toggle(here) })
++                              north: { Probe.norths += 1; here.map?.setDirection(0, animated: true) }, toggle: { Probe.locks += 1; NorthLock.toggle(here) })
+                     .padding(Look.gap)
+                     .padding(.trailing, side ? Look.sidePanel + 2 * Look.gap : 0)
+                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+@@ -223,6 +230,7 @@
      /// One step per touch, even in a quick row of them: while the last step still glides, the next one adds to its
      /// aim instead of to the level halfway there, which made a second touch look lost.
      private func zoom(_ by: Double) {
@@ -22,7 +31,7 @@
          guard let map = here.map else { return }
          let from = zoomAim.flatMap { Date().timeIntervalSince($0.at) < 0.6 ? $0.to : nil } ?? map.zoomLevel
          let to = min(max(from + by, map.minimumZoomLevel), map.maximumZoomLevel)
-@@ -470,6 +478,10 @@
+@@ -474,6 +482,10 @@
          // (MapLibre's heading indicator turns location on by itself: set only when location may start.)
          if [.authorizedWhenInUse, .authorizedAlways].contains(CLLocationManager().authorizationStatus) { Here.show(view) }
          here.map = view

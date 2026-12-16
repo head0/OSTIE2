@@ -415,7 +415,7 @@ Le texte ressemble à `OST1 1/2 EAE1 182000…2S87.` : seulement des majuscules 
 
 Le cap affiché est **magnétique** : c'est le chiffre que montre une boussole à main. Pour que la flèche soit juste, tiens le téléphone **à plat**, comme une boussole.
 
-**Verrou du nord.** Un appui long sur la boussole de la carte verrouille la carte avec le nord en haut de l'écran, en portrait comme en paysage : la boussole est toujours à l'écran, et un anneau dessus montre le verrou ; deux doigts ne tournent plus la carte. Un autre appui long déverrouille. Un appui court remet toujours la carte au nord. Le même interrupteur est *Verrou du nord* dans le menu, sous *Toutes les actions*. Il est gardé après un redémarrage.
+**Verrou du nord.** Un appui long sur la boussole de la carte verrouille la carte avec le nord en haut de l'écran, en portrait comme en paysage : la boussole est toujours à l'écran, et un anneau dessus montre le verrou ; deux doigts ne tournent plus la carte. Un autre appui long déverrouille. Un appui court remet toujours la carte au nord. Le même interrupteur est *Verrou du nord* dans le menu, sous *Toutes les actions*. Il est gardé après un redémarrage. Sur iPhone, avec VoiceOver, la boussole a l'action *Verrou du nord*, et la ligne du menu marche sans toucher l'écran.
 
 Le **contre-azimut** (sous la position) est l'azimut depuis moi plus ou moins un demi-tour : le chemin du retour sur la même ligne.
 

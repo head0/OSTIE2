@@ -55,6 +55,7 @@ struct PanelView: View {
     @AppStorage("theme") private var themeName = "DAY"
     @AppStorage("coordinate-format") var format = "MGRS"
     @AppStorage("grid") private var grid = true
+    @AppStorage(NorthLock.key) private var northLock = false
     @AppStorage("relief") private var relief = true
     @AppStorage("contours") private var contours = true
     /// The list of layers (D-104) as text; written by `setLayers`, which also builds the style again.
@@ -246,6 +247,10 @@ struct PanelView: View {
         line(tr("menu_grid"), value: grid ? tr("state_on") : tr("state_off")) {
             panel = nil
             grid.toggle()
+        }
+        line(tr("menu_north_lock"), value: northLock ? tr("state_on") : tr("state_off")) {
+            panel = nil
+            NorthLock.toggle(here)
         }
         line(tr("position_formats")) { if let place { panel = .formats(place) } }
         line(tr("settings")) { panel = .settings }
