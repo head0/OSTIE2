@@ -1,5 +1,6 @@
 package ostie.app
 
+import android.content.res.Configuration
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -7,18 +8,27 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ostie.core.app.Walking
+import ostie.core.design.Size
 import ostie.core.grid.AngleUnit
 import ostie.core.map.Terrain
 import kotlin.math.roundToInt
@@ -61,68 +71,112 @@ fun MeasurePanel(
             .background(Look.PANEL, Look.CORNERS)
             .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {
-        // The buttons sit beside the figures, not under them: in landscape the panel must stay above the zoom buttons.
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column {
-                BasicText(
-                    formatDistance(measure.distanceMeters),
-                    style = style.copy(fontSize = Look.FIGURE, fontWeight = FontWeight.Bold),
-                )
-                BasicText(
-                    stringResource(R.string.magnetic_bearing, angles.format(measure.magneticBearing)),
-                    style = style,
-                )
-                BasicText(stringResource(R.string.rings_every, formatDistance(measure.ringStepMeters)), style = style)
-            }
-            // The one clear action (F8): the measure stays on the map as it is, and a new one can start; or it ends.
-            // Keys reach both through the actions MEASURE_PLACE and MEASURE (a gamepad button, the menu) (D-44).
-            Column {
-                PlaceButton(stringResource(R.string.place_measure)) { onPlace(false) }
-                PlaceButton(stringResource(R.string.stop_measure), onStop)
-                measure.tieName?.let { PlaceButton(stringResource(R.string.place_tied, it)) { onPlace(true) } }
-            }
-        }
-        if (terrain != null) {
-            Profile(
-                terrain.elevations,
-                null,
-                terrain.sight,
-                Modifier.padding(vertical = 4.dp).size(width = 190.dp, height = 54.dp),
+        val figures: @Composable () -> Unit = {
+            BasicText(
+                formatDistance(measure.distanceMeters),
+                style = style.copy(fontSize = Look.FIGURE, fontWeight = FontWeight.Bold),
             )
             BasicText(
-                stringResource(R.string.climb, terrain.climb.up.roundToInt(), terrain.climb.down.roundToInt()),
+                stringResource(R.string.magnetic_bearing, angles.format(measure.magneticBearing)),
                 style = style,
             )
-            Walking.minutes(measure.distanceMeters, terrain.climb)?.let {
-                BasicText(stringResource(R.string.walk, Walking.text(it)), style = style)
+            BasicText(stringResource(R.string.rings_every, formatDistance(measure.ringStepMeters)), style = style)
+        }
+        val ground: @Composable () -> Unit = { if (terrain != null) Ground(terrain, measure.distanceMeters, style) }
+        // The one clear action (F8): the measure stays on the map as it is, and a new one can start; or it ends.
+        // Keys reach both through the actions MEASURE_PLACE and MEASURE (a gamepad button, the menu) (D-44).
+        val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val buttons: @Composable () -> Unit = {
+            val place = stringResource(R.string.place_measure)
+            val stop = stringResource(R.string.stop_measure)
+            val tie = measure.tieName?.let { stringResource(R.string.place_tied, it) }
+            if (landscape) {
+                Column(Modifier.widthIn(max = BUTTONS_WIDTH)) {
+                    PlaceButton(place, Modifier) { onPlace(false) }
+                    tie?.let { PlaceButton(it, Modifier) { onPlace(true) } }
+                    PlaceButton(stop, Modifier, onStop)
+                }
+            } else {
+                // Portrait: the two plain buttons share a line, as wide as the profile, to keep the panel short.
+                Column(Modifier.width(GROUND_WIDTH)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PlaceButton(place, Modifier.weight(1f)) { onPlace(false) }
+                        PlaceButton(stop, Modifier.weight(1f), onStop)
+                    }
+                    tie?.let { PlaceButton(it, Modifier) { onPlace(true) } }
+                }
             }
-            val blockedAt = terrain.sight.blockedAtMeters
-            BasicText(
-                if (blockedAt == null) {
-                    stringResource(R.string.sight_clear)
-                } else {
-                    stringResource(R.string.sight_blocked, formatDistance(blockedAt))
-                },
-                style = style.copy(fontWeight = FontWeight.Bold),
-            )
+        }
+        if (landscape) {
+            // Landscape is short: the buttons stand beside the figures so the panel stays above the zoom buttons.
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column {
+                    figures()
+                    ground()
+                }
+                buttons()
+            }
+        } else {
+            figures()
+            buttons()
+            ground()
         }
     }
 }
 
 @Composable
+private fun Ground(
+    terrain: TerrainInfo,
+    distanceMeters: Double,
+    style: TextStyle,
+) {
+    Profile(
+        terrain.elevations,
+        null,
+        terrain.sight,
+        Modifier.padding(vertical = 4.dp).size(width = GROUND_WIDTH, height = 54.dp),
+    )
+    BasicText(
+        stringResource(R.string.climb, terrain.climb.up.roundToInt(), terrain.climb.down.roundToInt()),
+        style = style,
+    )
+    Walking.minutes(distanceMeters, terrain.climb)?.let {
+        BasicText(stringResource(R.string.walk, Walking.text(it)), style = style)
+    }
+    val blockedAt = terrain.sight.blockedAtMeters
+    BasicText(
+        if (blockedAt == null) {
+            stringResource(R.string.sight_clear)
+        } else {
+            stringResource(R.string.sight_blocked, formatDistance(blockedAt))
+        },
+        style = style.copy(fontWeight = FontWeight.Bold),
+    )
+}
+
+private val BUTTONS_WIDTH = 170.dp
+private val GROUND_WIDTH = 190.dp
+
+@Composable
 private fun PlaceButton(
     text: String,
+    modifier: Modifier,
     onClick: () -> Unit,
 ) {
     BasicText(
         text,
         style = TextStyle(color = Look.TEXT, fontSize = Look.READOUT, fontWeight = FontWeight.Bold),
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
         modifier =
-            Modifier
+            modifier
                 .padding(bottom = 4.dp)
+                .fillMaxWidth()
+                .heightIn(min = Size.BUTTON.dp)
                 .border(1.dp, Look.TEXT, Look.CORNERS)
                 .clickable(onClick = onClick)
-                .padding(horizontal = 10.dp, vertical = 5.dp),
+                .padding(horizontal = 10.dp, vertical = 5.dp)
+                .wrapContentHeight(Alignment.CenterVertically),
     )
 }
 
