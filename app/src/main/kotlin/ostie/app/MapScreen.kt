@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import org.maplibre.android.maps.MapView
+import ostie.core.app.PathRelief
 import ostie.core.app.ReadoutItem
 import ostie.core.design.MapColours
 import ostie.core.grid.AngleUnit
@@ -134,6 +135,8 @@ fun MapScreen(
     fromMeTo: (LatLon) -> Pair<Double, Double>?,
     /** Minutes to walk along places, one place being the way from me (F3); `null` when not known. */
     walk: (List<LatLon>) -> Int?,
+    /** Climb, descent and profile along a path, leg by leg, `null` where the relief does not cover it (F7); slow, call it off the main thread. */
+    along: (List<LatLon>) -> PathRelief.Along?,
 ) {
     val chooser = maps.state
     val gap = with(LocalDensity.current) { PANELS_GAP.toPx() }
@@ -268,6 +271,7 @@ fun MapScreen(
                     formatPlace,
                     fromMeTo,
                     walk,
+                    along,
                     if (landscape) {
                         // The short menu takes the whole height, so that its six lines fit (docs/DESIGN.md).
                         val gap = if (library.screen == LibraryScreen.Menu) Dimension.SHORT_MENU_GAP else Dimension.GAP

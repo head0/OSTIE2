@@ -192,6 +192,10 @@
     <string name="menu_grid">Grille</string>
     <string name="menu_expert">Mode expert</string>
     <string name="menu_lock_screen">Sur verrouillage</string>
+    <string name="menu_north_lock">Verrou du nord</string>
+    <string name="north_locked">Carte verrouillée, nord en haut</string>
+    <string name="north_unlocked">Carte libre de tourner</string>
+    <string name="climb_unknown">Le relief ne couvre pas tout le chemin : pas de dénivelé, pas de profil.</string>
     <string name="state_on">oui</string>
     <string name="state_off">non</string>
     <string name="map_next_on_top">Carte dessus : %1$s</string>

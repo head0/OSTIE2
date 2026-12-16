@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -68,13 +69,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import ostie.core.Kinds
 import ostie.core.PointSymbols
 import ostie.core.app.Credit
 import ostie.core.app.Credits
 import ostie.core.app.LibraryTab
+import ostie.core.app.PathRelief
 import ostie.core.app.ReadoutItem
 import ostie.core.app.SkyPill
+import ostie.core.app.Walking
 import ostie.core.app.colourHex
 import ostie.core.app.formatSurface
 import ostie.core.app.length
@@ -92,6 +97,7 @@ import ostie.core.sky.offsetText
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlin.math.roundToInt
 import ostie.core.design.Size as Dimension
 
 /** A line of the mock-up: 54 dp, for gloves (D-64, point 9). The eye button beside a line is 60 dp wide. */
@@ -109,6 +115,7 @@ fun LibraryPanel(
     position: (LatLon) -> String,
     fromMe: (LatLon) -> Pair<Double, Double>?,
     walk: (List<LatLon>) -> Int?,
+    along: (List<LatLon>) -> PathRelief.Along?,
     modifier: Modifier = Modifier,
 ) {
     val s = lib.screen ?: return
@@ -162,7 +169,7 @@ fun LibraryPanel(
                     }
                 }
             is LibraryScreen.Lists -> ListScreen(lib, s.tab)
-            is LibraryScreen.Sheet -> if (o != null) SheetScreen(lib, o, position, fromMe, walk)
+            is LibraryScreen.Sheet -> if (o != null) SheetScreen(lib, o, position, fromMe, walk, along)
             is LibraryScreen.Rename -> RenameScreen(lib, s.text)
             LibraryScreen.Layers -> LayersScreen(lib)
             LibraryScreen.Settings -> SettingsScreen(lib, position)
@@ -325,6 +332,39 @@ private fun ColumnScope.ListScreen(
     }
 }
 
+/**
+ * Climb, descent, walking time and profile along a line or a recorded track (F7, D-108), read leg by leg off the
+ * main thread: a track has thousands of points. Where the relief does not cover the whole way, no figure.
+ */
+@Composable
+private fun PathSheet(
+    places: List<LatLon>,
+    along: (List<LatLon>) -> PathRelief.Along?,
+) {
+    val read by produceState<Pair<PathRelief.Along?, Boolean>>(null to false, places) {
+        value = withContext(Dispatchers.Default) { along(places) } to true
+    }
+    val (relief, done) = read
+    val pad = Modifier.padding(horizontal = Dimension.PANEL_PADDING.dp, vertical = 2.dp)
+    if (relief == null) {
+        if (done &&
+            places.size > 1
+        ) {
+            BasicText(stringResource(R.string.climb_unknown), style = smallStyle(), modifier = pad)
+        }
+        return
+    }
+    BasicText(
+        stringResource(R.string.climb, relief.climb.up.roundToInt(), relief.climb.down.roundToInt()),
+        style = smallStyle(),
+        modifier = pad,
+    )
+    Walking.minutes(relief.lengthMeters, relief.climb)?.let {
+        BasicText(stringResource(R.string.walk, Walking.text(it)), style = smallStyle(), modifier = pad)
+    }
+    Profile(relief.elevations, relief.distances, null, pad.height(54.dp).fillMaxWidth())
+}
+
 @Composable
 private fun ColumnScope.SheetScreen(
     lib: LibraryController,
@@ -332,6 +372,7 @@ private fun ColumnScope.SheetScreen(
     position: (LatLon) -> String,
     fromMe: (LatLon) -> Pair<Double, Double>?,
     walk: (List<LatLon>) -> Int?,
+    along: (List<LatLon>) -> PathRelief.Along?,
 ) {
     val places = placesOf(o)
     val area = o.kind == ostie.core.Kinds.AREA
@@ -365,7 +406,9 @@ private fun ColumnScope.SheetScreen(
         }
     }
     // The walking time (F3): from me to a point; along a line; around an area. None outside the relief.
-    if (o.kind != ostie.core.Kinds.TRACK && places.isNotEmpty()) {
+    if (o.kind == ostie.core.Kinds.TRACK || o.kind == ostie.core.Kinds.LINE) {
+        PathSheet(places, along)
+    } else if (places.isNotEmpty()) {
         val path = if (area) places + places.first() else places
         walk(path)?.let {
             BasicText(

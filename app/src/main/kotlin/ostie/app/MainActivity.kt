@@ -70,6 +70,7 @@ import ostie.core.Shapes
 import ostie.core.TrackRecorder
 import ostie.core.app.LastView
 import ostie.core.app.Numbers
+import ostie.core.app.PathRelief
 import ostie.core.app.ReadoutItem
 import ostie.core.app.SkyPill
 import ostie.core.app.Walking
@@ -254,6 +255,7 @@ class MainActivity : ComponentActivity() {
                     formatPlace = { coordinateFormat.format(it) },
                     fromMeTo = ::fromMeTo,
                     walk = ::walkMinutes,
+                    along = ::alongPath,
                 )
             }
         }
@@ -807,8 +809,23 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    /** The last walking times worked out, by their path rounded to about 10 m: a path is read once, not each frame. */
-    private val walks = LinkedHashMap<List<Pair<Int, Int>>, Int?>()
+    /** The last paths read, by their path rounded to about 10 m: a path is read once, not each frame. */
+    private val walks = LinkedHashMap<List<Pair<Int, Int>>, PathRelief.Along?>()
+
+    /**
+     * Climb, descent and profile along [path], leg by leg (F7, `PathRelief`); `null` where the relief does not cover
+     * the whole way. May run off the main thread (a track's sheet).
+     */
+    private fun alongPath(path: List<LatLon>): PathRelief.Along? {
+        val key = path.map { (it.lat * 10_000).roundToInt() to (it.lon * 10_000).roundToInt() }
+        synchronized(walks) { if (key in walks) return walks[key] }
+        val read = PathRelief.along(path, stack::profile)
+        synchronized(walks) {
+            if (walks.size >= WALKS_KEPT) walks.remove(walks.keys.first())
+            walks[key] = read
+        }
+        return read
+    }
 
     /**
      * Minutes to walk along [places] by the hiking clubs' rule (F3, `Walking`), with the climb read from the relief;
@@ -817,19 +834,8 @@ class MainActivity : ComponentActivity() {
      */
     private fun walkMinutes(places: List<LatLon>): Int? {
         val path = if (places.size == 1) listOf(myLocation ?: return null, places.single()) else places
-        val key = path.map { (it.lat * 10_000).roundToInt() to (it.lon * 10_000).roundToInt() }
-        if (key in walks) return walks[key]
-        val elevations = mutableListOf<Double>()
-        var known = true
-        for ((a, b) in path.zipWithNext()) {
-            val samples = (UtmProjection.distanceMeters(a, b) / WALK_STEP_METERS).toInt().coerceIn(2, PROFILE_SAMPLES)
-            val part = stack.profile(a, b, samples)
-            if (part == null) known = false else elevations += part
-        }
-        val minutes = if (known) Walking.minutes(length(path), Terrain.climb(elevations)) else null
-        if (walks.size >= WALKS_KEPT) walks.remove(walks.keys.first())
-        walks[key] = minutes
-        return minutes
+        val along = alongPath(path) ?: return null
+        return Walking.minutes(along.lengthMeters, along.climb)
     }
 
     /** True bearing minus the declination of the World Magnetic Model at `from`, computed offline. */
@@ -949,6 +955,7 @@ class MainActivity : ComponentActivity() {
             tracking = track.recording,
             grid = gridSetting.shown,
             lockScreen = lockScreenSetting.on,
+            northLock = northLock.on,
         )
 
     // --- Grid (F-15, D-48) ---
@@ -1567,6 +1574,7 @@ class MainActivity : ComponentActivity() {
             BuiltinModules.SETTINGS -> openSettings()
             BuiltinModules.NEXT_VIEW -> nextViewOfMaps()
             BuiltinModules.MAP_PANEL -> openLayers()
+            BuiltinModules.NORTH_LOCK -> toggleNorthLock()
             BuiltinModules.LOCK_SCREEN -> {
                 lockScreenSetting.on = !lockScreenSetting.on
                 applyLockScreen()
@@ -1671,6 +1679,7 @@ class MainActivity : ComponentActivity() {
         m.uiSettings.isLogoEnabled = false
         m.uiSettings.isAttributionEnabled = false
         paintCompass()
+        applyNorthLock(turnToNorth = false)
         // OSTIE opens where it was left (Hugo, 13/12/2026); the upper map is framed only the first time.
         val last = LastView.read(prefs.getString(LastView.KEY, null))
         last?.let {
@@ -1679,7 +1688,7 @@ class MainActivity : ComponentActivity() {
                     .Builder()
                     .target(LatLng(it.lat, it.lon))
                     .zoom(it.zoom)
-                    .bearing(it.bearing)
+                    .bearing(if (northLock.on) 0.0 else it.bearing)
                     .build()
         }
         lifecycleScope.launch {
@@ -1833,6 +1842,34 @@ class MainActivity : ComponentActivity() {
     }
 
     /** The map's compass, shown once the map is turned, in the theme's colours: a touch turns the map to north. */
+    private val northLock by lazy { NorthLockSetting(filesDir) }
+
+    private fun toggleNorthLock() {
+        northLock.on = !northLock.on
+        applyNorthLock(turnToNorth = true)
+        toast(getString(if (northLock.on) R.string.north_locked else R.string.north_unlocked), Toast.LENGTH_SHORT)
+    }
+
+    /**
+     * Locked: no two-finger turn, the map goes back to north, and the compass stays on screen to be pressed again
+     * (MapLibre hides it facing north). A long press on it locks or unlocks; a short one keeps its effect.
+     */
+    private fun applyNorthLock(turnToNorth: Boolean) {
+        val m = map ?: return
+        m.uiSettings.isRotateGesturesEnabled = !northLock.on
+        m.uiSettings.setCompassFadeFacingNorth(!northLock.on)
+        if (northLock.on && turnToNorth) m.animateCamera(CameraUpdateFactory.bearingTo(0.0))
+        if (northLock.on && !turnToNorth) m.moveCamera(CameraUpdateFactory.bearingTo(0.0))
+        paintCompass()
+        (0 until mapView.childCount)
+            .map(mapView::getChildAt)
+            .firstOrNull { it.javaClass.simpleName == "CompassView" }
+            ?.setOnLongClickListener {
+                toggleNorthLock()
+                true
+            }
+    }
+
     private fun paintCompass() {
         val m = map ?: return
         val size = (COMPASS_DP * resources.displayMetrics.density).toInt()
@@ -1854,6 +1891,13 @@ class MainActivity : ComponentActivity() {
         canvas.drawPath(half(r * 0.25f), paint)
         paint.color = Look.palette.muted.toArgb()
         canvas.drawPath(half(r * 1.75f), paint)
+        if (northLock.on) {
+            // Locked: a ring in the accent round the needle.
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = r * 0.16f
+            paint.color = Look.palette.accent.toArgb()
+            canvas.drawCircle(r, r, r - paint.strokeWidth / 2, paint)
+        }
         m.uiSettings.setCompassImage(BitmapDrawable(resources, image))
     }
 
@@ -1961,8 +2005,6 @@ class MainActivity : ComponentActivity() {
         const val RINGS_SOURCE = "ostie-point-rings"
         const val SECTORS_SOURCE = "ostie-point-sectors"
 
-        /** The relief is read every this many metres along a path for its walking time, at most [PROFILE_SAMPLES]. */
-        const val WALK_STEP_METERS = 25.0
         const val WALKS_KEPT = 16
         const val POINT_REACH_DP = 24
 

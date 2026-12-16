@@ -194,6 +194,10 @@
     <string name="menu_grid">Grid</string>
     <string name="menu_expert">Expert mode</string>
     <string name="menu_lock_screen">Over lock screen</string>
+    <string name="menu_north_lock">North lock</string>
+    <string name="north_locked">Map locked, north up</string>
+    <string name="north_unlocked">Map free to turn</string>
+    <string name="climb_unknown">The relief does not cover the whole way: no climb, no profile.</string>
     <string name="state_on">on</string>
     <string name="state_off">off</string>
     <string name="map_next_on_top">Map on top: %1$s</string>

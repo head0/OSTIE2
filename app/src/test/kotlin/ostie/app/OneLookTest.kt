@@ -48,6 +48,7 @@ class OneLookTest {
                 "FormatsPanel.kt" to 1, // the main button of a panel
                 "MapScreen.kt" to 2, // Actions, the edge of the readout
                 "Wheel.kt" to 1, // the chosen action
+                "MainActivity.kt" to 1, // the ring of a locked compass
             )
         val accent = Regex("""\bLook\.ACCENT\b|\bp\.accent\b|\bpalette\.accent\b""")
         val found =
