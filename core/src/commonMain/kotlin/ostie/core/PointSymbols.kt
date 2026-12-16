@@ -47,11 +47,14 @@ object PointSymbols {
     val hunt: List<PointSymbol> =
         listOf("high-seat", "hide", "game-seen", "shot", "blood", "found").map { PointSymbol(it) }
 
+    /** A house and a tent (D-111), in the general group; after the hunting symbols in the paste format's table. */
+    val home: List<PointSymbol> = listOf("base", "camp").map { PointSymbol(it) }
+
     /**
      * Every symbol, in the order of the paste format's table (ADR 0006): new ones are added at the end only, so that
      * an older text still reads, and an older version reads a newer symbol as a plain point.
      */
-    val all: List<PointSymbol> = simple + nato + hunt
+    val all: List<PointSymbol> = simple + nato + hunt + home
 
     /** `null` for an id this version does not know: the point is then shown as a plain dot. */
     fun find(id: String?): PointSymbol? = all.firstOrNull { it.id == id }
@@ -59,7 +62,7 @@ object PointSymbols {
     /** The groups of the symbol panel, in order (U5): each is drawn under its section label. */
     val groups: List<SymbolGroup> =
         listOf(
-            SymbolGroup(SymbolGroup.EVERYDAY, simple.map { it.id }),
+            SymbolGroup(SymbolGroup.EVERYDAY, (simple + home).map { it.id }),
             SymbolGroup(SymbolGroup.HUNT, hunt.map { it.id } + "vehicle"),
             SymbolGroup(SymbolGroup.NATO, nato.map { it.id }),
             SymbolGroup(SymbolGroup.OWN, listOf(CUSTOM)),

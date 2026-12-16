@@ -6,6 +6,7 @@ import ostie.core.HybridClock
 import ostie.core.Kinds
 import ostie.core.LinePath
 import ostie.core.ObjectId
+import ostie.core.PlacedMeasures
 import ostie.core.Session
 import ostie.core.grid.LatLon
 import ostie.core.io.SessionFile
@@ -53,6 +54,22 @@ class LibraryTest {
         assertEquals(45.0, list[0].bearingDegrees)
         assertNull(list[0].length)
         assertTrue(list.all { it.shown })
+    }
+
+    @Test
+    fun F8_placedMeasuresAreListedApartFromThePoints() {
+        val seat = point("Seat", 49.81, 6.30)
+        val m = PlacedMeasures.place(session, LatLon(49.80, 6.30), LatLon(49.81, 6.30), listOf(100, 200), "Measure 1")
+        PlacedMeasures.tie(session, m, seat)
+
+        assertEquals(listOf(seat), items(LibraryTab.POINTS).map { it.id })
+        val listed = items(LibraryTab.MEASURES).single()
+        assertEquals(m, listed.id)
+        assertEquals(listOf(100, 200), listed.rings)
+        assertEquals("Seat", listed.tiedTo)
+        // Tied to the seat, its start is the seat: the other end is the 49.81 it was placed at.
+        assertEquals(0.0, listed.length!!, 1.0)
+        assertEquals(LibraryTab.MEASURES, LibraryTab.of(Kinds.MEASURE))
     }
 
     @Test

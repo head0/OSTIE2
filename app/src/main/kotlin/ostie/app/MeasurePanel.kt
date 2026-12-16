@@ -2,6 +2,8 @@ package ostie.app
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,6 +28,8 @@ data class MeasureInfo(
     val magneticBearing: Double,
     /** Distance between two range rings around the starting point. */
     val ringStepMeters: Double,
+    /** The point the measure started on, to offer *Place, tied to it* (F8, D-111); `null` when it started on none. */
+    val tieName: String? = null,
 )
 
 /** The ground along the measure (D-19): altitudes at regular steps, climb and line of sight. */
@@ -44,6 +48,7 @@ fun MeasurePanel(
     measure: MeasureInfo,
     terrain: TerrainInfo?,
     angles: AngleUnit,
+    onPlace: (tie: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val style = TextStyle(color = Look.TEXT, fontSize = Look.READOUT, fontFeatureSettings = Look.DIGITS)
@@ -59,6 +64,9 @@ fun MeasurePanel(
         )
         BasicText(stringResource(R.string.magnetic_bearing, angles.format(measure.magneticBearing)), style = style)
         BasicText(stringResource(R.string.rings_every, formatDistance(measure.ringStepMeters)), style = style)
+        // The one clear action (F8): the measure stays on the map as it is, and a new one can start.
+        PlaceButton(stringResource(R.string.place_measure)) { onPlace(false) }
+        measure.tieName?.let { PlaceButton(stringResource(R.string.place_tied, it)) { onPlace(true) } }
         if (terrain != null) {
             Profile(
                 terrain.elevations,
@@ -84,6 +92,23 @@ fun MeasurePanel(
             )
         }
     }
+}
+
+@Composable
+private fun PlaceButton(
+    text: String,
+    onClick: () -> Unit,
+) {
+    BasicText(
+        text,
+        style = TextStyle(color = Look.TEXT, fontSize = Look.READOUT, fontWeight = FontWeight.Bold),
+        modifier =
+            Modifier
+                .padding(top = 4.dp)
+                .border(1.dp, Look.TEXT, Look.CORNERS)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+    )
 }
 
 /**

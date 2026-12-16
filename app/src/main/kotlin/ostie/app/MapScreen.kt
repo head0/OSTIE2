@@ -104,6 +104,7 @@ fun MapScreen(
     onOpenFormats: () -> Unit,
     measure: MeasureInfo?,
     terrain: TerrainInfo?,
+    onPlaceMeasure: (tie: Boolean) -> Unit,
     menuGroups: List<MenuGroup>,
     menuLines: List<MenuLine>?,
     menuSelected: Int,
@@ -221,7 +222,7 @@ fun MapScreen(
                 if (!panelOpen && (nav != null || measure != null)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (nav != null) NavPanel(nav, readout.angles)
-                        if (measure != null) MeasurePanel(measure, terrain, readout.angles)
+                        if (measure != null) MeasurePanel(measure, terrain, readout.angles, onPlaceMeasure)
                     }
                 }
             }

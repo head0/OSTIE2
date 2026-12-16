@@ -68,6 +68,12 @@ object Fields {
 
     /** The sector drawn from a point (F4, D-98): `from to range`, see [PointSector]. */
     const val SECTOR = "sector"
+
+    /** The other end of a placed measure (F8, D-111): `lat,lon`, see [PlacedMeasures]. Absent: a measure of no length. */
+    const val END = "end"
+
+    /** The point a placed measure is tied to (F8, D-111): that point's object id. Absent or empty: not tied. */
+    const val TIED = "tied"
 }
 
 /** Basic object kinds. */
@@ -75,6 +81,8 @@ object Kinds {
     const val POI = "poi"
     const val NOTE = "note"
     const val TRACK = "track"
+
+    /** A measure placed on the map (F8, D-111), see [PlacedMeasures]. */
     const val MEASURE = "measure"
 
     /** A line drawn by hand (F-20). Its points are kept like a track's, see [LinePath]. */

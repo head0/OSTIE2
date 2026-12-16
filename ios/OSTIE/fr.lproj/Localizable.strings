@@ -103,7 +103,7 @@
 "group_switzerland" = "Suisse";
 "group_test" = "Cartes de test";
 "hide_all" = "Tout masquer";
-"hunt_point" = "Affût";
+"ios_hunt_point" = "Affût";
 "import_file" = "Importer un fichier carte…";
 "ios_add_source_title" = "Ajouter une source de carte";
 "ios_cut_keep_open" = "Garde OSTIE à l'écran : la découpe attend quand tu quittes OSTIE, et reprend quand tu reviens.";
@@ -374,7 +374,7 @@
 "what_i_see" = "Ce que je vois";
 "wheel_area" = "Zone";
 "wheel_copy" = "Copier position";
-"wheel_end_measure" = "Fin de mesure";
+"ios_wheel_end_measure" = "Fin de mesure";
 "wheel_go_there" = "Y aller";
 "wheel_keep" = "Garder la carte";
 "wheel_keep_as_line" = "Garder en ligne";

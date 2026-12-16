@@ -75,7 +75,8 @@ fun wheelLabel(
     when {
         action == WheelAction.POINT && s.onPoint -> R.string.wheel_open
         action == WheelAction.GO_THERE && s.navigating -> R.string.wheel_stop_guiding
-        action == WheelAction.MEASURE && s.measuring -> R.string.wheel_end_measure
+        // A measure running: the ruler places it (F8); stopping it without is a line of All actions.
+        action == WheelAction.MEASURE && s.measuring -> R.string.wheel_place_measure
         // A measure running: *Line* keeps it as a line (block L1).
         action == WheelAction.LINE && s.measuring -> R.string.wheel_keep_as_line
         action == WheelAction.TRACK && s.tracking -> R.string.wheel_stop_track

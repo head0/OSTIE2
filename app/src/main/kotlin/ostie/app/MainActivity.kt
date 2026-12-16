@@ -61,6 +61,7 @@ import ostie.core.HybridClock
 import ostie.core.Kinds
 import ostie.core.MapObject
 import ostie.core.ObjectId
+import ostie.core.PlacedMeasures
 import ostie.core.PointEdits
 import ostie.core.PointRings
 import ostie.core.PointSector
@@ -228,6 +229,7 @@ class MainActivity : ComponentActivity() {
                     onOpenFormats = ::openFormats,
                     measure = measure,
                     terrain = terrain,
+                    onPlaceMeasure = { placeMeasure(it) },
                     menuGroups = menuGroups(),
                     menuLines = menu?.let { menuActions().map { menuLine(it, menuState()) } },
                     menuSelected = menu ?: 0,
@@ -418,6 +420,7 @@ class MainActivity : ComponentActivity() {
             it.addShapes(DRAFT_SOURCE, draftFeatures(draw.state))
             it.addSectors(SECTORS_SOURCE, sectorsNow(), resources.displayMetrics.density)
             it.addPointRings(RINGS_SOURCE, ringFeatures(pois()))
+            it.addPlacedMeasures(PLACED_SOURCE, placedNow())
             it.addPoints(POINTS_SOURCE, pois(), resources.displayMetrics.density)
             it.addLine(
                 FRAME_SOURCE,
@@ -853,16 +856,54 @@ class MainActivity : ComponentActivity() {
 
     // --- Measure (F-19) ---
 
-    // shortcut: a measure lives on the screen only; save it in the session (Kinds.MEASURE) when
-    // measures must be kept or shared.
+    // The measure being made lives on the screen only. *Place* (F8) makes it an object of the session.
     private var measureFrom: LatLon? = null
+
+    /** The point under the crosshair when the measure started: offered, never taken, as a tie (D-111). */
+    private var measureTie: ObjectId? = null
     private var measure by mutableStateOf<MeasureInfo?>(null)
 
     /** Starts measuring from the place under the crosshair, or stops. */
     private fun toggleMeasure() {
-        measureFrom = if (measureFrom == null) crosshair() else null
+        val starting = measureFrom == null
+        measureFrom = if (starting) crosshair() else null
+        measureTie = if (starting) pointUnderCrosshair()?.id else null
         updateMeasure()
         updateTerrain()
+    }
+
+    /**
+     * *Place the measure* (F8): it stays on the map with its circles, the running one ends and a new one can start at
+     * once. From the start to the crosshair, or circles only round the start when they are the same place. With [tie],
+     * its start is the point it started on.
+     */
+    private fun placeMeasure(tie: Boolean = false) {
+        val from = measureFrom ?: return toast(getString(R.string.measure_first))
+        val to = crosshair()
+        val long = to != null && UtmProjection.distanceMeters(from, to) >= 1
+        val name = getString(R.string.placed_measure_name, PlacedMeasures.nextNumber(session.state().objects.values))
+        val id = PlacedMeasures.place(session, from, to.takeIf { long }, PlacedMeasures.autoCircles(autoStep()), name)
+        measureTie?.takeIf { tie }?.let { PlacedMeasures.tie(session, id, it) }
+        saveSession()
+        toggleMeasure()
+        refreshMeasures()
+        toast(getString(R.string.measure_placed, name))
+    }
+
+    /** The measures placed and shown, as the map draws them. */
+    private fun placedNow(): FeatureCollection {
+        val objects = session.state().objects
+        return placedFeatures(objects.values.filter { it.kind == Kinds.MEASURE && it.id !in library.hidden }, objects)
+    }
+
+    private fun refreshMeasures() {
+        map?.style?.getSourceAs<GeoJsonSource>(PLACED_SOURCE)?.setGeoJson(placedNow())
+    }
+
+    /** Round distances, close enough that two rings at least fit on the screen. */
+    private fun autoStep(): Double {
+        val visible = map?.projection?.visibleRegion?.latLngBounds ?: return DEFAULT_RING_STEP_M
+        return RangeRings.step((visible.latitudeNorth - visible.latitudeSouth) * METERS_PER_DEGREE / 4)
     }
 
     // --- Relief (D-19): altitude, elevation profile, line of sight ---
@@ -890,19 +931,18 @@ class MainActivity : ComponentActivity() {
     private fun updateMeasure() {
         val from = measureFrom
         val to = crosshair()
-        val visible = map?.projection?.visibleRegion?.latLngBounds
         val lines =
-            if (from == null || to == null || visible == null) {
+            if (from == null || to == null || map?.projection == null) {
                 measure = null
                 emptyList()
             } else {
-                // Round distances, close enough that two rings at least fit on the screen.
-                val step = RangeRings.step((visible.latitudeNorth - visible.latitudeSouth) * METERS_PER_DEGREE / 4)
+                val step = autoStep()
                 measure =
                     MeasureInfo(
                         UtmProjection.distanceMeters(from, to),
                         magneticBearing(from, to),
                         step,
+                        measureTie?.let { session.state().objects[it] }?.let { it.name.orEmpty().ifBlank { "·" } },
                     )
                 (1..RINGS).map { RangeRings.ring(from, it * step) } + listOf(listOf(from, to))
             }
@@ -1034,8 +1074,6 @@ class MainActivity : ComponentActivity() {
 
                 override fun openAllActions() = this@MainActivity.openAllActions()
 
-                override fun dropHuntPoint() = this@MainActivity.dropHuntPoint()
-
                 override fun goThere(place: LatLon) = navigateTo(place)
 
                 override fun seeOnMap(places: List<LatLon>) = showOnMap(places)
@@ -1050,6 +1088,9 @@ class MainActivity : ComponentActivity() {
                 ) {
                     if (o.kind == Kinds.POI) {
                         points.update(o.id, mapOf(Fields.NAME to name))
+                    } else if (o.kind == Kinds.MEASURE) {
+                        session.update(o.id, mapOf(Fields.NAME to name))
+                        saveSession()
                     } else {
                         session.update(o.id, mapOf(Fields.NAME to name))
                         saveSession()
@@ -1071,6 +1112,11 @@ class MainActivity : ComponentActivity() {
                         points.delete(o.id)
                         refreshPoints()
                         toast(getString(R.string.point_deleted))
+                    } else if (o.kind == Kinds.MEASURE) {
+                        session.delete(o.id)
+                        saveSession()
+                        refreshMeasures()
+                        toast(getString(R.string.measure_deleted, o.name.orEmpty()))
                     } else if (o.kind == Kinds.LINE || o.kind == Kinds.AREA) {
                         session.delete(o.id)
                         saveSession()
@@ -1083,6 +1129,31 @@ class MainActivity : ComponentActivity() {
                         refreshTracks()
                         toast(getString(R.string.track_deleted))
                     }
+                }
+
+                override fun setCircles(
+                    o: MapObject,
+                    circles: List<Int>,
+                ) {
+                    session.update(o.id, mapOf(Fields.RINGS to PointRings.write(circles)))
+                    saveSession()
+                    refreshMeasures()
+                }
+
+                override fun autoStep() = this@MainActivity.autoStep()
+
+                override fun tieMeasure(o: MapObject) {
+                    val point = pointUnderCrosshair() ?: return toast(getString(R.string.measure_no_point))
+                    PlacedMeasures.tie(session, o.id, point.id)
+                    saveSession()
+                    refreshMeasures()
+                    toast(getString(R.string.measure_tied, point.name.orEmpty()))
+                }
+
+                override fun untieMeasure(o: MapObject) {
+                    PlacedMeasures.untie(session, o.id)
+                    saveSession()
+                    refreshMeasures()
                 }
 
                 override fun drawSector(point: MapObject) = startSector(point)
@@ -1102,6 +1173,7 @@ class MainActivity : ComponentActivity() {
                     refreshPoints()
                     refreshTracks()
                     refreshShapes()
+                    refreshMeasures()
                 }
 
                 override fun layers() =
@@ -1401,7 +1473,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
             WheelAction.GO_THERE -> toggleNavigation()
-            WheelAction.MEASURE -> toggleMeasure()
+            // A measure running: the ruler places it (F8); stopping it without is in All actions.
+            WheelAction.MEASURE -> if (measureFrom != null) placeMeasure() else toggleMeasure()
             WheelAction.LINE -> if (measureFrom != null) keepMeasureAsLine() else startDrawing(Kinds.LINE)
             WheelAction.AREA -> startDrawing(Kinds.AREA)
             WheelAction.KEEP_MAP -> keepArea()
@@ -1562,7 +1635,6 @@ class MainActivity : ComponentActivity() {
     private fun perform(actionId: String) {
         when (actionId) {
             BuiltinModules.DROP_POINT -> dropPointAtCenter()
-            BuiltinModules.HUNT_POINT -> dropHuntPoint()
             BuiltinModules.NEXT_MAP -> nextMapOnTop()
             BuiltinModules.RECENTER -> recenter()
             BuiltinModules.NAVIGATE -> toggleNavigation()
@@ -1570,6 +1642,7 @@ class MainActivity : ComponentActivity() {
             BuiltinModules.SEARCH -> openSearch()
             BuiltinModules.POSITION_FORMATS -> openFormats()
             BuiltinModules.MEASURE -> toggleMeasure()
+            BuiltinModules.MEASURE_PLACE -> placeMeasure()
             BuiltinModules.TRACK -> toggleTrack()
             BuiltinModules.POINT_SYMBOL -> openSymbols()
             BuiltinModules.MENU -> openMenu()
@@ -1586,15 +1659,6 @@ class MainActivity : ComponentActivity() {
             // Every action the registry binds is handled above.
             else -> Unit
         }
-    }
-
-    /** The short menu's hunting point: the drop below with the hunt's *hide*, then its sheet, Rings and Sector first. */
-    private fun dropHuntPoint() {
-        val id = dropPointAtCenter(PointSymbols.fields("hide", "", change = false)) ?: return
-        val point = session.state().objects[id] ?: return
-        closePanels()
-        keyCatcher.requestFocus()
-        library.openSheet(point, huntFirst = true)
     }
 
     /** Drops a point under the crosshair: a plain one, unless the symbol panel gives its fields. */
@@ -1917,6 +1981,8 @@ class MainActivity : ComponentActivity() {
 
     private fun refreshPoints() {
         val density = resources.displayMetrics.density
+        // A tied measure follows its point.
+        refreshMeasures()
         map?.style?.let {
             it.getSourceAs<GeoJsonSource>(RINGS_SOURCE)?.setGeoJson(ringFeatures(pois()))
             it.getSourceAs<GeoJsonSource>(SECTORS_SOURCE)?.setGeoJson(sectorsNow())
@@ -1990,6 +2056,7 @@ class MainActivity : ComponentActivity() {
         // what was going on must go on, not stop without a word.
         track.id?.let { outState.putString(TRACK_KEY, it.value) }
         measureFrom?.let { outState.putDoubleArray(MEASURE_KEY, doubleArrayOf(it.lat, it.lon)) }
+        measureTie?.let { outState.putString(MEASURE_TIE_KEY, it.value) }
         navTarget?.let { outState.putDoubleArray(TARGET_KEY, doubleArrayOf(it.lat, it.lon)) }
     }
 
@@ -1999,6 +2066,7 @@ class MainActivity : ComponentActivity() {
 
         fun place(key: String) = saved.getDoubleArray(key)?.let { runCatching { LatLon(it[0], it[1]) }.getOrNull() }
         measureFrom = place(MEASURE_KEY)
+        measureTie = saved.getString(MEASURE_TIE_KEY)?.let(::ObjectId)
         navTarget = place(TARGET_KEY)
         saved.getString(TRACK_KEY)?.let { track.resume(ObjectId(it)) }
     }
@@ -2019,6 +2087,7 @@ class MainActivity : ComponentActivity() {
         const val MAX_GLYPH = 8
         const val ME_SOURCE = "ostie-me"
         const val MEASURE_SOURCE = "ostie-measure"
+        const val PLACED_SOURCE = "ostie-placed-measures"
         const val PROFILE_SAMPLES = 120
         const val TRACKS_SOURCE = "ostie-tracks"
         const val SHAPES_SOURCE = "ostie-shapes"
@@ -2028,6 +2097,7 @@ class MainActivity : ComponentActivity() {
         const val PAN_STEP_DP = 24f
         const val FRAME_SOURCE = "ostie-keep-frame"
         const val RINGS = 4
+        const val DEFAULT_RING_STEP_M = 100.0
         const val METERS_PER_DEGREE = 111_320.0
         const val TARGET_SOURCE = "ostie-target"
         const val FRAME_PADDING_PX = 32
@@ -2038,6 +2108,7 @@ class MainActivity : ComponentActivity() {
         const val HUNTING_OFFSET_KEY = "huntingOffset"
         const val TRACK_KEY = "track"
         const val MEASURE_KEY = "measure-from"
+        const val MEASURE_TIE_KEY = "measure-tie"
         const val TARGET_KEY = "nav-target"
 
         // How long after the style is up a crash still counts as one of the drawing (D-63).

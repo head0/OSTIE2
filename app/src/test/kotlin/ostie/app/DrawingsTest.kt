@@ -22,7 +22,7 @@ class DrawingsTest {
     @Test
     fun U5_everySymbolOfTheCoreHasItsDrawingAndAndroidDrawsIt() {
         val ids = PointSymbols.all.map { it.id }.filter { it != PointSymbols.POINT && !it.startsWith("nato.") }
-        assertEquals(14, ids.size)
+        assertEquals(16, ids.size)
         val files = svg("symbols").map { it.nameWithoutExtension }
         assertEquals(ids.map { "sym_" + it.replace('-', '_') }.sorted(), files.sorted())
         val code = File("src/main/kotlin/ostie/app/SymbolIcons.kt").readText()

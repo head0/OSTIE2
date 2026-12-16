@@ -57,13 +57,12 @@ class LibraryTest {
     @Test
     fun theShortMenuLeadsToMyThingsMyMapsAndEveryOtherAction() {
         assertEquals(
-            listOf("My points and tracks", "Stand", "Send or paste", "My maps", "Settings", "All actions"),
+            listOf("My points and tracks", "Send or paste", "My maps", "Settings", "All actions"),
             ShortMenuLine.entries.map { textOf(it.label) },
         )
         assertEquals(
             listOf(
                 "Mes points et traces",
-                "Affût",
                 "Envoyer ou coller",
                 "Mes cartes",
                 "Réglages",
@@ -171,13 +170,6 @@ class LibraryTest {
                     did += "all"
                 }
 
-                // As MainActivity does: the drop, then the sheet.
-                override fun dropHuntPoint() {
-                    did += "hunt"
-                    val id = point("Point 1", 49.801, 6.30)
-                    openHuntSheet(session.state().objects.getValue(id))
-                }
-
                 override fun goThere(place: LatLon) {
                     did += "go"
                 }
@@ -217,6 +209,23 @@ class LibraryTest {
                     rings: List<Int>,
                 ) {
                     session.update(o.id, mapOf(Fields.RINGS to ostie.core.PointRings.write(rings)))
+                }
+
+                override fun setCircles(
+                    o: MapObject,
+                    circles: List<Int>,
+                ) {
+                    session.update(o.id, mapOf(Fields.RINGS to ostie.core.PointRings.write(circles)))
+                }
+
+                override fun autoStep() = 250.0
+
+                override fun tieMeasure(o: MapObject) {
+                    did += "tie"
+                }
+
+                override fun untieMeasure(o: MapObject) {
+                    ostie.core.PlacedMeasures.untie(session, o.id)
                 }
 
                 override fun drawSector(point: MapObject) {
@@ -295,30 +304,54 @@ class LibraryTest {
 
     private fun keys(vararg codes: Int) = codes.forEach { lib.handleKey(it) }
 
-    private fun openHuntSheet(o: MapObject) {
-        lib.openSheet(o, huntFirst = true)
+    @Test
+    fun D111_standLeavesBothMenusAndEveryPointKeepsItsRingsAndSector() {
+        assertEquals(5, ShortMenuLine.entries.size)
+        assertTrue(menuActions().none { it.contains("hunt") })
+        val o = point("Point 1", 49.801, 6.30).let { session.state().objects.getValue(it) }
+        assertTrue(lib.actions(o).containsAll(listOf(SheetAction.RINGS, SheetAction.SECTOR)))
     }
 
     @Test
-    fun theHuntingPointOfTheShortMenuOpensItsSheetOnRingsThenSector() {
-        lib.openMenu(ShortMenuLine.HUNT_POINT.ordinal)
+    fun F8_aPlacedMeasureHasItsOwnListAndASheetWithoutTouch() {
+        val seat = point("Seat", 49.801, 6.30)
+        val m =
+            ostie.core.PlacedMeasures.place(
+                session,
+                LatLon(49.80, 6.30),
+                LatLon(49.81, 6.30),
+                listOf(100, 200),
+                "Measure 1",
+            )
+        // Left and right walk the tabs: points, tracks, lines, measures.
+        lib.setTab(LibraryTab.SHAPES)
+        keys(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals(LibraryTab.MEASURES, (lib.screen as LibraryScreen.Lists).tab)
+        assertEquals(listOf(m), lib.items(LibraryTab.MEASURES).map { it.id })
+        assertEquals(listOf(seat), lib.items(LibraryTab.POINTS).map { it.id })
+
         keys(KeyEvent.KEYCODE_DPAD_CENTER)
-        assertEquals(listOf("hunt"), did)
-        val sheet = lib.screen as LibraryScreen.Sheet
-        val o = lib.objectOf(sheet.id)!!
-        assertEquals(listOf(SheetAction.RINGS, SheetAction.SECTOR), lib.actions(o).take(2))
-        // Every other line of a point's sheet is still there, in its order.
-        assertEquals(sheetActions(LibraryTab.POINTS, canDelete = true).toSet(), lib.actions(o).toSet())
-        // A at once sets the first rings; down then A draws the sector.
-        keys(KeyEvent.KEYCODE_DPAD_CENTER)
-        assertEquals("50 100", lib.objectOf(sheet.id)!!.fields[Fields.RINGS])
+        val o = lib.objectOf(m)!!
+        assertEquals(
+            listOf(
+                SheetAction.SEE_ON_MAP,
+                SheetAction.CIRCLES,
+                SheetAction.TIE,
+                SheetAction.RENAME,
+                SheetAction.ON_MAP,
+                SheetAction.DELETE,
+            ),
+            lib.actions(o),
+        )
+        // Circles: each press the next set; Tie asks the host for the point at the crosshair; Untie after a tie.
         keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
-        assertEquals(listOf("hunt", "sector"), did)
-        // The same point opened from its list keeps the usual order.
-        lib.openSheet(o)
-        assertEquals(SheetAction.GO_THERE, lib.actions(o).first())
-        // In All actions too, under Points and measures.
-        assertTrue(ostie.core.module.BuiltinModules.HUNT_POINT in menuGroups()[1].actions)
+        assertEquals("100 200 300", lib.objectOf(m)!!.fields[Fields.RINGS])
+        ostie.core.PlacedMeasures.tie(session, m, seat)
+        assertEquals(SheetAction.UNTIE, lib.actions(lib.objectOf(m)!!)[2])
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertNull(lib.objectOf(m)!!.fields[Fields.TIED])
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(listOf("tie"), did)
     }
 
     @Test
@@ -465,9 +498,8 @@ class LibraryTest {
     @Test
     fun I4_settingsWithKeysOnly() {
         lib.openMenu()
-        // Settings is the fifth line of the short menu; it opens on the theme in use.
+        // Settings is the fourth line of the short menu; it opens on the theme in use.
         keys(
-            KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_DOWN,
@@ -576,7 +608,10 @@ class LibraryTest {
         point("Point 1", 49.80, 6.30)
         session.createObject(Kinds.TRACK, mapOf(Fields.NAME to "Track 1"))
 
-        assertEquals(listOf(LibraryTab.POINTS, LibraryTab.TRACKS, LibraryTab.SHAPES), LibraryTab.entries)
+        assertEquals(
+            listOf(LibraryTab.POINTS, LibraryTab.TRACKS, LibraryTab.SHAPES, LibraryTab.MEASURES),
+            LibraryTab.entries,
+        )
         val list = items(LibraryTab.SHAPES)
         assertEquals(listOf(line, area), list.map { it.id })
         assertEquals(111.0, list[0].length!!, 1.0)

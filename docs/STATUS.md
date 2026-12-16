@@ -5,7 +5,17 @@
 
 ## Next blocks: F7, F8, then F9 (D-108, D-109, 16/12/2026)
 
-F7: climb, descent and profile along a line or a track, and the north lock. F8: measures that stay on the map, *Stand* out of the short menu. F9: a drawn line can be edited. All on both phones, in `PLAN-phase2.md`. F8 and F9 wait for Hugo's word.
+F7: climb, descent and profile along a line or a track, and the north lock. F8: measures that stay on the map, *Stand* out of the short menu. F9: a drawn line can be edited. All on both phones, in `PLAN-phase2.md`. F8 is done in code on Android (below); F9 waits for Hugo's word.
+
+### F8, done in code on Android (16/12/2026); the iPhone is next
+
+**Done on Android:** placed measures (`PlacedMeasures` in the core): *Place the measure* on the measure panel, in the wheel (the ruler places while a measure runs) and in *All actions*; several at once, zero length allowed; circles cycle through a point's ring sets then the automatic spacing; named *Measure n*; 4th tab *Measures* in *My points and tracks* with a sheet (see on map, circles, tie/untie, rename, on the map, delete); tied to a point (proposed as *Place, tied to X* when the measure started on a point, or from the sheet), follows it when moved, stays untied at the last place when the point is deleted; kept after a restart; *Stand* gone from the short menu and *All actions*; symbols *Base* and *Camp* (paste numbers 32, 33). Screenshots: [`screenshots-f8/`](../screenshots-f8/). Format: `docs/formats/objects.md` (kind `measure`, fields `end`, `tied`, `rings`). Measures are not sent in the paste text (ADR 0006 unchanged); the Send and paste screen says so.
+
+**What the iPhone session must do, with the core names:**
+- Core: `PlacedMeasures` (`place`, `tie`, `untie`, `release`, `start`, `end`, `tiedTo`, `length`, `rings`, `nextCircles`, `circleChoices`, `autoCircles`, `nextNumber`); `LibraryTab.MEASURES`; `libraryItems` gives `rings` and `tiedTo`; `placesOf(o, objects)` takes the objects; `Fields.END`, `Fields.TIED`; `PointEdits.delete` already releases tied measures; `PointSymbols.home` (`base`, `camp`); `MapColours.PLACED*`; `BuiltinModules.MEASURE_PLACE` replaces `HUNT_POINT`.
+- Draw `drawings/symbols/sym_base.svg` and `sym_camp.svg` (strings `sym_base`, `sym_camp`), add the symbols to the panel's *Everyday* group.
+- Remove *Stand* from the menus and the wheel; delete the keys `ios_hunt_point` and `ios_wheel_end_measure` (I renamed them with `ios_` so the words test stays green); the wheel's ruler places while a measure runs.
+- 4th tab *Measures* with the sheet above, the measure panel's *Place* buttons, the placed layer (under the points, over the rings) and the note on the Send screen. Strings: see the new keys in `values/strings.xml` (`place_measure`, `place_tied`, `tab_measures`, `circles`, `tie_to_point`, `untie`, `tied_to`, `measures_not_sent`…).
 
 ### F7, done in code on both phones (16/12/2026)
 
