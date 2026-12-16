@@ -5,7 +5,20 @@
 
 ## Next blocks: F7, F8, then F9 (D-108, D-109, 16/12/2026)
 
-F7: climb, descent and profile along a line or a track, and the north lock. F8: measures that stay on the map, *Stand* out of the short menu. F9: a drawn line can be edited. All on both phones, in `PLAN-phase2.md`. F8 is done in code on Android (below); F9 waits for Hugo's word.
+F7: climb, descent and profile along a line or a track, and the north lock. F8: measures that stay on the map, *Stand* out of the short menu. F9: a drawn line can be edited. All on both phones, in `PLAN-phase2.md`. F8 is done in code on Android (below); F9 too (below).
+
+### F9, done in code on Android (16/12/2026); the iPhone is next
+
+**Done on Android:** *Edit the points* on the sheet of a line or an area (tab *Lines*, after *Colour*; not for recorded tracks). The map goes to the shape, its points show as dots, and everything is done at the crosshair (D-109), in the drawing panel: the point nearest the crosshair within 24 dp is chosen and gets a ring (told by its shape, also in red night); the big key says what it does there: *Take this point* / *Put it here* (the held point follows the crosshair), *Add a point here* on a side (an area's closing side too), *Go on from the end* elsewhere on a line; an area away from everything says *Aim at a point or a side*, dimmed. Then *Delete* (a line keeps 2 points, an area 3: refused with a toast), *Undo* (one step; first lets go of a held point), *Done*. The cross and Back leave without keeping (toast *Changes not kept*). Nothing is written before *Done*; name, colour, note and id stay; length, climb and profile follow. Keys: arrows, OK, Volume ± over Delete, Undo, Done. Screenshots: [`screenshots-f9/`](../screenshots-f9/).
+**Format:** unchanged. *Done* writes one `object.update`: the whole path in `path.0` and every other `path.<n>` the object had written empty, which removes it (`docs/formats/objects.md`), so a shorter path never brings old points back (tested).
+
+**What the iPhone session must do, with the core names:**
+- Core: `LineEdit` (`of(object)` gives null for a track; `points`, `held`, `area`, `changed`, `canUndo`, `canDelete`, `canAppend`; `shown(crosshair)`, `pointNear(at, reach)`, `sideNear(at, reach)`, `take`, `put`, `delete` (null when refused), `insert(side, at)`, `append`, `undo`, `save(session, id)`); `MapColours.EDIT_CHOSEN_RADIUS`, `EDIT_CHOSEN_RING`. No existing signature changed.
+- The sheet line *Edit the points* (`edit_points`) after *Colour*, lines and areas only. The map goes to the shape (framed again once the panel has narrowed the map), the shape itself hidden from the saved layer and drawn as the draft with a dot per point; the chosen point a ring of 13 dp, 3 dp wide, in the shape's colour over a white casing.
+- The reach: 24 dp at the crosshair, measured on the screen and turned into metres. Choose a point first, else a side.
+- The panel of the drawing, title *Edit the points*: the big key (`edit_take`, `move_point_here`, `draw_add`, `edit_go_on`, `edit_aim`), then *Delete*, *Undo*, *Done* (no *Colour*). Toasts: `edit_aim_point`, `edit_line_keeps`, `edit_area_keeps`, `edit_not_kept`. Without touch (D-44): the same keys as drawing, and VoiceOver labels on the four keys.
+
+**Checked on the emulator (360 dp, French):** a five-point line (2.2 km, D+ 133 m): one point moved, one added on a side, one deleted, *Done*: 5.0 km, D+ 279 m, the same after a restart; an area: a point added on its closing side and moved out (35.5 → 45.4 ha), two deleted down to 3, the next refused, Back left it at 45.4 ha; leaving a line with a change: unchanged; landscape and portrait, day and red night; the crosshair outside the panel by the bounds (map 0-928 px wide in landscape, 96-1330 px high in portrait, crosshair at its centre, the readout ends at 388 px). Moved by keys and by touch. **Not checked:** the Galaxy S7, a line of hundreds of points (the chosen point is found by a scan of all of them at each move of the map), the iPhone. **Known:** the first framing can leave an end of the line under the readout, as *See on the map* does.
 
 ### F8, done in code on Android (16/12/2026); the iPhone is next
 

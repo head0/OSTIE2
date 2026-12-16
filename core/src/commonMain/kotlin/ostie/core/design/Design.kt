@@ -312,6 +312,10 @@ object MapColours {
     const val AREA_FILL = 0.18f
     const val DRAFT_DOT_RADIUS = 5f
 
+    /** F9: the point chosen at the crosshair while a shape is edited, a ring round its dot (told by shape). */
+    const val EDIT_CHOSEN_RADIUS = 13f
+    const val EDIT_CHOSEN_RING = 3f
+
     /**
      * Rings around a point (F3): a dark dashed line over a white casing, its distance written at its top. The dashes
      * and the casing tell it from the map's black paths and from the measure's long-dashed rings (rule 3).

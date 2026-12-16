@@ -104,6 +104,9 @@ class LibraryTest {
             listOf("On the map", "See on the map", "Rename", "Delete"),
             sheetActions(LibraryTab.TRACKS, canDelete = true).map { textOf(it.label) },
         )
+        // F9: a line or an area has its points edited; a recorded track does not.
+        assertTrue(SheetAction.EDIT_POINTS in sheetActions(LibraryTab.SHAPES, canDelete = true))
+        assertFalse(SheetAction.EDIT_POINTS in sheetActions(LibraryTab.TRACKS, canDelete = true))
         // Only its creator deletes an object (D-42): no line that would refuse.
         assertFalse(SheetAction.DELETE in sheetActions(LibraryTab.POINTS, canDelete = false))
         for (action in SheetAction.entries) assertTrue(textOf(action.label, "values-fr")!!.isNotBlank())
@@ -234,6 +237,10 @@ class LibraryTest {
 
                 override fun movePoint(point: MapObject) {
                     did += "move"
+                }
+
+                override fun editPoints(shape: MapObject) {
+                    did += "edit"
                 }
 
                 override fun hiddenChanged() {
@@ -630,7 +637,7 @@ class LibraryTest {
     @Test
     fun L1b_theSheetOfALineOrAnArea() {
         assertEquals(
-            listOf("See on the map", "Rename", "Colour", "On the map", "Delete"),
+            listOf("See on the map", "Rename", "Colour", "Edit the points", "On the map", "Delete"),
             sheetActions(LibraryTab.SHAPES, canDelete = true).map { textOf(it.label) },
         )
         assertFalse(SheetAction.DELETE in sheetActions(LibraryTab.SHAPES, canDelete = false))
@@ -659,8 +666,8 @@ class LibraryTest {
                 .getValue(line)
                 .colour,
         )
-        // On the map: no.
-        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        // Past Edit the points, On the map: no.
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(setOf(line), lib.hidden)
         // Delete, with the same question as a point.
         keys(

@@ -293,6 +293,14 @@
     <string name="draw_done">Terminé</string>
     <string name="draw_area_needs">Une zone demande 3 points</string>
     <string name="draw_line_needs">Une ligne demande 2 points</string>
+    <string name="edit_points">Modifier les points</string>
+    <string name="edit_take">Prendre ce point</string>
+    <string name="edit_go_on">Continuer depuis la fin</string>
+    <string name="edit_aim">Vise un point ou un côté</string>
+    <string name="edit_aim_point">Vise un point pour le supprimer</string>
+    <string name="edit_line_keeps">Une ligne garde au moins 2 points</string>
+    <string name="edit_area_keeps">Une zone garde au moins 3 points</string>
+    <string name="edit_not_kept">Modifications non gardées</string>
     <string name="new_line_name">Ligne %1$d</string>
     <string name="new_area_name">Zone %1$d</string>
     <string name="colour_red">rouge</string>

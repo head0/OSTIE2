@@ -356,6 +356,15 @@ Rien n'est écrit avant **Terminé** : un dessin pas fini quand OSTIE est fermé
 
 **Ensuite.** La forme est enregistrée sous *Ligne 1*, *Zone 1*… Elle est dessinée sur la carte sous les points et au-dessus des traces, une zone avec son nom dedans. Elle est dans **Menu** → **Mes points et traces**, onglet **Lignes** : on la renomme, change sa couleur, la cache ou la supprime là (voir *Mes points et traces*).
 
+**Changer ses points.** Sur la fiche d'une ligne ou d'une zone, **Modifier les points** amène la carte dessus et met une pastille sur chacun de ses points. Tout se fait au réticule, comme pour dessiner :
+- Mets le réticule sur un point : il prend un anneau et le grand bouton dit **Prendre ce point**. Appuie, déplace la carte, puis **Le poser ici**.
+- Sur un point, **Supprimer** le retire. Une ligne garde au moins 2 points et une zone 3 : en dessous, OSTIE le dit et garde le point.
+- Sur un côté entre deux points (pour une zone, aussi le côté du dernier point au premier), le grand bouton dit **Ajouter un point ici**.
+- Loin de la ligne, il dit **Continuer depuis la fin** : un nouveau point après le dernier. Une zone n'a pas de fin : le bouton dit alors **Vise un point ou un côté** et ne fait rien.
+- **Revenir** annule une étape à la fois. **Terminé** garde les nouveaux points ; la croix ou **Retour** laisse la ligne comme elle était (*Modifications non gardées*).
+
+Le nom, la couleur et la note restent ; la longueur, le dénivelé et le profil de sa fiche suivent les nouveaux points. Avec les touches : les flèches déplacent la carte, **OK** appuie sur le grand bouton, **Volume −** va à *Supprimer*, *Revenir* et *Terminé*. Une trace enregistrée ne se modifie pas.
+
 ### Cercles et secteur
 
 Tout point a **Cercles** et **Secteur** dans sa fiche, après **Changer le symbole**. (La ligne *Affût* du menu a disparu : pose un point, puis ouvre sa fiche.)

@@ -170,6 +170,9 @@ class LibraryController(
         /** F8: the measure stays where it is, no longer following a point. */
         fun untieMeasure(o: MapObject)
 
+        /** F9: the points of this line or area are edited at the crosshair, the panel closed. */
+        fun editPoints(shape: MapObject)
+
         /** F4: the sector of this point is set at the crosshair, the panel closed. */
         fun drawSector(point: MapObject)
 
@@ -629,6 +632,10 @@ class LibraryController(
             SheetAction.MOVE -> {
                 close()
                 host.movePoint(o)
+            }
+            SheetAction.EDIT_POINTS -> {
+                close()
+                host.editPoints(o)
             }
             SheetAction.ON_MAP -> {
                 hidden = toggled(hidden, o.id)

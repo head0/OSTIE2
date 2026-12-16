@@ -356,6 +356,15 @@ Nothing is written before **Done**: a drawing not finished when OSTIE is closed 
 
 **Afterwards.** The shape is saved as *Line 1*, *Area 1*… It is drawn on the map under the points and above the tracks, an area with its name inside. It is in **Menu** → **My points and tracks**, tab **Lines**: rename it, change its colour, hide it or delete it there (see *My points and tracks*).
 
+**Changing its points.** On the sheet of a line or an area, **Edit the points** takes the map to it and puts a dot on each of its points. Everything is done at the crosshair, as when drawing:
+- Put the crosshair on a point: it gets a ring and the big button says **Take this point**. Press it, move the map, then **Put it here**.
+- On a point, **Delete** removes it. A line keeps at least 2 points and an area 3: below that OSTIE says so and keeps the point.
+- On a side between two points (for an area, the side from the last point back to the first too), the big button says **Add a point here**.
+- Away from the line, it says **Go on from the end**: a new point after the last one. An area has no end: the button then says **Aim at a point or a side** and does nothing.
+- **Undo** takes back one step at a time. **Done** keeps the new points; the cross or **Back** leaves the line as it was (*Changes not kept*).
+
+Name, colour and note stay; the length, the climb and the profile on its sheet follow the new points. With keys: the arrows move the map, **OK** presses the big button, **Volume −** reaches *Delete*, *Undo* and *Done*. A recorded track cannot be edited.
+
 ### Rings and sector
 
 Every point has **Rings** and **Sector** in its sheet, after **Change the symbol**. (The *Stand* line of the menu is gone: drop a point, then open its sheet.)
