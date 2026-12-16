@@ -1,0 +1,67 @@
+import XCTest
+
+final class CompassTests: XCTestCase {
+    private func counts(_ app: XCUIApplication) -> [String: Double] {
+        var out: [String: Double] = [:]
+        for part in app.staticTexts["probe"].label.split(separator: " ") {
+            let kv = part.split(separator: "="); if kv.count == 2 { out[String(kv[0])] = Double(kv[1]) }
+        }
+        return out
+    }
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-probe", "YES", "-lat", "49.61", "-lon", "6.13", "-zoom", "13", "-direction", "40"] + extra
+        app.launch()
+        XCTAssertTrue(app.buttons["Zoom in"].waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 3)
+        return app
+    }
+    private func compass(_ app: XCUIApplication) -> XCUIElement { app.buttons["North up"] }
+
+    func testShortAndLong() {
+        let app = launch()
+        let c = compass(app)
+        XCTAssertTrue(c.waitForExistence(timeout: 5), "compass exists: \(app.debugDescription)")
+        let b = counts(app)
+        for _ in 0..<20 { c.tap(); Thread.sleep(forTimeInterval: 0.2) }
+        let a = counts(app)
+        print("RESULT short taps sent=20 north=\((a["norths"] ?? 0) - (b["norths"] ?? 0)) locks=\((a["locks"] ?? 0) - (b["locks"] ?? 0))")
+        for _ in 0..<10 { c.press(forDuration: 0.03); Thread.sleep(forTimeInterval: 0.2) }
+        let q = counts(app)
+        print("RESULT quick presses sent=10 north=\((q["norths"] ?? 0) - (a["norths"] ?? 0)) locks=\((q["locks"] ?? 0) - (a["locks"] ?? 0))")
+        for _ in 0..<10 { c.press(forDuration: 0.9); Thread.sleep(forTimeInterval: 0.3) }
+        let l = counts(app)
+        print("RESULT long presses sent=10 north=\((l["norths"] ?? 0) - (q["norths"] ?? 0)) locks=\((l["locks"] ?? 0) - (q["locks"] ?? 0))")
+    }
+
+    func testLockKeptAfterRestart() {
+        let app = launch()
+        let c = compass(app)
+        XCTAssertTrue(c.waitForExistence(timeout: 5))
+        c.press(forDuration: 0.9)
+        Thread.sleep(forTimeInterval: 1)
+        print("RESULT after long press value=\(compass(app).value as? String ?? "nil")")
+        app.terminate()
+        let again = XCUIApplication()
+        again.launchArguments = ["-AppleLanguages", "(en)", "-probe", "YES"]
+        again.launch()
+        XCTAssertTrue(again.buttons["North up"].waitForExistence(timeout: 20))
+        print("RESULT after restart value=\(again.buttons["North up"].value as? String ?? "nil")")
+        again.buttons["North up"].press(forDuration: 0.9)
+        Thread.sleep(forTimeInterval: 1)
+        print("RESULT after second long press value=\(again.buttons["North up"].value as? String ?? "nil")")
+        again.terminate()
+        let third = XCUIApplication(); third.launchArguments = ["-AppleLanguages", "(en)", "-probe", "YES"]; third.launch()
+        XCTAssertTrue(third.buttons["North up"].waitForExistence(timeout: 20))
+        print("RESULT after unlock and restart value=\(third.buttons["North up"].value as? String ?? "nil")")
+    }
+
+    func testZoomStillFine() {
+        let app = launch()
+        let plus = app.buttons["Zoom in"]
+        let b = counts(app)
+        for _ in 0..<40 { plus.tap(); Thread.sleep(forTimeInterval: 0.15) }
+        let a = counts(app)
+        print("RESULT zoom taps sent=40 actions=\((a["zooms"] ?? 0) - (b["zooms"] ?? 0))")
+    }
+}

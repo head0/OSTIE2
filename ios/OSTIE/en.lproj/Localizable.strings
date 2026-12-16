@@ -30,6 +30,7 @@
 "choose_map_wifi" = "Downloaded once, then it works offline. Wi-Fi recommended.";
 "choose_what_to_send" = "Choose what to send";
 "climb" = "Up %1$ld m · down %2$ld m";
+"climb_unknown" = "The relief does not cover the whole way: no climb, no profile.";
 "close" = "Close";
 "colour_black" = "black";
 "colour_blue" = "blue";
@@ -183,6 +184,7 @@
 "menu_map_panel" = "Map view and layers";
 "menu_next_map" = "Next map on top";
 "menu_next_view" = "Next view";
+"menu_north_lock" = "North lock";
 "menu_theme" = "Theme";
 "message_k_of_n" = "Message %1$ld of %2$ld";
 "messages_damaged" = "Damaged, ask for it again: message %1$@";
@@ -220,6 +222,8 @@
 "newer_version" = "Made by a newer OSTIE: update the app.";
 "no_connection" = "No connection: the ready-made regions cannot be listed. A map file can still be imported.";
 "no_photo" = "No photo on the phone: cut one out of a source in My maps";
+"north_locked" = "Map locked, north up";
+"north_unlocked" = "Map free to turn";
 "not_a_map" = "This file is not a map, a map source or an MBTiles file";
 "nothing_found" = "No OSTIE text in what was pasted. Copy the message, then Paste again.";
 "nothing_new" = "Nothing new: everything is already on the phone.";

@@ -9,6 +9,7 @@ From the repository root, on a clean tree:
 git apply tools/ios-tap-probe/hooks.patch            # counters in MapScreen, a UI test target in the project
 cp tools/ios-tap-probe/Probe.swift.txt ios/OSTIE/Probe.swift
 mkdir ios/OSTIEUITests && cp tools/ios-tap-probe/TapTests.swift.txt ios/OSTIEUITests/TapTests.swift
+cp tools/ios-tap-probe/CompassTests.swift.txt ios/OSTIEUITests/CompassTests.swift   # F7: short and long press on the compass
 cd ios && xcodebuild test -project OSTIE.xcodeproj -scheme OSTIEUITests \
   -destination 'platform=iOS Simulator,name=iPhone 16e' CODE_SIGNING_ALLOWED=NO | grep RESULT
 ```
@@ -17,3 +18,7 @@ Each `RESULT` line gives taps sent, actions run, screen redraws per second, the 
 stalls (a 10 ms timer found more than 50 ms late). The launch arguments `-probeMe YES` (position and compass
 callbacks at 50 Hz) and `-probeGlide YES` (the map gliding) simulate a phone in the hand. Undo with `git checkout ios`
 and delete the two copied files. Kept as text files so that nothing here is compiled or run by CI.
+
+`CompassTests` (F7, 16/12/2026) checks that a short press on the compass runs *North up* every time (20 taps, 10 quick
+presses), that a long press locks and runs nothing else (10 of 10), and that the lock is kept after a restart. It reads
+the compass button's accessibility value (*North lock* when locked).

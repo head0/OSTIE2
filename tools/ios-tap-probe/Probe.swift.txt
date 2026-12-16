@@ -6,7 +6,7 @@ import SwiftUI
 /// TEMPORARY measuring harness (launch argument `-probe YES`); not to be committed.
 enum Probe {
     static var on = UserDefaults.standard.bool(forKey: "probe")
-    static var zooms = 0, bodies = 0, taps = 0
+    static var zooms = 0, bodies = 0, taps = 0, norths = 0, locks = 0
     static var bodyTime = 0.0, bodyMax = 0.0
     static var stalls = 0, stallMax = 0.0
     static var lastTick = CACurrentMediaTime()
@@ -18,7 +18,7 @@ enum Probe {
         bodies += 1; bodyTime += d; bodyMax = max(bodyMax, d)
     }
     static func text() -> String {
-        String(format: "zooms=%d bodies=%d bodyMs=%.2f bodyMaxMs=%.1f stalls=%d stallMaxMs=%.0f", zooms, bodies,
+        String(format: "norths=%d locks=%d zooms=%d bodies=%d bodyMs=%.2f bodyMaxMs=%.1f stalls=%d stallMaxMs=%.0f", norths, locks, zooms, bodies,
                bodies > 0 ? bodyTime / Double(bodies) * 1000 : 0, bodyMax * 1000, stalls, stallMax * 1000)
     }
     /// Main-thread stalls: a 10 ms timer that finds itself late.

@@ -14,12 +14,13 @@ struct MapScreen: View {
     @State private var skyOpen = UserDefaults.standard.bool(forKey: "sky")
     @StateObject private var finder = Finder()
     @State private var searching = false
-    // The launch argument `-panel settings` (or `shown`, `menu`, `about`, `formats`, `things`, `lines`, `tracks`, `actions`, `layers`) opens that panel; `-maps YES`
+    // The launch argument `-panel settings` (or `shown`, `menu`, `about`, `formats`, `things`, `lines`, `tracks`, `actions`, `layers`) opens that panel, `-sheet <object id>` the sheet of an object; `-maps YES`
     // opens the maps screen, `-maps download` on *Download* (screenshots on the simulator).
     @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "shown": .shown, "about": .about, "actions": .actions, "layers": .layers, "things": .things(.points), "exchange": .exchange,
                                                     "lines": .things(.shapes), "tracks": .things(.tracks)][
-        UserDefaults.standard.string(forKey: "panel") ?? ""] ?? UserDefaults.standard.string(forKey: "maps").map { $0 == "download" ? .maps(MapTab.download, []) : .maps(nil, []) }
+        UserDefaults.standard.string(forKey: "panel") ?? ""] ?? UserDefaults.standard.string(forKey: "sheet").map { .sheet($0) } ?? UserDefaults.standard.string(forKey: "maps").map { $0 == "download" ? .maps(MapTab.download, []) : .maps(nil, []) }
     @AppStorage("grid") private var grid = true
+    @AppStorage(NorthLock.key) private var northLock = false
     @State private var wheel = false
     @State private var wheelState = WheelState()
     @ObservedObject private var tools = Tools.shared
@@ -50,7 +51,7 @@ struct MapScreen: View {
         let sheet = landscape && quiet && skyOpen && !sky.none
         ZStack {
             ZStack {
-                MapView(here: here)
+                MapView(here: here, northLock: northLock)
                 Crosshair(theme: theme).frame(maxWidth: .infinity, maxHeight: .infinity) // on the map's centre
             }
             .padding(.trailing, side ? Look.sidePanel + 2 * Look.gap + safe.trailing : 0)
@@ -110,9 +111,10 @@ struct MapScreen: View {
                            menu: { panel = .menu }, search: openSearch, layers: openLayers, actions: openWheel)
                     .equatable()
             }
-            // The compass, only while the map is turned: a touch brings north back up.
-            if here.direction != 0, !covered, !sheet {
-                CompassButton(direction: here.direction, palette: palette) { here.map?.setDirection(0, animated: true) }
+            // The compass, always there: a touch brings north back up, a long one locks the map with north up (F7).
+            if !covered, !sheet {
+                CompassButton(direction: here.direction, palette: palette, locked: northLock,
+                              north: { here.map?.setDirection(0, animated: true) }, toggle: { NorthLock.toggle(here) })
                     .padding(Look.gap)
                     .padding(.trailing, side ? Look.sidePanel + 2 * Look.gap : 0)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
@@ -440,6 +442,7 @@ extension MapScreen {
 /// and my position with the way the phone points.
 struct MapView: UIViewRepresentable {
     let here: Here
+    let northLock: Bool
 
     func makeCoordinator() -> Grid { Grid(here: here) }
 
@@ -454,7 +457,8 @@ struct MapView: UIViewRepresentable {
         }
         let saved = LastView.companion.read(saved: settings.string(forKey: LastView.companion.KEY))
         let left = (lat: value("lat", saved?.lat ?? 49.6116), lon: value("lon", saved?.lon ?? 6.1319),
-                    zoom: value("zoom", saved?.zoom ?? 13), direction: value("direction", saved?.bearing ?? 0))
+                    zoom: value("zoom", saved?.zoom ?? 13),
+                    direction: NorthLock.on ? 0 : value("direction", saved?.bearing ?? 0))
         // Given at once: without it MapLibre would start on its demo style, from the network.
         let view = MLNMapView(frame: .zero, styleURL: grid.changedStyle())
         // No MapLibre logo nor credit button on the map (D-90), as on Android: the credits are in the README.
@@ -464,7 +468,7 @@ struct MapView: UIViewRepresentable {
         view.addGestureRecognizer(UILongPressGestureRecognizer(target: grid, action: #selector(Grid.longPressed(_:))))
         view.allowsTilting = false // a tilted view reaches the horizon, where the grid has no box
         // Two fingers turn the map; OSTIE's own compass button brings north back up, in the theme's colours (red night).
-        view.allowsRotating = true
+        view.allowsRotating = !NorthLock.on
         view.compassView.compassVisibility = .hidden
         // My position and its heading cone; started at once only if allowed before, else by *My position*, as on Android.
         // (MapLibre's heading indicator turns location on by itself: set only when location may start.)
@@ -496,7 +500,11 @@ struct MapView: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ view: MLNMapView, context: Context) {}
+    func updateUIView(_ view: MLNMapView, context: Context) {
+        // Locked: no two-finger turn, and the map back to north (F7).
+        if view.allowsRotating == northLock { view.allowsRotating = !northLock }
+        if northLock, view.direction != 0 { view.setDirection(0, animated: true) }
+    }
 }
 
 /// The installed maps and the style the core builds over them.
@@ -611,24 +619,50 @@ enum Maps {
     }
 }
 
-/// North's needle on a map button, turned with the map (Android's compass of the map library, here in the theme).
+/// F7: the map locked with north up the screen, kept after a restart. A long press on the compass button toggles it.
+enum NorthLock {
+    static let key = "north-lock"
+    static var on: Bool { UserDefaults.standard.bool(forKey: key) }
+
+    /// Locks or unlocks, says so for a moment; locking turns the map to north (`MapView` does, as the setting changes).
+    static func toggle(_ here: Here) {
+        let now = !on
+        UserDefaults.standard.set(now, forKey: key)
+        if now { here.map?.setDirection(0, animated: true) }
+        here.show(tr(now ? "north_locked" : "north_unlocked"))
+    }
+}
+
+/// North's needle on a map button, turned with the map (Android's compass of the map library, here in the theme). A short
+/// touch brings north up; a long one locks the map (F7), shown by a ring in the accent colour. Not a `Button`: a button
+/// would act on the release of a long press too; here the long press takes the touch and the short one is not delayed.
 struct CompassButton: View {
     let direction: Double
     let palette: Palette
-    let action: () -> Void
+    let locked: Bool
+    let north: () -> Void
+    let toggle: () -> Void
+    @State private var pressed = false
 
     var body: some View {
-        Button(action: action) {
-            VStack(spacing: 0) {
-                Arrow().fill(palette.ink).frame(width: 14, height: 18)
-                Text("N").font(.system(size: Look.text, weight: .bold)).foregroundStyle(palette.ink)
-            }
-            .rotationEffect(.degrees(-direction))
-            .frame(width: Look.mapButton, height: Look.mapButton)
-            .background(palette.panel, in: Circle())
+        VStack(spacing: 0) {
+            Arrow().fill(palette.ink).frame(width: 14, height: 18)
+            Text("N").font(.system(size: Look.text, weight: .bold)).foregroundStyle(palette.ink)
         }
-        .buttonStyle(RoundTap())
+        .rotationEffect(.degrees(-direction))
+        .frame(width: Look.mapButton, height: Look.mapButton)
+        .background(palette.panel, in: Circle())
+        .overlay(Circle().strokeBorder(palette.accent, lineWidth: locked ? Look.actionsRim : 0))
+        .contentShape(Circle())
+        .opacity(pressed ? 0.6 : 1)
+        .onTapGesture(perform: north)
+        .onLongPressGesture(minimumDuration: 0.5, maximumDistance: 60, perform: toggle) { pressed = $0 }
+        .accessibilityElement()
         .accessibilityLabel(tr("ios_north"))
+        .accessibilityValue(locked ? tr("menu_north_lock") : "")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, north)
+        .accessibilityAction(named: tr("menu_north_lock"), toggle)
     }
 }
 
