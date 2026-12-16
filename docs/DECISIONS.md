@@ -716,3 +716,12 @@ Replaces point 1 of D-105. The icon is the one Hugo chose on 15/12/2026: contour
 
 **What it changes:** D-102's *Stand* entry in the short menu. Recording a track does not change.
 **Open, to settle before F8:** what tying means when the point is moved or deleted, whether *Stand* stays in *All actions*, and the circles' distances offered.
+
+### D-109 — A drawn line can be edited; no drawing with a finger · accepted · 16/12/2026
+
+**Choice (Hugo):**
+
+1. **F9**, after F8: the points of a line already drawn can be changed ("pouvoir modifier une ligne aussi").
+2. Drawing a line freehand, with a finger, is left aside: a finger already moves the map, so it needs a mode of its own, and Hugo finds that too complicated ("trop compliqué, on laisse de côté"). It is in the backlog.
+
+**Proposed by the orchestrator, for Hugo to correct:** editing is done at the crosshair, with no drag: move, delete or add a point, go on from the end, undo, done. Areas get the same. Recorded tracks are not edited.
