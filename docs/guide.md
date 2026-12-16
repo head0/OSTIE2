@@ -218,7 +218,7 @@ When it is on, the screen still switches off as usual, and when you wake the pho
 | Centre | The **crosshair** (a small cross). Everything happens "where the crosshair is": you move the map under it, not the other way round. |
 | Top left | The **position of the crosshair**, large, in MGRS. The line under it gives the short form ("92 99-6", easy to say aloud) and the **altitude** of the ground there ("524 m alt."); the next line, once the GPS has a fix, how far the crosshair is from you and in which direction ("From me: 1.9 km · 104° mag", a magnetic bearing). |
 | Bottom left | Three round **buttons**: **zoom in** (+), **zoom out** (−) and **My position** (the target). In landscape they stand in a row along the bottom, in portrait one above the other. The map credits are in **Settings** → **About, licences** (D-90). |
-| Right | In landscape a column along the right edge: **Menu** (three lines), **Search** (the magnifier), **Map** (the stacked sheets: it opens the Map panel, below), and the large orange **Actions** button, which opens the wheel (below). While a gamepad is connected, the letter of the gamepad button that does the same is written in a small tag on the button; without a gamepad there is no letter anywhere. |
+| Right | A column along the right edge, from top to bottom: **Map** (the stacked sheets: it opens the Map panel, below), **Menu** (three lines), **Search** (the magnifier), and the large orange **Actions** button, which opens the wheel (below). While a gamepad is connected, the letter of the gamepad button that does the same is written in a small tag on the button; without a gamepad there is no letter anywhere. |
 | On the map | The **grid**: thin dark lines with numbers (see below). |
 
 Move the map with one finger and zoom with two, as everywhere, or with the + and − buttons.
@@ -355,6 +355,15 @@ The top of the panel shows the number of points, the length and, for an area, it
 Nothing is written before **Done**: a drawing not finished when OSTIE is closed or stopped is lost.
 
 **Afterwards.** The shape is saved as *Line 1*, *Area 1*… It is drawn on the map under the points and above the tracks, an area with its name inside. It is in **Menu** → **My points and tracks**, tab **Lines**: rename it, change its colour, hide it or delete it there (see *My points and tracks*).
+
+**Changing its points.** On the sheet of a line or an area, **Edit the points** takes the map to it and puts a dot on each of its points. Everything is done at the crosshair, as when drawing:
+- Put the crosshair on a point: it gets a ring and the big button says **Take this point**. Press it, move the map, then **Put it here**.
+- On a point, **Delete** removes it. A line keeps at least 2 points and an area 3: below that OSTIE says so and keeps the point.
+- On a side between two points (for an area, the side from the last point back to the first too), the big button says **Add a point here**.
+- Away from the line, it says **Go on from the end**: a new point after the last one. An area has no end: the button then says **Aim at a point or a side** and does nothing.
+- **Undo** takes back one step at a time. **Done** keeps the new points, a point still taken where the crosshair is; the cross or **Back** leaves the line as it was (*Changes not kept*).
+
+Name, colour and note stay; the length, the climb and the profile on its sheet follow the new points. With keys: the arrows move the map, **OK** presses the big button, **Volume −** reaches *Delete*, *Undo* and *Done*. A recorded track cannot be edited.
 
 ### Rings and sector
 

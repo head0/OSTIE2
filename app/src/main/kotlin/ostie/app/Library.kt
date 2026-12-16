@@ -41,6 +41,9 @@ enum class SheetAction(
     /** A point: put again at the crosshair, the map first taken to it. */
     MOVE(R.string.move_point),
 
+    /** A line or an area: its points moved, deleted, added at the crosshair (F9, D-109). Not a recorded track. */
+    EDIT_POINTS(R.string.edit_points),
+
     /** A placed measure: each press, the next circles (F8, D-111). */
     CIRCLES(R.string.circles),
 
@@ -94,6 +97,7 @@ fun sheetActions(
                     SheetAction.SEE_ON_MAP,
                     SheetAction.RENAME,
                     SheetAction.COLOUR,
+                    SheetAction.EDIT_POINTS,
                     SheetAction.ON_MAP,
                     SheetAction.DELETE,
                 )

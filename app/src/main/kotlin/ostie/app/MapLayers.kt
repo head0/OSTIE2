@@ -307,6 +307,7 @@ fun Style.pointFeatures(
 
 private const val COLOUR = "colour"
 private const val HALO = "halo"
+private const val CHOSEN = "chosen"
 private const val RING_LABEL = "label"
 private const val SHAPE_NAME = "name"
 
@@ -516,16 +517,21 @@ fun shapeFeatures(shapes: List<MapObject>): FeatureCollection =
         },
     )
 
-/** The shape being drawn, with a dot on each of its points so that the first one shows too. */
+/**
+ * The shape being drawn, with a dot on each of its points so that the first one shows too. F9: the shape being
+ * edited, the point held at the crosshair, and the point chosen a ring round its dot, told by its shape at night too.
+ */
 fun draftFeatures(d: Drawing?): FeatureCollection {
     if (d == null) return FeatureCollection.fromFeatures(emptyList())
+    val points = d.edit?.shown(d.at) ?: d.points
     // F4: the edges set so far are dots; the sector itself is drawn by [sectorFeatures].
-    val line = if (d.sector) null else shapeFeature(d.points, d.area, d.colour)
+    val line = if (d.sector) null else shapeFeature(points, d.area, d.colour)
     val dots =
-        d.points.map { p ->
+        points.mapIndexed { i, p ->
             Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply {
                 addStringProperty(COLOUR, ink(colourHex(d.colour)))
                 addStringProperty(HALO, ink(MapColours.WHITE))
+                if (i == d.chosen) addBooleanProperty(CHOSEN, true)
             }
         }
     return FeatureCollection.fromFeatures(listOfNotNull(line) + dots)
@@ -667,6 +673,21 @@ fun Style.addShapes(
                 PropertyFactory.textHaloWidth(MapColours.GRID_NUMBER_HALO),
             ).withFilter(polygon),
     )
+    // F9: the point chosen, a wide ring round its dot in the shape's colour, over a white casing.
+    for ((layer, width, colour) in listOf(
+        Triple("$id-chosen-casing", MapColours.EDIT_CHOSEN_RING + 2 * MapColours.DOT_RING, HALO),
+        Triple("$id-chosen", MapColours.EDIT_CHOSEN_RING, COLOUR),
+    )) {
+        addLayer(
+            CircleLayer(layer, id)
+                .withProperties(
+                    PropertyFactory.circleRadius(MapColours.EDIT_CHOSEN_RADIUS),
+                    PropertyFactory.circleOpacity(0f),
+                    PropertyFactory.circleStrokeWidth(width),
+                    PropertyFactory.circleStrokeColor(Expression.get(colour)),
+                ).withFilter(Expression.has(CHOSEN)),
+        )
+    }
     addLayer(
         CircleLayer("$id-dots", id)
             .withProperties(

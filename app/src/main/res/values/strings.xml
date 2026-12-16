@@ -295,6 +295,14 @@
     <string name="draw_done">Done</string>
     <string name="draw_area_needs">An area needs 3 points</string>
     <string name="draw_line_needs">A line needs 2 points</string>
+    <string name="edit_points">Edit the points</string>
+    <string name="edit_take">Take this point</string>
+    <string name="edit_go_on">Go on from the end</string>
+    <string name="edit_aim">Aim at a point or a side</string>
+    <string name="edit_aim_point">Aim at a point to delete it</string>
+    <string name="edit_line_keeps">A line keeps at least 2 points</string>
+    <string name="edit_area_keeps">An area keeps at least 3 points</string>
+    <string name="edit_not_kept">Changes not kept</string>
     <string name="new_line_name">Line %1$d</string>
     <string name="new_area_name">Area %1$d</string>
     <string name="colour_red">red</string>

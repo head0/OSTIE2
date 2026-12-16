@@ -59,6 +59,7 @@ import ostie.core.Colours
 import ostie.core.Fields
 import ostie.core.HybridClock
 import ostie.core.Kinds
+import ostie.core.LinePath
 import ostie.core.MapObject
 import ostie.core.ObjectId
 import ostie.core.PlacedMeasures
@@ -1158,6 +1159,8 @@ class MainActivity : ComponentActivity() {
 
                 override fun movePoint(point: MapObject) = startMove(point)
 
+                override fun editPoints(shape: MapObject) = startEdit(shape)
+
                 override fun setRings(
                     o: MapObject,
                     rings: List<Int>,
@@ -1694,6 +1697,10 @@ class MainActivity : ComponentActivity() {
             draw.aim()
             map?.style?.getSourceAs<GeoJsonSource>(SECTORS_SOURCE)?.setGeoJson(sectorsNow())
         }
+        if (draw.state?.edit != null) {
+            draw.aim()
+            map?.style?.getSourceAs<GeoJsonSource>(DRAFT_SOURCE)?.setGeoJson(draftFeatures(draw.state))
+        }
     }
 
     /** The readout of `target` (`Readout.at`), with its altitude; `null` where MGRS does not exist. */
@@ -1807,6 +1814,21 @@ class MainActivity : ComponentActivity() {
 
                 override fun newName(kind: String) = shapeName(kind)
 
+                override fun reach(): Double {
+                    val m = map ?: return 0.0
+                    val target = m.cameraPosition.target ?: return 0.0
+                    // Measured on the screen itself, from the crosshair to a point the reach away.
+                    val centre = m.projection.toScreenLocation(target)
+                    val off = PointF(centre.x + EDIT_REACH_DP * resources.displayMetrics.density, centre.y)
+                    val there = m.projection.fromScreenLocation(off)
+                    return UtmProjection.distanceMeters(
+                        LatLon(target.latitude, target.longitude),
+                        LatLon(there.latitude, there.longitude),
+                    )
+                }
+
+                override fun say(text: Int) = toast(getString(text), Toast.LENGTH_SHORT)
+
                 override fun bearing(
                     from: LatLon,
                     to: LatLon,
@@ -1865,7 +1887,12 @@ class MainActivity : ComponentActivity() {
         session
             .state()
             .objects.values
-            .filter { (it.kind == Kinds.LINE || it.kind == Kinds.AREA) && it.id !in library.hidden }
+            // The shape being edited is drawn by the drawing layer, as it is now.
+            .filter {
+                (it.kind == Kinds.LINE || it.kind == Kinds.AREA) &&
+                    it.id !in library.hidden &&
+                    it.id != draw.state?.editOf
+            }
 
     private fun refreshShapes() {
         val style = map?.style ?: return
@@ -1880,6 +1907,34 @@ class MainActivity : ComponentActivity() {
         // The point's own sector gives way to the one being set.
         val points = pois().filter { it.id != d?.sectorOf }
         return sectorFeatures(points, d?.stand, draw.sectorNow(), crosshair().takeIf { d != null })
+    }
+
+    /** F9: the map goes to the line or area, its points edited at the crosshair (D-109). */
+    private fun startEdit(o: MapObject) {
+        closePanels()
+        keyCatcher.requestFocus()
+        val points = LinePath.decode(o.fields)
+        showOnMap(points)
+        draw.startEdit(o)
+        // The panel narrows the map once it is drawn: frame the shape again in what is left of it.
+        mapView.addOnLayoutChangeListener(
+            object : View.OnLayoutChangeListener {
+                override fun onLayoutChange(
+                    v: View,
+                    l: Int,
+                    t: Int,
+                    r: Int,
+                    b: Int,
+                    oldL: Int,
+                    oldT: Int,
+                    oldR: Int,
+                    oldB: Int,
+                ) {
+                    v.removeOnLayoutChangeListener(this)
+                    if (draw.state?.editOf == o.id) showOnMap(points)
+                }
+            },
+        )
     }
 
     /** F4: the sector of a point is set from where it stands, as a line is drawn (D-98). */
@@ -2090,6 +2145,9 @@ class MainActivity : ComponentActivity() {
         const val TRACKS_SOURCE = "ostie-tracks"
         const val SHAPES_SOURCE = "ostie-shapes"
         const val DRAFT_SOURCE = "ostie-drawing"
+
+        /** F9: how far from the crosshair a point or a side is still chosen: half a finger. */
+        const val EDIT_REACH_DP = 24
 
         /** How far one arrow press moves the map while drawing: a fine step, held keys repeat. */
         const val PAN_STEP_DP = 24f

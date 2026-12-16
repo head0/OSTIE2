@@ -218,7 +218,7 @@ Quand c'est allumé, l'écran s'éteint comme d'habitude, et en rallumant le té
 | Au centre | Le **réticule** (une petite croix). Tout se fait « là où est le réticule » : tu déplaces la carte dessous, pas l'inverse. |
 | En haut à gauche | La **position du réticule**, en grand, en MGRS. La ligne dessous donne la version courte (« 92 99-6 », facile à dire à la voix) et l'**altitude** du sol à cet endroit (« 524 m alt. ») ; la ligne suivante, dès que le GPS a une position, à quelle distance le réticule est de toi et dans quelle direction (« De moi : 1.9 km · 104° mag », un cap magnétique). |
 | En bas à gauche | Trois **boutons** ronds : **zoom avant** (+), **zoom arrière** (−) et **Ma position** (la cible). En paysage ils sont en ligne le long du bas, en portrait l'un au-dessus de l'autre. Les crédits de la carte sont dans **Réglages** → **À propos, licences** (D-90). |
-| À droite | En paysage, une colonne le long du bord droit : **Menu** (trois traits), **Chercher** (la loupe), **Carte** (les feuilles empilées : il ouvre le panneau Carte, plus bas), et le grand bouton orange **Actions**, qui ouvre la roue (plus bas). Quand une manette est branchée, la lettre du bouton de la manette qui fait la même chose est écrite dans une petite étiquette sur le bouton ; sans manette, il n'y a aucune lettre nulle part. |
+| À droite | Une colonne le long du bord droit, de haut en bas : **Carte** (les feuilles empilées : il ouvre le panneau Carte, plus bas), **Menu** (trois traits), **Chercher** (la loupe), et le grand bouton orange **Actions**, qui ouvre la roue (plus bas). Quand une manette est branchée, la lettre du bouton de la manette qui fait la même chose est écrite dans une petite étiquette sur le bouton ; sans manette, il n'y a aucune lettre nulle part. |
 | Sur la carte | La **grille** : des traits sombres fins avec des numéros (voir plus bas). |
 
 Tu déplaces la carte avec un doigt et tu zoomes avec deux, comme partout, ou avec les boutons + et −.
@@ -355,6 +355,15 @@ Le haut du panneau montre le nombre de points, la longueur et, pour une zone, sa
 Rien n'est écrit avant **Terminé** : un dessin pas fini quand OSTIE est fermé ou arrêté est perdu.
 
 **Ensuite.** La forme est enregistrée sous *Ligne 1*, *Zone 1*… Elle est dessinée sur la carte sous les points et au-dessus des traces, une zone avec son nom dedans. Elle est dans **Menu** → **Mes points et traces**, onglet **Lignes** : on la renomme, change sa couleur, la cache ou la supprime là (voir *Mes points et traces*).
+
+**Changer ses points.** Sur la fiche d'une ligne ou d'une zone, **Modifier les points** amène la carte dessus et met une pastille sur chacun de ses points. Tout se fait au réticule, comme pour dessiner :
+- Mets le réticule sur un point : il prend un anneau et le grand bouton dit **Prendre ce point**. Appuie, déplace la carte, puis **Le poser ici**.
+- Sur un point, **Supprimer** le retire. Une ligne garde au moins 2 points et une zone 3 : en dessous, OSTIE le dit et garde le point.
+- Sur un côté entre deux points (pour une zone, aussi le côté du dernier point au premier), le grand bouton dit **Ajouter un point ici**.
+- Loin de la ligne, il dit **Continuer depuis la fin** : un nouveau point après le dernier. Une zone n'a pas de fin : le bouton dit alors **Vise un point ou un côté** et ne fait rien.
+- **Revenir** annule une étape à la fois. **Terminé** garde les nouveaux points, un point encore pris là où est le réticule ; la croix ou **Retour** laisse la ligne comme elle était (*Modifications non gardées*).
+
+Le nom, la couleur et la note restent ; la longueur, le dénivelé et le profil de sa fiche suivent les nouveaux points. Avec les touches : les flèches déplacent la carte, **OK** appuie sur le grand bouton, **Volume −** va à *Supprimer*, *Revenir* et *Terminé*. Une trace enregistrée ne se modifie pas.
 
 ### Cercles et secteur
 

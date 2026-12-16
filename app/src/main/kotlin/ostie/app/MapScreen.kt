@@ -338,8 +338,8 @@ private val LIBRARY_WIDTH = Dimension.SIDE_PANEL.dp
 private val ABOVE_CREDIT = 40.dp
 
 /**
- * The buttons of the mock-up (D-71): zoom in, zoom out and My position on the left; Menu, Search, Map
- * and the larger Actions button on the right. Each is 56 dp or more, for gloves (D-64, point 9); with a
+ * The buttons of the mock-up (D-71): zoom in, zoom out and My position on the left; Map, Menu, Search
+ * (D-112) and the larger Actions button on the right. Each is 56 dp or more, for gloves (D-64, point 9); with a
  * gamepad, the letter of its button is written on it (F-05).
  */
 @Composable
@@ -374,9 +374,10 @@ private fun BoxScope.MapButtons(
         verticalArrangement = Arrangement.spacedBy(Dimension.GAP.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // D-112: Map on top, then Menu and Search; Actions stays at the bottom.
+        MapButton(R.drawable.ic_layers, R.string.map_panel_button, "Y", onClick = onOpenMaps)
         MapButton(R.drawable.ic_menu, R.string.menu_button, "START", onClick = onOpenMenu)
         MapButton(R.drawable.ic_search, R.string.search_button, "X", onClick = onOpenSearch)
-        MapButton(R.drawable.ic_layers, R.string.map_panel_button, "Y", onClick = onOpenMaps)
         MapButton(R.drawable.ic_actions, R.string.actions_button, null, actions = true, onClick = onOpenWheel)
     }
 }
