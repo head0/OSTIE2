@@ -14,10 +14,10 @@ struct MapScreen: View {
     @State private var skyOpen = UserDefaults.standard.bool(forKey: "sky")
     @StateObject private var finder = Finder()
     @State private var searching = false
-    // The launch argument `-panel settings` (or `shown`, `menu`, `about`, `formats`, `things`, `lines`, `tracks`, `actions`, `layers`) opens that panel, `-sheet <object id>` the sheet of an object; `-maps YES`
+    // The launch argument `-panel settings` (or `shown`, `menu`, `about`, `formats`, `things`, `lines`, `tracks`, `measures`, `actions`, `layers`) opens that panel, `-sheet <object id>` the sheet of an object; `-maps YES`
     // opens the maps screen, `-maps download` on *Download* (screenshots on the simulator).
     @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "shown": .shown, "about": .about, "actions": .actions, "layers": .layers, "things": .things(.points), "exchange": .exchange,
-                                                    "lines": .things(.shapes), "tracks": .things(.tracks)][
+                                                    "lines": .things(.shapes), "tracks": .things(.tracks), "measures": .things(.measures)][
         UserDefaults.standard.string(forKey: "panel") ?? ""] ?? UserDefaults.standard.string(forKey: "sheet").map { .sheet($0) } ?? UserDefaults.standard.string(forKey: "maps").map { $0 == "download" ? .maps(MapTab.download, []) : .maps(nil, []) }
     @AppStorage("grid") private var grid = true
     @AppStorage(NorthLock.key) private var northLock = false
@@ -26,8 +26,6 @@ struct MapScreen: View {
     @ObservedObject private var tools = Tools.shared
     @State private var mapsNotice: String?
     @State private var zoomAim: (to: Double, at: Date)?
-    /// The point dropped by *Stand*: its sheet starts with Rings and Sector.
-    @State private var hunted: String?
     @State private var safe = EdgeInsets()
     /// The screen's height without the safe areas, for the share of it a panel may take in portrait.
     @State private var height0: CGFloat = 0
@@ -75,7 +73,9 @@ struct MapScreen: View {
                 if panel == nil, tools.draft == nil, !covered, let place = here.place {
                     HStack(alignment: .top, spacing: 6) {
                         if let target = tools.target { NavPanel(target: target, here: here, theme: theme, angles: angles) }
-                        if let from = tools.measureFrom, let map = here.map {
+                        // In portrait beside the navigation, above the crosshair's clear square; in landscape at the right of the
+                        // crosshair (below), never over it (F8).
+                        if !landscape, let from = tools.measureFrom, let map = here.map {
                             MeasurePanel(from: from, to: place, ringStep: ToolLayers.ringStep(map), here: here, theme: theme,
                                          angles: angles)
                         }
@@ -111,6 +111,17 @@ struct MapScreen: View {
                            menu: { panel = .menu }, search: openSearch, layers: openLayers, actions: openWheel)
                     .equatable()
             }
+            // The measure's panel in landscape: between the crosshair's clear square and the round buttons at the right.
+            if landscape, panel == nil, tools.draft == nil, !covered, let place = here.place, let from = tools.measureFrom, let map = here.map {
+                MeasurePanel(from: from, to: place, ringStep: ToolLayers.ringStep(map), here: here, theme: theme, angles: angles)
+                    .padding(.trailing, Look.actionsButton + Look.gap * 2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+            }
+            // The measure's buttons, in a bar of their own at the bottom: the crosshair stays clear.
+            if panel == nil && !covered && tools.draft == nil && tools.measureFrom != nil {
+                MeasureBar(tieName: tools.measureTie.map { ($0.name ?? "").isEmpty ? "·" : $0.name! },
+                           theme: theme, landscape: landscape, place: { tools.placeMeasure(here, tie: $0) }, stop: { tools.toggleMeasure(here) })
+            }
             // The compass, always there: a touch brings north back up, a long one locks the map with north up (F7).
             if !covered, !sheet {
                 CompassButton(direction: here.direction, palette: palette, locked: northLock,
@@ -128,8 +139,7 @@ struct MapScreen: View {
             if panel != nil {
                 // Beside the map in landscape, from the bottom in portrait, as on Android (I2).
                 PanelView(panel: $panel, place: here.place, theme: theme, landscape: landscape, here: here,
-                          notice: mapsNotice, see: see, choose: choose, search: openSearch,
-                          stand: stand, hunted: hunted)
+                          notice: mapsNotice, see: see, choose: choose, search: openSearch)
                     .frame(maxWidth: landscape ? Look.sidePanel : .infinity, maxHeight: landscape ? .infinity : height0 * Look.portraitPanelMax)
                     .padding(.horizontal, Look.gap)
                     .padding(.vertical, landscape && panel == .menu ? Look.shortMenuGap : Look.gap)
@@ -153,11 +163,6 @@ struct MapScreen: View {
         .onChange(of: panel) {
             if panel != nil { skyOpen = false }
             if case .maps = panel {} else { mapsNotice = nil }
-            // Back in a list, or with the panel closed, a sheet is the usual one again.
-            switch panel {
-            case nil, .things: hunted = nil
-            default: break
-            }
         }
         // A file opened with OSTIE (Files, AirDrop): installed, and the maps screen says how it went.
         .onOpenURL { url in
@@ -253,16 +258,6 @@ extension MapScreen {
         map.setCenter(at, zoomLevel: max(map.zoomLevel, Finder.goToMinZoom), animated: true)
     }
 
-    /// The short menu's *Stand*, as Android's `dropHuntPoint`: a point with the hunt's *hide* at the crosshair, then its
-    /// sheet, Rings and Sector first.
-    private func stand() {
-        guard let place = here.place else { return }
-        let id = Notebook.shared.drop(at: place, fields: PointSymbols.shared.fields(symbol: "hide", glyph: "", change: false),
-                                      readout: Readout.companion.at(here: place, seen: here.seen, format: ReadoutPanel.format(format)))
-        hunted = id
-        panel = .sheet(id)
-    }
-
     private func openWheel() {
         panel = nil
         closeSearch()
@@ -289,7 +284,8 @@ extension MapScreen {
             UIPasteboard.general.string = text
             here.show(tr("position_copied", text))
         case .goThere: tools.guide(tools.target == nil ? place : nil, here)
-        case .measure: tools.measureFrom = tools.measureFrom == nil ? place : nil
+        // A measure running: the ruler places it (F8); ending it without is a line of *All actions*, and the bar's.
+        case .measure: if tools.measureFrom == nil { tools.toggleMeasure(here) } else { tools.placeMeasure(here) }
         case .line:
             if tools.measureFrom != nil { here.show(tools.keepMeasure(to: place)) } else { draw(Kinds.shared.LINE) }
         case .area: draw(Kinds.shared.AREA)
@@ -357,13 +353,55 @@ extension MapScreen {
                let o = Notebook.shared.session.state().objects.values.first(where: { $0.name == name }) {
                 panel = .sheet("\(o.id)")
             }
+        // `placed`: two measures placed and one running; `placedTied`: a measure tied to a point with a long name (`-tool placedTiedMoved`:
+        // the point then moved, `placedTiedDeleted`: then deleted, `tieRunning`: the measure started on it; `-toolSheet YES` opens the measure's sheet); `circles`: one of
+        // no length (F8, screenshots on the simulator).
+        case "placed", "circles":
+            let k: CGFloat = map.bounds.width < map.bounds.height ? 0.45 : 1 // a portrait screen is narrower
+            func shift(_ dx: CGFloat, _ dy: CGFloat) { move(dx * k, dy * k) }
+            choose(.measure)
+            if tool == "placed" { shift(-200, 90) }
+            choose(.measure)
+            guard tool == "placed" else { break }
+            // The circles of a placed measure fill the screen when it is placed; seen from higher up they are smaller.
+            shift(330, -150)
+            choose(.measure)
+            shift(-60, 170)
+            choose(.measure)
+            map.setZoomLevel(map.zoomLevel - 1.3, animated: false)
+            here.update(map)
+            shift(-60, -20)
+            choose(.measure)
+            shift(120, 90)
+        case "placedTied", "placedTiedMoved", "placedTiedDeleted", "tieRunning":
+            let notebook = Notebook.shared
+            let k: CGFloat = map.bounds.width < map.bounds.height ? 0.45 : 1
+            guard let centre = here.place else { break }
+            notebook.drop(at: centre, fields: [Fields.shared.NAME: ["observation", "post", "at", "the", "old", "stone", "bridge", "north", "of", "the", "village"].joined(separator: " ").capitalized], readout: nil)
+            guard let point = notebook.pointUnder(map) else { break }
+            choose(.measure)
+            move(-190 * k, 100 * k)
+            // `tieRunning`: the measure is still running, on its point, with *Place, tied to…* in the bar.
+            if tool == "tieRunning" { break }
+            tools.placeMeasure(here, tie: true)
+            if tool != "placedTied" {
+                let moved = map.convert(CGPoint(x: map.bounds.midX + 120 * k, y: map.bounds.midY - 20 * k), toCoordinateFrom: map)
+                move(0, 0)
+                if tool == "placedTiedMoved" {
+                    notebook.points.update(id: point.id, fields: [Fields.shared.LAT: "\(moved.latitude)", Fields.shared.LON: "\(moved.longitude)"])
+                } else {
+                    notebook.points.delete(id: point.id)
+                }
+            }
+            if UserDefaults.standard.bool(forKey: "toolSheet"),
+               let o = notebook.session.state().objects.values.first(where: { $0.kind == Kinds.shared.MEASURE }) { panel = .sheet("\(o.id)") }
         case "keep": choose(.keepMap)
         case "renameSource":
             if let source = Sources.all().compactMap(Sources.source).first { panel = .renameSource(source) }
         case "track": choose(.track)
         // `symbols`: a point of each symbol of the app, two units, a plain one and one's own letters, under the crosshair.
         case "symbols":
-            let ids = (PointSymbols.shared.simple + PointSymbols.shared.hunt).map(\.id).filter { $0 != PointSymbols.shared.POINT }
+            let ids = (PointSymbols.shared.simple + PointSymbols.shared.hunt + PointSymbols.shared.home).map(\.id).filter { $0 != PointSymbols.shared.POINT }
                 + ["nato.friend.infantry", "nato.hostile.armour", PointSymbols.shared.POINT, PointSymbols.shared.CUSTOM]
             for (i, symbol) in ids.enumerated() {
                 let at = map.convert(CGPoint(x: map.bounds.midX + CGFloat(i % 6 - 3) * 56 + 28,
@@ -375,7 +413,7 @@ extension MapScreen {
         case "move":
             if let place = here.place {
                 Notebook.shared.drop(at: place, fields: [Fields.shared.SYMBOL: "hide"], readout: nil)
-                if let o = Notebook.shared.session.state().objects.values.first(where: { LibraryKt.placesOf(o: $0).first == place }) {
+                if let o = Notebook.shared.session.state().objects.values.first(where: { Notebook.shared.places($0).first == place }) {
                     tools.startMove("\(o.id)", place, here)
                     move(120, -60)
                 }
@@ -386,7 +424,7 @@ extension MapScreen {
             if let place = here.place {
                 Notebook.shared.drop(at: place, fields: [Fields.shared.SYMBOL: "high-seat"], readout: nil)
                 guard let id = Notebook.shared.session.state().objects.values
-                    .first(where: { LibraryKt.placesOf(o: $0).first == place && $0.fields[Fields.shared.SECTOR] == nil }) else { break }
+                    .first(where: { Notebook.shared.places($0).first == place && $0.fields[Fields.shared.SECTOR] == nil }) else { break }
                 if tool == "sectorAim" {
                     tools.startSector("\(id.id)", place, here)
                     move(-80, -100)
@@ -408,8 +446,6 @@ extension MapScreen {
                 }
             }
         // `rings`: a high seat with 100 and 200 m rings under the crosshair; `-toolSheet YES` opens its sheet (F3).
-        // `stand`: the short menu's *Stand* (screenshots on the simulator).
-        case "stand": stand()
         case "rings":
             if let place = here.place {
                 Notebook.shared.drop(at: place, fields: [Fields.shared.SYMBOL: "high-seat",

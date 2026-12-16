@@ -1,0 +1,58 @@
+import XCTest
+
+/// F8: nothing covers the crosshair while measuring. The crosshair is the middle of the map, which fills the window; the
+/// clear square is 64 pt (twice the crosshair's own 32 pt). Reads the frames of the measure panel and of the three buttons.
+final class MeasureTests: XCTestCase {
+    private func launch(_ tool: String, _ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-lat", "49.61", "-lon", "6.13", "-zoom", "17", "-tool", tool] + extra
+        app.launch()
+        XCTAssertTrue(app.buttons["Zoom in"].waitForExistence(timeout: 20))
+        return app
+    }
+
+    private func check(_ name: String, _ tool: String, _ orientation: UIDeviceOrientation, extra: [String] = []) {
+        XCUIDevice.shared.orientation = orientation
+        let app = launch(tool, (orientation.isPortrait ? ["-portrait", "YES"] : []) + extra)
+        let place = app.buttons["Place the measure"]
+        XCTAssertTrue(place.waitForExistence(timeout: 20), "\(name): the bar")
+        Thread.sleep(forTimeInterval: 2)
+        let window = app.windows.firstMatch.frame
+        let square = CGRect(x: window.midX - 32, y: window.midY - 32, width: 64, height: 64)
+        var frames: [(String, CGRect)] = [("Place the measure", place.frame), ("End measure", app.buttons["End measure"].frame)]
+        let tied = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Place, tied to'")).firstMatch
+        if tool == "tieRunning" { XCTAssertTrue(tied.exists, "\(name): the tied button"); frames.append(("Place, tied to", tied.frame)) }
+        let panel = app.otherElements["measure-panel"]
+        if panel.exists { frames.append(("panel", panel.frame)) }
+        for (label, f) in frames {
+            print("FRAME \(name) \(label) \(f) clear=\(!f.intersects(square)) heightOK=\(f.height >= 48 || label == "panel")")
+            XCTAssertFalse(f.intersects(square), "\(name): \(label) \(f) covers the crosshair square \(square)")
+            if label != "panel" { XCTAssertGreaterThanOrEqual(f.height, 48, "\(name): \(label) is under 48 pt") }
+        }
+        XCTAssertTrue(panel.exists, "\(name): the panel")
+        print("WINDOW \(name) \(window)")
+        app.terminate()
+    }
+
+    func testPortraitMeasure() { check("portrait measure", "measure", .portrait) }
+    func testLandscapeMeasure() { check("landscape measure", "measure", .landscapeLeft) }
+    func testPortraitWithGoThere() { check("portrait go-there", "marks", .portrait) }
+    func testLandscapeWithGoThere() { check("landscape go-there", "marks", .landscapeLeft) }
+    func testPortraitTiedLongName() { check("portrait tied", "tieRunning", .portrait) }
+    func testLandscapeTiedLongName() { check("landscape tied", "tieRunning", .landscapeLeft) }
+
+    /// *End measure* is as easy to reach as *Place the measure*: one tap each, from a measure running.
+    func testEndAndPlace() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = launch("measure")
+        XCTAssertTrue(app.buttons["End measure"].waitForExistence(timeout: 20))
+        app.buttons["End measure"].tap()
+        XCTAssertFalse(app.buttons["Place the measure"].waitForExistence(timeout: 2), "the bar is gone after End measure")
+        app.terminate()
+        let again = launch("measure")
+        XCTAssertTrue(again.buttons["Place the measure"].waitForExistence(timeout: 20))
+        again.buttons["Place the measure"].tap()
+        XCTAssertFalse(again.buttons["Place the measure"].waitForExistence(timeout: 2), "the measure ended once placed")
+        again.terminate()
+    }
+}

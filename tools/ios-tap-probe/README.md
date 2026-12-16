@@ -10,6 +10,7 @@ git apply tools/ios-tap-probe/hooks.patch            # counters in MapScreen, a 
 cp tools/ios-tap-probe/Probe.swift.txt ios/OSTIE/Probe.swift
 mkdir ios/OSTIEUITests && cp tools/ios-tap-probe/TapTests.swift.txt ios/OSTIEUITests/TapTests.swift
 cp tools/ios-tap-probe/CompassTests.swift.txt ios/OSTIEUITests/CompassTests.swift   # F7: short and long press on the compass
+cp tools/ios-tap-probe/MeasureTests.swift.txt ios/OSTIEUITests/MeasureTests.swift   # F8: frames of the measure panel and bar
 cd ios && xcodebuild test -project OSTIE.xcodeproj -scheme OSTIEUITests \
   -destination 'platform=iOS Simulator,name=iPhone 16e' CODE_SIGNING_ALLOWED=NO | grep RESULT
 ```
@@ -22,3 +23,8 @@ and delete the two copied files. Kept as text files so that nothing here is comp
 `CompassTests` (F7, 16/12/2026) checks that a short press on the compass runs *North up* every time (20 taps, 10 quick
 presses), that a long press locks and runs nothing else (10 of 10), and that the lock is kept after a restart. It reads
 the compass button's accessibility value (*North lock* when locked).
+
+`MeasureTests` (F8, 16/12/2026) reads the frames of the measure panel (`measure-panel`) and of the buttons *Place the measure*,
+*Place, tied to…* and *End measure* in portrait and landscape, with *Go there* running (`-tool marks`) and with a measure
+started on a point (`-tool tieRunning`), and fails if one reaches the 64 pt square round the crosshair (the map's middle) or if a
+button is under 48 pt high. It also taps *End measure* and *Place the measure* once each.

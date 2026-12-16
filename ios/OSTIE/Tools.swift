@@ -11,6 +11,8 @@ final class Tools: ObservableObject {
     @Published var target: LatLon?
     /// Where the measure started; it runs to the crosshair. On the screen only, as on Android.
     @Published var measureFrom: LatLon?
+    /// The point under the crosshair when the measure started: offered, never taken, as a tie (D-111).
+    @Published var measureTie: MapObject?
     /// The line or area being drawn: nothing is stored before *Done*.
     @Published var draft: Draft?
     /// The frame of the area about to be cut out of a source, while the cut screen shows how much it is (F-25).
@@ -122,7 +124,38 @@ final class Tools: ObservableObject {
         guard UtmProjection.shared.distanceMeters(a: from, b: place) >= 1 else { return tr("draw_line_needs") }
         let name = save(Kinds.shared.LINE, Colours.shared.DEFAULT, [from, place])
         measureFrom = nil
+        measureTie = nil
         return tr("kept_as_line", name)
+    }
+
+    /// Starts measuring from the crosshair, or ends the measure without keeping it (Android's `toggleMeasure`).
+    func toggleMeasure(_ here: Here) {
+        guard measureFrom == nil else {
+            measureFrom = nil
+            measureTie = nil
+            return
+        }
+        guard let place = here.place else { return }
+        measureFrom = place
+        measureTie = here.map.flatMap(Notebook.shared.pointUnder)
+    }
+
+    /// *Place the measure* (F8): it stays on the map with its circles and the running one ends, so that a new one can start
+    /// at once. From the start to the crosshair, or circles only round the start when they are the same place. With `tie`,
+    /// its start is the point it started on. The logic is the core's `PlacedMeasures`.
+    func placeMeasure(_ here: Here, tie: Bool = false) {
+        guard let from = measureFrom else { return here.show(tr("measure_first")) }
+        guard let map = here.map else { return }
+        let notebook = Notebook.shared
+        let to = here.place
+        let long = to.map { UtmProjection.shared.distanceMeters(a: from, b: $0) >= 1 } ?? false
+        let name = tr("placed_measure_name", PlacedMeasures.shared.nextNumber(objects: Array(notebook.session.state().objects.values)))
+        let id = PlacedMeasures.shared.place(session: notebook.session, from: from, to: long ? to : nil,
+                                             rings: PlacedMeasures.shared.autoCircles(step: ToolLayers.ringStep(map)), name: name)
+        if tie, let point = measureTie { PlacedMeasures.shared.tie(session: notebook.session, id: id, point: point.id) }
+        notebook.save()
+        toggleMeasure(here)
+        here.show(tr("measure_placed", name))
     }
 
     @discardableResult private func save(_ kind: String, _ colour: String, _ points: [LatLon]) -> String {
@@ -197,6 +230,84 @@ final class ToolLayers {
         }
         addSectors(style)
         addPointRings(style)
+        addPlaced(style)
+    }
+
+    /// The measures placed on the map (F8), as Android's `addPlacedMeasures`: under the points, over the rings. Dark teal on a
+    /// white casing; the line solid with a dot at its start, the circles dashed at a medium length, each distance written at
+    /// the top of its circle and the length of the line at its middle, so that red night tells it by shape and numbers.
+    private func addPlaced(_ style: MLNStyle) {
+        let core = MapColours.shared
+        let source = add(style, "ostie-placed")
+        func only(_ layer: MLNLineStyleLayer, _ part: String) { layer.predicate = NSPredicate(format: "part == %@", part) }
+        let ringCasing = line("ostie-placed-ring-casing", source, core.WHITE, core.PLACED_RING_CASING)
+        only(ringCasing, "ring")
+        style.addLayer(ringCasing)
+        let ring = line("ostie-placed-ring", source, core.PLACED, core.PLACED_RING_WIDTH, dashes: [core.PLACED_RING_DASH, core.PLACED_RING_GAP])
+        only(ring, "ring")
+        style.addLayer(ring)
+        let lineCasing = line("ostie-placed-line-casing", source, core.WHITE, core.PLACED_CASING_WIDTH)
+        only(lineCasing, "line")
+        style.addLayer(lineCasing)
+        let solid = line("ostie-placed-line", source, core.PLACED, core.PLACED_WIDTH)
+        only(solid, "line")
+        style.addLayer(solid)
+        for (id, colour, width) in [("ostie-placed-dot-casing", core.WHITE, core.PLACED_DOT_RADIUS + core.PLACED_DOT_RING),
+                                    ("ostie-placed-dot", core.PLACED, core.PLACED_DOT_RADIUS)] {
+            let dot = MLNCircleStyleLayer(identifier: id, source: source)
+            dot.circleRadius = NSExpression(forConstantValue: width)
+            dot.circleColor = NSExpression(forConstantValue: Grid.colour(colour, theme))
+            dot.predicate = NSPredicate(format: "part == %@", "dot")
+            style.addLayer(dot)
+        }
+        let labels = MLNSymbolStyleLayer(identifier: "ostie-placed-labels", source: source)
+        labels.text = NSExpression(forKeyPath: "label")
+        labels.textFontNames = NSExpression(forConstantValue: ["NotoSans-Regular"])
+        labels.textFontSize = NSExpression(forConstantValue: core.POINT_RING_TEXT_SIZE)
+        labels.textColor = NSExpression(forConstantValue: Grid.colour(core.PLACED, theme))
+        labels.textHaloColor = NSExpression(forConstantValue: Grid.colour(core.WHITE, theme))
+        labels.textHaloWidth = NSExpression(forConstantValue: core.GRID_NUMBER_HALO)
+        labels.textAnchor = NSExpression(forConstantValue: "bottom")
+        labels.textAllowsOverlap = NSExpression(forConstantValue: true)
+        labels.predicate = NSPredicate(format: "part == %@", "label")
+        style.addLayer(labels)
+    }
+
+    /// Every placed measure whose eye is open: its dot, its line, its circles, their distances. A tied one starts where its
+    /// point is now (`places` follows the tie), so this is drawn again at each change of the session.
+    private func drawPlaced() {
+        let notebook = Notebook.shared
+        var shapes: [MLNShape & MLNFeature] = []
+        func feature(_ shape: MLNShape & MLNFeature, _ part: String, _ label: String? = nil) {
+            shape.attributes = ["part": part]
+            if let label { shape.attributes["label"] = label }
+            shapes.append(shape)
+        }
+        func point(_ at: LatLon) -> MLNPointFeature {
+            let p = MLNPointFeature()
+            p.coordinate = CLLocationCoordinate2D(latitude: at.lat, longitude: at.lon)
+            return p
+        }
+        func polyline(_ line: [LatLon]) -> MLNPolylineFeature {
+            var c = line.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
+            return MLNPolylineFeature(coordinates: &c, count: UInt(c.count))
+        }
+        for o in notebook.session.state().objects.values where o.kind == Kinds.shared.MEASURE && !notebook.hidden.contains(o.id as! AnyHashable) {
+            let places = notebook.places(o)
+            guard let from = places.first else { continue }
+            feature(point(from), "dot")
+            if let to = PlacedMeasures.shared.end(o: o) {
+                feature(polyline([from, to]), "line")
+                feature(point(LatLon(lat: (from.lat + to.lat) / 2, lon: (from.lon + to.lon) / 2)), "label",
+                        Search.shared.distanceText(meters: UtmProjection.shared.distanceMeters(a: from, b: to)))
+            }
+            for r in PlacedMeasures.shared.rings(o: o) {
+                feature(polyline(RangeRings.shared.ring(center: from, meters: r.doubleValue, points: 72)), "ring")
+                let top = UtmProjection.shared.destination(from: from, degrees: 0, meters: r.doubleValue)
+                feature(point(top), "label", PointRings.shared.text(rings: [r]))
+            }
+        }
+        sources["ostie-placed"]?.shape = MLNShapeCollectionFeature(shapes: shapes)
     }
 
     /// The sectors kept on points and the one being set (F4), as Android's `addSectors`: a closed wedge, hatched inside,
@@ -239,7 +350,7 @@ final class ToolLayers {
         var shapes: [MLNShape & MLNFeature] = notebook.session.state().objects.values.compactMap { o in
             // The point's own sector gives way to the one being set.
             guard o.kind == Kinds.shared.POI, !notebook.hidden.contains(o.id as! AnyHashable), "\(o.id)" != draft?.sectorOf,
-                  let at = LibraryKt.placesOf(o: o).first,
+                  let at = Notebook.shared.places(o).first,
                   let sector = PointSector.shared.read(value: o.fields[Fields.shared.SECTOR]) else { return nil }
             return wedge(at, sector)
         }
@@ -280,7 +391,7 @@ final class ToolLayers {
         var labels: [MLNPointFeature] = []
         let notebook = Notebook.shared
         for o in notebook.session.state().objects.values where o.kind == Kinds.shared.POI && !notebook.hidden.contains(o.id as! AnyHashable) {
-            guard let centre = LibraryKt.placesOf(o: o).first else { continue }
+            guard let centre = Notebook.shared.places(o).first else { continue }
             for r in PointRings.shared.read(value: o.fields[Fields.shared.RINGS]) {
                 lines.append(RangeRings.shared.ring(center: centre, meters: r.doubleValue, points: 72))
                 let top = UtmProjection.shared.destination(from: centre, degrees: 0, meters: r.doubleValue)
@@ -348,7 +459,7 @@ final class ToolLayers {
             ($0.kind == Kinds.shared.LINE || $0.kind == Kinds.shared.AREA) && !notebook.hidden.contains($0.id as! AnyHashable)
         }
         sources["ostie-shapes"]?.shape = MLNShapeCollectionFeature(shapes: shapes.compactMap {
-            shape(LibraryKt.placesOf(o: $0), area: $0.kind == Kinds.shared.AREA, colour: Colours.shared.from(code: $0.fields[Fields.shared.COLOUR]),
+            shape(Notebook.shared.places($0), area: $0.kind == Kinds.shared.AREA, colour: Colours.shared.from(code: $0.fields[Fields.shared.COLOUR]),
                   name: $0.name)
         })
         var draft: [MLNShape & MLNFeature] = []
@@ -378,6 +489,7 @@ final class ToolLayers {
         sources["ostie-target"]?.shape = MLNShapeCollectionFeature(shapes: target.map { [$0] } ?? [])
         drawSectors()
         drawPointRings()
+        drawPlaced()
     }
 
     /// The line from the measure's start to the crosshair, and range rings around the start: as the map moves.
@@ -493,7 +605,54 @@ struct MeasurePanel: View {
                     .font(.system(size: Look.readout, weight: .bold))
             }
         }
+        .frame(width: Self.width - 20, alignment: .leading) // the panel's own padding makes up the rest
         .toolPanel(Palette.of(theme))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("measure-panel") // for the frame test of `tools/ios-tap-probe`
+    }
+
+    /// Wide enough for the longest line in French, narrow enough to share a portrait line with the navigation panel. No
+    /// button here: in portrait it stays above the crosshair's clear square, in landscape it stands at the right of it (F8).
+    static let width: CGFloat = 150
+}
+
+/// The buttons of a measure in progress (F8): *Place the measure*, *Place, tied to…* when it started on a point, *End
+/// measure*. One bar at the bottom of the map, between the zoom buttons and the Actions button, so that it never reaches the
+/// crosshair, which is in the middle. Each at least `Look.button` high, a long name cut with an ellipsis. Landscape: one row;
+/// portrait: one column between the two columns of round buttons. As Android's `MeasureBar`.
+struct MeasureBar: View {
+    let tieName: String?
+    let theme: MapTheme
+    let landscape: Bool
+    let place: (Bool) -> Void
+    let stop: () -> Void
+
+    var body: some View {
+        let buttons = [(tr("place_measure"), { place(false) }),
+                       tieName.map { (tr("place_tied", $0), { place(true) }) },
+                       (tr("stop_measure"), stop)].compactMap { $0 }
+        // Between the left buttons (the zoom row of three in landscape, one column in portrait) and the right column.
+        let start = Look.gap * 2 + Look.mapButton * (landscape ? 3 : 1) + (landscape ? Look.gap * 2 : 0)
+        let end = Look.gap * 2 + Look.actionsButton
+        let layout = landscape ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(spacing: 6))
+        layout {
+            ForEach(Array(buttons.enumerated()), id: \.offset) { _, b in
+                Button(action: b.1) {
+                    Text(b.0).font(.system(size: Look.readout, weight: .bold)).foregroundStyle(Palette.of(theme).ink)
+                        .lineLimit(2).truncationMode(.tail)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .frame(maxWidth: .infinity, minHeight: Look.button, maxHeight: landscape ? .infinity : nil, alignment: .leading)
+                        .background(Palette.of(theme).panel, in: RoundedRectangle(cornerRadius: Look.corner))
+                        .overlay(RoundedRectangle(cornerRadius: Look.corner).stroke(Palette.of(theme).ink, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: Look.corner))
+                }
+                .accessibilityLabel(b.0)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.leading, start).padding(.trailing, end).padding(.bottom, Look.gap)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
     }
 }
 
