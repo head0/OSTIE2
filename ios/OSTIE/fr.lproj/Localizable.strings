@@ -253,7 +253,7 @@
 "rename" = "Renommer";
 "retry" = "Réessayer";
 "rings" = "Cercles";
-"rings_every" = "Cercles tous les %@";
+"rings_every" = "Cercles : %@";
 "search_button" = "Chercher";
 "search_hint" = "MGRS, 47 12-7, lat lon, un lieu, une adresse";
 "search_nothing" = "Rien trouvé";

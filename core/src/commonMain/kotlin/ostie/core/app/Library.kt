@@ -56,13 +56,16 @@ data class LibraryItem(
     val tiedTo: String? = null,
 )
 
+/** The one-argument form, for Swift, which does not see default arguments: no tied measure is followed. */
+fun placesOf(o: MapObject): List<LatLon> = placesOf(o, emptyMap())
+
 /**
  * Where a point is, or the line of a track; a placed measure's start then its end, where [objects] tell the point
  * it is tied to.
  */
 fun placesOf(
     o: MapObject,
-    objects: Map<ObjectId, MapObject> = emptyMap(),
+    objects: Map<ObjectId, MapObject>,
 ): List<LatLon> =
     if (o.kind == Kinds.MEASURE) {
         listOfNotNull(PlacedMeasures.start(o, objects), PlacedMeasures.end(o))
