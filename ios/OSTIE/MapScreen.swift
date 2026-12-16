@@ -101,7 +101,7 @@ struct MapScreen: View {
             .padding(.trailing, sheet ? 0 : Look.actionsButton + Look.gap)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             // The map buttons at Android's places (D-71), away while a panel, the search or the wheel is open:
-            // zoom and My position bottom left, a row in landscape and a column in portrait; Menu, Search, Maps and
+            // zoom and My position bottom left, a row in landscape and a column in portrait; Map, Menu, Search and
             // the larger Actions button in a column bottom right.
             if panel == nil && !covered && tools.draft == nil {
                 // Their own view, which does not look at `Here`: the map's own noise (a glide, the compass) draws the
@@ -713,7 +713,7 @@ struct RoundTap: ButtonStyle {
 }
 
 /// The round map buttons at Android's places (D-71): zoom and My position bottom left, a row in landscape and a column in
-/// portrait; Menu, Search, Maps and the larger Actions button in a column bottom right. Equal while the theme, the
+/// portrait; Map, Menu, Search (D-112) and the larger Actions button in a column bottom right. Equal while the theme, the
 /// turn of the phone and the sheet are, whatever the map does.
 struct MapButtons: View, Equatable {
     let theme: MapTheme
@@ -738,9 +738,9 @@ struct MapButtons: View, Equatable {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             if !sheet {
                 VStack(spacing: Look.gap) {
+                    round("ic_layers", tr("map_panel_button"), palette, layers)
                     round("ic_menu", tr("menu_button"), palette, menu)
                     round("ic_search", tr("search_button"), palette, search)
-                    round("ic_layers", tr("map_panel_button"), palette, layers)
                     ActionsButton(theme: theme, action: actions)
                 }
                 .padding(Look.gap)
