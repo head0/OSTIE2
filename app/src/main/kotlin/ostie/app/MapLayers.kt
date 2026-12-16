@@ -517,24 +517,58 @@ fun shapeFeatures(shapes: List<MapObject>): FeatureCollection =
         },
     )
 
+private fun draftDot(
+    p: LatLon,
+    colour: String,
+    chosen: Boolean = false,
+) = Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply {
+    addStringProperty(COLOUR, ink(colourHex(colour)))
+    addStringProperty(HALO, ink(MapColours.WHITE))
+    if (chosen) addBooleanProperty(CHOSEN, true)
+}
+
 /**
- * The shape being drawn, with a dot on each of its points so that the first one shows too. F9: the shape being
- * edited, the point held at the crosshair, and the point chosen a ring round its dot, told by its shape at night too.
+ * The shape being drawn, with a dot on each of its points so that the first one shows too. F9, edited: drawn
+ * again only when the edit changes, so that a long shape costs nothing as the map moves; without the point held
+ * and its two sides, which [editLiveFeatures] draws with the crosshair. An area has no fill while a point is held.
  */
 fun draftFeatures(d: Drawing?): FeatureCollection {
     if (d == null) return FeatureCollection.fromFeatures(emptyList())
-    val points = d.edit?.shown(d.at) ?: d.points
+    val points = d.edit?.points ?: d.points
+    val held = d.edit?.held?.takeIf { it in points.indices }
     // F4: the edges set so far are dots; the sector itself is drawn by [sectorFeatures].
-    val line = if (d.sector) null else shapeFeature(points, d.area, d.colour)
-    val dots =
-        points.mapIndexed { i, p ->
-            Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply {
-                addStringProperty(COLOUR, ink(colourHex(d.colour)))
-                addStringProperty(HALO, ink(MapColours.WHITE))
-                if (i == d.chosen) addBooleanProperty(CHOSEN, true)
-            }
+    val lines =
+        when {
+            d.sector -> emptyList()
+            held == null -> listOf(shapeFeature(points, d.area, d.colour))
+            // The rest of an area, an open chain from the point after the one held round to the one before it.
+            d.area -> listOf(shapeFeature(points.drop(held + 1) + points.take(held), false, d.colour))
+            else -> listOf(points.take(held), points.drop(held + 1)).map { shapeFeature(it, false, d.colour) }
         }
-    return FeatureCollection.fromFeatures(listOfNotNull(line) + dots)
+    val dots = points.filterIndexed { i, _ -> i != held }.map { draftDot(it, d.colour) }
+    return FeatureCollection.fromFeatures(lines.filterNotNull() + dots)
+}
+
+/** F9: what moves with the crosshair, small: the point held there with its two sides, else the ring of the point chosen. */
+fun editLiveFeatures(
+    d: Drawing?,
+    crosshair: LatLon?,
+): FeatureCollection {
+    val e = d?.edit ?: return FeatureCollection.fromFeatures(emptyList())
+    val held = e.held?.takeIf { it in e.points.indices }
+    val features =
+        if (held != null && crosshair != null) {
+            val before = e.points.getOrNull(held - 1) ?: e.points.last().takeIf { e.area }
+            val after = e.points.getOrNull(held + 1) ?: e.points.first().takeIf { e.area }
+            listOfNotNull(
+                before?.let { shapeFeature(listOf(it, crosshair), false, d.colour) },
+                after?.let { shapeFeature(listOf(crosshair, it), false, d.colour) },
+                draftDot(crosshair, d.colour, chosen = true),
+            )
+        } else {
+            listOfNotNull(d.chosen?.let { e.points.getOrNull(it) }?.let { draftDot(it, d.colour, chosen = true) })
+        }
+    return FeatureCollection.fromFeatures(features)
 }
 
 /**
