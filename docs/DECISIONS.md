@@ -749,3 +749,9 @@ Replaces point 1 of D-105. The icon is the one Hugo chose on 15/12/2026: contour
 4. Two symbols for points: a house, **Base**, and a tent, **Camp**, the same words in both languages, on both phones.
 
 **What it changes:** closes the open part of D-108; D-102's *Stand* entry goes everywhere.
+
+### D-112 — The round buttons on the right: Map, Menu, Search, then Actions · accepted · 16/12/2026
+
+**Choice (Hugo, on a screenshot of his iPhone):** from top to bottom, the column of round buttons is **Map** (the stacked sheets), **Menu**, **Search**, then the orange **Actions** button, which stays at the bottom. Before: Menu, Search, Map, Actions. The same on both phones, portrait and landscape.
+
+**What it changes:** the order only; what each button does, its size and its gamepad letter stay.
