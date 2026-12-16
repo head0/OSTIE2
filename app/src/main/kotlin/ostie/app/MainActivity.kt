@@ -20,6 +20,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
@@ -420,6 +421,7 @@ class MainActivity : ComponentActivity() {
             it.addTracks(TRACKS_SOURCE, trackFeatures())
             it.addShapes(SHAPES_SOURCE, shapeFeatures(shapes()))
             it.addShapes(DRAFT_SOURCE, draftFeatures(draw.state))
+            it.addShapes(EDIT_LIVE_SOURCE, editLiveFeatures(draw.state, crosshair()))
             it.addSectors(SECTORS_SOURCE, sectorsNow(), resources.displayMetrics.density)
             it.addPointRings(RINGS_SOURCE, ringFeatures(pois()))
             it.addPlacedMeasures(PLACED_SOURCE, placedNow())
@@ -1687,7 +1689,8 @@ class MainActivity : ComponentActivity() {
 
     // --- Position under the crosshair (F-03, F-15) ---
 
-    private fun updatePosition() {
+    /** [settled]: the map has stopped. */
+    private fun updatePosition(settled: Boolean = false) {
         val m = map ?: return
         val target = m.cameraPosition.target ?: return
         position = positionAt(target, m.projection.visibleRegion.latLngBounds)
@@ -1698,10 +1701,21 @@ class MainActivity : ComponentActivity() {
             map?.style?.getSourceAs<GeoJsonSource>(SECTORS_SOURCE)?.setGeoJson(sectorsNow())
         }
         if (draw.state?.edit != null) {
-            draw.aim()
-            map?.style?.getSourceAs<GeoJsonSource>(DRAFT_SOURCE)?.setGeoJson(draftFeatures(draw.state))
+            // The search runs at most every 50 ms as the map moves, and once more when it stops; a key looks again.
+            val now = SystemClock.uptimeMillis()
+            if (settled || now - lastEditAim >= EDIT_AIM_MS) {
+                lastEditAim = now
+                draw.aim()
+            }
+            map
+                ?.style
+                ?.getSourceAs<GeoJsonSource>(
+                    EDIT_LIVE_SOURCE,
+                )?.setGeoJson(editLiveFeatures(draw.state, crosshair()))
         }
     }
+
+    private var lastEditAim = 0L
 
     /** The readout of `target` (`Readout.at`), with its altitude; `null` where MGRS does not exist. */
     private fun positionAt(
@@ -1734,8 +1748,8 @@ class MainActivity : ComponentActivity() {
 
     private fun onMapReady(m: MapLibreMap) {
         map = m
-        m.addOnCameraMoveListener(::updatePosition)
-        m.addOnCameraIdleListener(::updatePosition)
+        m.addOnCameraMoveListener { updatePosition() }
+        m.addOnCameraIdleListener { updatePosition(settled = true) }
         m.addOnCameraIdleListener(::updateTerrain)
         // When the map stops, not at every frame of a drag.
         m.addOnCameraIdleListener(::updateGrid)
@@ -1898,6 +1912,7 @@ class MainActivity : ComponentActivity() {
         val style = map?.style ?: return
         style.getSourceAs<GeoJsonSource>(SHAPES_SOURCE)?.setGeoJson(shapeFeatures(shapes()))
         style.getSourceAs<GeoJsonSource>(DRAFT_SOURCE)?.setGeoJson(draftFeatures(draw.state))
+        style.getSourceAs<GeoJsonSource>(EDIT_LIVE_SOURCE)?.setGeoJson(editLiveFeatures(draw.state, crosshair()))
         style.getSourceAs<GeoJsonSource>(SECTORS_SOURCE)?.setGeoJson(sectorsNow())
     }
 
@@ -2145,6 +2160,8 @@ class MainActivity : ComponentActivity() {
         const val TRACKS_SOURCE = "ostie-tracks"
         const val SHAPES_SOURCE = "ostie-shapes"
         const val DRAFT_SOURCE = "ostie-drawing"
+        const val EDIT_LIVE_SOURCE = "ostie-edit-live"
+        const val EDIT_AIM_MS = 50
 
         /** F9: how far from the crosshair a point or a side is still chosen: half a finger. */
         const val EDIT_REACH_DP = 24

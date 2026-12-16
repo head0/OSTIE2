@@ -51,15 +51,16 @@ data class Drawing(
     /** F9: the line or area whose points are edited, and the edit so far; [points] follow it. */
     val editOf: ObjectId? = null,
     val edit: LineEdit? = null,
-    /** F9: the crosshair, the point chosen near it and else the side under it. */
-    val at: LatLon? = null,
+    /** F9: the point chosen near the crosshair and else the side under it. */
     val chosen: Int? = null,
     val side: Int? = null,
 ) {
     val sector: Boolean get() = sectorOf != null
     val area: Boolean get() = kind == Kinds.AREA
-    val length: Double get() = Shapes.length(points, closed = area)
-    val surface: Double get() = Shapes.surface(points)
+
+    // Once per change of the drawing, not at each frame the panel is drawn.
+    val length: Double by lazy { Shapes.length(points, closed = area) }
+    val surface: Double by lazy { Shapes.surface(points) }
     val enough: Boolean get() = points.size >= if (sector) 2 else Shapes.minPoints(kind)
 }
 
@@ -171,11 +172,12 @@ class DrawController(
         val reach = host.reach()
         val chosen = if (e.held != null) e.held else c?.let { e.pointNear(it, reach) }
         val side = if (chosen != null || c == null) null else e.sideNear(c, reach)
-        state = d.copy(points = e.points, edit = e, at = c, chosen = chosen, side = side)
+        // Set only when it changes: the panel is not drawn again at each move of the map.
+        if (chosen != d.chosen || side != d.side) state = d.copy(chosen = chosen, side = side)
     }
 
     private fun setEdit(e: LineEdit) {
-        state = state?.copy(edit = e, selected = DrawButton.ADD)
+        state = state?.copy(points = e.points, edit = e, selected = DrawButton.ADD)
         aim()
         host.changed()
     }
@@ -223,7 +225,11 @@ class DrawController(
 
     fun press(button: DrawButton) {
         val d = state ?: return
-        d.edit?.let { return pressEdit(d, it, button) }
+        // F9: on what is under the crosshair now; the map's moves look for it only every 50 ms.
+        d.edit?.let {
+            aimEdit(it)
+            return pressEdit(state ?: return, it, button)
+        }
         if (d.moveOf != null) {
             if (button == DrawButton.ADD) host.crosshair()?.let { host.movePoint(d.moveOf, it) }
             if (button == DrawButton.ADD || button == DrawButton.DONE) finish()
