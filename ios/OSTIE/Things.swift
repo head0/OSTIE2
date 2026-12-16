@@ -7,7 +7,7 @@ extension PanelView {
     @ViewBuilder func things(_ tab: LibraryTab, _ p: Palette) -> some View {
         let from = place ?? LatLon(lat: 0, lon: 0)
         let all = Array(notebook.session.state().objects.values)
-        let lists = [LibraryTab.points, .tracks, .shapes].map { t in
+        let lists = [LibraryTab.points, .tracks, .shapes, .measures].map { t in
             LibraryKt.libraryItems(
                 objects: all, tab: t, from: from,
                 bearing: { a, b in KotlinDouble(value: here.magnetic(a, b) ?? 0) },
@@ -16,8 +16,8 @@ extension PanelView {
         }
         let items = lists[Int(tab.ordinal)]
         HStack(spacing: 6) {
-            ForEach(Array(zip(["tab_points", "tab_tracks", "tab_shapes"], [LibraryTab.points, .tracks, .shapes])), id: \.0) { key, t in
-                setTab(tr(key, lists[Int(t.ordinal)].count), chosen: t == tab, p) { panel = .things(t) }
+            ForEach(Array(zip(["tab_points", "tab_tracks", "tab_shapes", "tab_measures"], [LibraryTab.points, .tracks, .shapes, .measures])), id: \.0) { key, t in
+                setTab(tr(key, lists[Int(t.ordinal)].count), chosen: t == tab, small: true, p) { panel = .things(t) }
             }
         }
         .padding(EdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10))
@@ -27,7 +27,7 @@ extension PanelView {
         } else {
             ForEach(items, id: \.self) { item in
                 HStack(spacing: 0) {
-                    line(item.name, sub: measured(item), value: whereIs(item), icon: mark(item, tab)) { panel = .sheet("\(item.id)") }
+                    line(item.name, sub: measured(item, tab), value: whereIs(item), icon: mark(item, tab)) { panel = .sheet("\(item.id)") }
                     Button { notebook.eye(item.id) } label: {
                         Icon(name: "ic_eye")
                             .opacity(item.shown ? 1 : Double(Design.shared.HIDDEN_ALPHA))
@@ -54,6 +54,7 @@ extension PanelView {
 
     /// What a line of a list starts with: a point's symbol; a line's or an area's shape in its colour; a track.
     private func mark(_ item: OstieCore.LibraryItem, _ tab: LibraryTab) -> Image {
+        if tab == .measures { return Image(uiImage: Drawings.icon("ic_ruler", box: Look.icon)) }
         if tab == .points {
             let symbol = item.symbol.flatMap { $0.isEmpty ? nil : $0 } ?? PointSymbols.shared.POINT
             return Image(uiImage: SymbolIcons.image(symbol, glyph: symbol == PointSymbols.shared.CUSTOM ? item.glyph : nil, theme: theme))
@@ -65,7 +66,12 @@ extension PanelView {
 
     /// What the thing measures, under its name: one value fits beside the distance, an area's surface or a line's
     /// length (the sheet gives both). Nothing for a point.
-    private func measured(_ item: OstieCore.LibraryItem) -> String? {
+    private func measured(_ item: OstieCore.LibraryItem, _ tab: LibraryTab) -> String? {
+        // A placed measure: the length of its line, or its circles when it has none.
+        if tab == .measures {
+            if let l = item.length?.doubleValue, l >= 1 { return measures(nil, Search.shared.distanceText(meters: l)) }
+            return PointRings.shared.text(rings: item.rings.map { $0 })
+        }
         if let s = item.surface { return measures(DrawnKt.formatSurface(squareMeters: s.doubleValue), nil) }
         return measures(nil, item.length.map { Search.shared.distanceText(meters: $0.doubleValue) })
     }
@@ -81,8 +87,11 @@ extension PanelView {
     /// An object's sheet: where it is in large, then the lines of Android's mock-up the iPhone has so far.
     @ViewBuilder func sheet(_ id: String, _ p: Palette) -> some View {
         if let o = notebook.object(id) {
-            let places = LibraryKt.placesOf(o: o)
+            let places = notebook.places(o)
             let point = o.kind == Kinds.shared.POI
+            if o.kind == Kinds.shared.MEASURE {
+                placedSheet(o, id, places, p)
+            } else {
             let area = o.kind == Kinds.shared.AREA
             let big = point ? places.first.map { ReadoutPanel.format(format).format(p: $0) }
                 : measures(area ? DrawnKt.formatSurface(squareMeters: Shapes.shared.surface(points: places)) : nil,
@@ -104,7 +113,6 @@ extension PanelView {
                     .padding(EdgeInsets(top: 2, leading: Look.padding, bottom: 2, trailing: Look.padding))
             }
             let track = o.kind == Kinds.shared.TRACK
-            if point, hunted == id { huntingTools(o, id, places) }
             if point, let at = places.first {
                 line(tr("go_there")) {
                     panel = nil
@@ -119,7 +127,7 @@ extension PanelView {
                 }
             }
             if point { line(tr("change_symbol"), value: "›") { panel = .symbols(id) } }
-            if point, hunted != id { huntingTools(o, id, places) }
+            if point { huntingTools(o, id, places) }
             line(tr("rename"), value: "›") {
                 name = o.name ?? ""
                 panel = .rename(id)
@@ -143,15 +151,62 @@ extension PanelView {
                 }
             }
             if !track { line(tr("on_the_map"), value: shown(o) ? tr("state_yes") : tr("state_no")) { notebook.eye(o.id) } }
-            // Only its creator deletes an object (D-42): for the others there is no Delete line.
-            if notebook.session.mayDecide(id: o.id) {
-                Button { panel = .delete(id) } label: {
-                    Text(tr("delete")).font(.system(size: Look.text)).foregroundStyle(p.error)
-                        .padding(.horizontal, Look.padding).frame(maxWidth: .infinity, minHeight: Look.line, alignment: .leading)
-                        .contentShape(Rectangle())
-                }
+            deleteLine(o, id, p)
             }
         }
+    }
+
+    /// Only its creator deletes an object (D-42): for the others there is no Delete line.
+    @ViewBuilder private func deleteLine(_ o: MapObject, _ id: String, _ p: Palette) -> some View {
+        if notebook.session.mayDecide(id: o.id) {
+            Button { panel = .delete(id) } label: {
+                Text(tr("delete")).font(.system(size: Look.text)).foregroundStyle(p.error)
+                    .padding(.horizontal, Look.padding).frame(maxWidth: .infinity, minHeight: Look.line, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+        }
+    }
+
+    /// The sheet of a placed measure (F8, Android's `SheetAction` list for `MEASURES`): where it goes, then see it on the map,
+    /// its circles (each touch, the next set), tie it to the point at the crosshair or let it go, rename, the eye, delete.
+    @ViewBuilder private func placedSheet(_ o: MapObject, _ id: String, _ places: [LatLon], _ p: Palette) -> some View {
+        let length = PlacedMeasures.shared.length(o: o, objects: notebook.session.state().objects)
+        Text(length >= 1 ? (measures(nil, Search.shared.distanceText(meters: length)) ?? "") : tr("circles_only"))
+            .font(.system(size: Look.text, weight: .bold)).padding(.horizontal, Look.padding)
+        let tied = PlacedMeasures.shared.tiedTo(o: o, objects: notebook.session.state().objects)
+        if let tied {
+            Text(tr("tied_to", tied.name ?? "")).font(.system(size: Look.small)).foregroundStyle(p.muted)
+                .padding(EdgeInsets(top: 2, leading: Look.padding, bottom: 2, trailing: Look.padding))
+        }
+        line(tr("see_on_map")) {
+            panel = nil
+            see(places)
+        }
+        line(tr("circles"), value: PointRings.shared.text(rings: PlacedMeasures.shared.rings(o: o))) {
+            let step = here.map.map(ToolLayers.ringStep) ?? 100
+            let next = PlacedMeasures.shared.nextCircles(now: PlacedMeasures.shared.rings(o: o), autoStep: step)
+            notebook.points.update(id: o.id, fields: [Fields.shared.RINGS: PointRings.shared.write(rings: next)])
+        }
+        if tied != nil {
+            line(tr("untie")) {
+                PlacedMeasures.shared.untie(session: notebook.session, id: o.id)
+                notebook.save()
+            }
+        } else {
+            line(tr("tie_to_point")) {
+                guard let point = here.map.flatMap(notebook.pointUnder) else { return notebook.say(tr("measure_no_point")) }
+                PlacedMeasures.shared.tie(session: notebook.session, id: o.id, point: point.id)
+                notebook.save()
+                panel = nil
+                notebook.say(tr("measure_tied", point.name ?? ""))
+            }
+        }
+        line(tr("rename"), value: "›") {
+            name = o.name ?? ""
+            panel = .rename(id)
+        }
+        line(tr("on_the_map"), value: shown(o) ? tr("state_yes") : tr("state_no")) { notebook.eye(o.id) }
+        deleteLine(o, id, p)
     }
 
     /// A point's *Rings* and *Sector* lines.
@@ -221,6 +276,7 @@ extension PanelView {
                     // A track deleted while it records stops first, as on Android.
                     if let o, Track.shared.isRecording(o.id) { Track.shared.stop(saying: false) }
                     if let o { notebook.points.delete(id: o.id) }
+                    if let o, o.kind == Kinds.shared.MEASURE { notebook.say(tr("measure_deleted", o.name ?? "")) }
                     panel = .things(o.map { LibraryTab.companion.of(kind: $0.kind) } ?? .points)
                 }
                 wide(tr("cancel"), p, filled: false) { panel = .sheet(id) }

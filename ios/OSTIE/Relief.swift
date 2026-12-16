@@ -189,7 +189,7 @@ struct GroundProfile: View {
             sight.addLine(to: CGPoint(x: size.width, y: y(to)))
             c.stroke(sight, with: .color(ground.sight.visible ? clear : blocked), lineWidth: 2)
         }
-        .frame(width: 190, height: 54)
+        .frame(maxWidth: .infinity).frame(height: 40) // the width of the measure panel (150 pt, F8)
         .padding(.vertical, 4)
     }
 }
