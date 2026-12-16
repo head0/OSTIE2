@@ -51,6 +51,7 @@ import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.maps.widgets.CompassView
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.FeatureCollection
 import ostie.core.AuthorId
@@ -384,6 +385,8 @@ class MainActivity : ComponentActivity() {
                 val world = maps.world()
                 // The altitudes are read from the same files the hillshade is drawn from.
                 stack.load()
+                // What was read of the relief may be out of date: a region downloaded since fills a gap.
+                synchronized(walks) { walks.clear() }
                 // A source of images met for the first time gets its line in the Map panel (D-104).
                 val sourced = stack.sourced
                 layersSetting.list = layersSetting.list.withSources(sourced.filter { !it.map.vector }.map { it.source })
@@ -813,13 +816,13 @@ class MainActivity : ComponentActivity() {
     private val walks = LinkedHashMap<List<Pair<Int, Int>>, PathRelief.Along?>()
 
     /**
-     * Climb, descent and profile along [path], leg by leg (F7, `PathRelief`); `null` where the relief does not cover
+     * Climb, descent and profile along [path], read on the path itself (F7, `PathRelief`); `null` where the relief does not cover
      * the whole way. May run off the main thread (a track's sheet).
      */
     private fun alongPath(path: List<LatLon>): PathRelief.Along? {
         val key = path.map { (it.lat * 10_000).roundToInt() to (it.lon * 10_000).roundToInt() }
         synchronized(walks) { if (key in walks) return walks[key] }
-        val read = PathRelief.along(path, stack::profile)
+        val read = PathRelief.along(path, stack::elevation)
         synchronized(walks) {
             if (walks.size >= WALKS_KEPT) walks.remove(walks.keys.first())
             walks[key] = read
@@ -1841,7 +1844,6 @@ class MainActivity : ComponentActivity() {
         window.decorView.windowInsetsController?.setSystemBarsAppearance(0, light)
     }
 
-    /** The map's compass, shown once the map is turned, in the theme's colours: a touch turns the map to north. */
     private val northLock by lazy { NorthLockSetting(filesDir) }
 
     private fun toggleNorthLock() {
@@ -1851,25 +1853,27 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Locked: no two-finger turn, the map goes back to north, and the compass stays on screen to be pressed again
-     * (MapLibre hides it facing north). A long press on it locks or unlocks; a short one keeps its effect.
+     * Locked: no two-finger turn and the map goes back to north. The compass is always on screen (MapLibre would hide
+     * it facing north), so that there is something to press: a long press locks or unlocks, a short one keeps its effect.
      */
     private fun applyNorthLock(turnToNorth: Boolean) {
         val m = map ?: return
         m.uiSettings.isRotateGesturesEnabled = !northLock.on
-        m.uiSettings.setCompassFadeFacingNorth(!northLock.on)
+        m.uiSettings.setCompassFadeFacingNorth(false)
         if (northLock.on && turnToNorth) m.animateCamera(CameraUpdateFactory.bearingTo(0.0))
         if (northLock.on && !turnToNorth) m.moveCamera(CameraUpdateFactory.bearingTo(0.0))
         paintCompass()
         (0 until mapView.childCount)
             .map(mapView::getChildAt)
-            .firstOrNull { it.javaClass.simpleName == "CompassView" }
+            .filterIsInstance<CompassView>()
+            .firstOrNull()
             ?.setOnLongClickListener {
                 toggleNorthLock()
                 true
             }
     }
 
+    /** The map's compass, in the theme's colours, with a ring when locked: a touch turns the map to north. */
     private fun paintCompass() {
         val m = map ?: return
         val size = (COMPASS_DP * resources.displayMetrics.density).toInt()

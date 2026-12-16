@@ -1,6 +1,7 @@
 package ostie.core.app
 
 import ostie.core.grid.LatLon
+import ostie.core.map.Terrain
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,15 +14,13 @@ class PathReliefTest {
     // The ground rises 10 m for each 0.001 degree of latitude north of 45.
     private fun alt(p: LatLon) = (p.lat - 45.0) * 10_000
 
-    private val ramp: (LatLon, LatLon, Int) -> List<Double>? = { a, b, n ->
-        List(n) { i -> alt(a) + (alt(b) - alt(a)) * i / (n - 1) }
-    }
+    private val ground: (LatLon) -> Double? = { alt(it) }
 
     @Test
     fun F7_aBentPathCountsEachLegNotStartToEnd() {
         // Up 100 m, along the flat, down 100 m: start and end are level, a straight line would read nothing.
         val path = listOf(LatLon(45.0, 6.0), LatLon(45.01, 6.0), LatLon(45.01, 6.01), LatLon(45.0, 6.01))
-        val along = assertNotNull(PathRelief.along(path, ramp))
+        val along = assertNotNull(PathRelief.along(path, ground))
         assertEquals(100.0, along.climb.up, 6.0)
         assertEquals(100.0, along.climb.down, 6.0)
         assertEquals(along.elevations.size, along.distances.size)
@@ -31,32 +30,51 @@ class PathReliefTest {
     }
 
     @Test
-    fun F7_aLegOutsideTheReliefGivesNoFigure() {
+    fun F7_aPlaceOutsideTheReliefGivesNoFigure() {
         val path = listOf(LatLon(45.0, 6.0), LatLon(45.01, 6.0), LatLon(45.02, 6.0))
-        val calls = mutableListOf<Int>()
-        val holes: (LatLon, LatLon, Int) -> List<Double>? = { a, b, n ->
-            calls += n
-            if (b.lat > 45.015) null else ramp(a, b, n)
-        }
-        assertNull(PathRelief.along(path, holes))
+        assertNull(PathRelief.along(path) { if (it.lat > 45.015) null else alt(it) })
     }
 
     @Test
     fun F7_aPathOfOnePointHasNoProfile() {
-        assertNull(PathRelief.along(listOf(LatLon(45.0, 6.0)), ramp))
+        assertNull(PathRelief.along(listOf(LatLon(45.0, 6.0))) { alt(it) })
     }
 
     @Test
-    fun F7_aLongTrackIsReadWithAFewSamples() {
-        val track = List(10_000) { LatLon(45.0 + it * 0.00001, 6.0 + (it % 2) * 0.00001) }
-        var read = 0
-        val counting: (LatLon, LatLon, Int) -> List<Double>? = { a, b, n ->
-            read += n
-            ramp(a, b, n)
+    fun F7_aZigzagTrackIsReadOnThePathNotAlongChords() {
+        // Switchbacks: 300 m legs going 60 m up the slope, then 60 m back down, twelve times, a point every ~10 m.
+        // The ground is a ridge line: it rises with latitude only; the zigzag crosses it 24 times.
+        val track = mutableListOf<LatLon>()
+        val corners = List(25) { LatLon(45.0 + (it % 2) * 0.006, 6.0 + it * 0.0001) }
+        for ((a, b) in corners.zipWithNext()) {
+            for (k in 0 until 30) {
+                track += LatLon(a.lat + (b.lat - a.lat) * k / 30, a.lon + (b.lon - a.lon) * k / 30)
+            }
         }
-        val along = assertNotNull(PathRelief.along(track, counting))
-        assertTrue(read <= PathRelief.MAX_SAMPLES + PathRelief.MAX_LEGS, "read $read")
-        assertTrue(abs(along.climb.up - 1000.0) < 20, "up ${along.climb.up}")
-        assertEquals(length(track), along.lengthMeters, 0.001)
+        track += corners.last()
+        // 12 climbs of 60 m and 12 descents of 60 m.
+        val along = assertNotNull(PathRelief.along(track, ground))
+        assertEquals(720.0, along.climb.up, 100.0)
+        assertEquals(720.0, along.climb.down, 100.0)
+        // Thinned to 100 legs of ~7 chords' worth, the chords would skip most corners: the real answer is not that.
+        val chords = track.filterIndexed { i, _ -> i % 100 == 0 }
+        val thinned = Terrain.climb(chords.map(::alt))
+        assertTrue(thinned.up < 600.0, "thinned ${thinned.up}")
+    }
+
+    @Test
+    fun F7_aVeryLongPathStaysUnderTheCapWithSamplesOnThePath() {
+        val track = List(10_000) { LatLon(45.0 + it * 0.00002, 6.0) }
+        var read = 0
+        val along =
+            assertNotNull(
+                PathRelief.along(track) {
+                    read++
+                    alt(it)
+                },
+            )
+        assertTrue(read <= PathRelief.MAX_SAMPLES, "read $read")
+        assertEquals(length(track), along.distances.last(), 0.001)
+        assertTrue(abs(along.climb.up - 2000.0) < 20, "up ${along.climb.up}")
     }
 }
