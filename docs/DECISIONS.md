@@ -725,3 +725,15 @@ Replaces point 1 of D-105. The icon is the one Hugo chose on 15/12/2026: contour
 2. Drawing a line freehand, with a finger, is left aside: a finger already moves the map, so it needs a mode of its own, and Hugo finds that too complicated ("trop compliqué, on laisse de côté"). It is in the backlog.
 
 **Proposed by the orchestrator, for Hugo to correct:** editing is done at the crosshair, with no drag: move, delete or add a point, go on from the end, undo, done. Areas get the same. Recorded tracks are not edited.
+
+### D-110 — Missions carry itineraries of three kinds · accepted · 16/12/2026
+
+**Context:** D-76 drew a mission as a name, one route and its points, prepared then followed. Hugo described on 16/12/2026 what he wants of an itinerary, and chose to have it in OSTIE ("dans ostie").
+**Choice (Hugo):**
+
+1. Three kinds of itinerary: **main**, the way planned; **alternative**, another way to the destination; **return / exit**, the way to a known fallback point.
+2. For each: total distance, climb and descent, an estimated time that can be adjusted, waypoints, difficulties of the ground, following it in reverse, and whether the maps it needs are on the phone.
+3. Several can be prepared in advance without starting any.
+
+**Proposed by the orchestrator, to settle with Hugo when F5 is designed:** a line style per kind; a pace for the time (slow, normal, fast); difficulties as the steep parts worked out from the relief, streams crossed if the map's data allows it, and notes the user puts along the way, since the app cannot know the state of a path; a *Fallback* button while following, in a straight line to the return itinerary, as the app computes no route before R1.
+**What it changes:** D-76's mission of one route. F5 and F6 come after F9, since a way has to be corrected to be prepared well; they are designed first, then built, and may take more than two blocks.
