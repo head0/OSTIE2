@@ -5,7 +5,7 @@
 
 ## A public download of the Android app (D-107, 15/12/2026)
 
-**Done in code, ready to publish (19/12/2026).** Hugo made his key with the script on 16/12/2026; the four secrets are set on `head0/OSTIE2`, and the key and its password are in his password manager. The workflow has not run yet: until the first release, the link `https://github.com/head0/OSTIE2/releases/latest/download/OSTIE.apk` (README and both guides) leads nowhere.
+**Merged (#108), not published yet.** Hugo made his key with the script on 16/12/2026; the four secrets are set on `head0/OSTIE2`, and the key and its password are in his password manager. The first run failed in *Tests* on 19/12/2026, before any secret was used: the app tests ran before the world map was in place. Order fixed (app tests after the *World map* step, as in `build.yml`). Until the first release, the link `https://github.com/head0/OSTIE2/releases/latest/download/OSTIE.apk` (README and both guides) leads nowhere.
 - **Release build** (`app/build.gradle.kts`): signed with the key named by `OSTIE_KEYSTORE`, `OSTIE_KEYSTORE_PASSWORD`, `OSTIE_KEY_ALIAS` and `OSTIE_KEY_PASSWORD`. Without them, `assembleRelease` stops with a message; it never falls back to `app/debug.keystore`. Not debuggable, no shrinking, ARM only (`-Postie.abis=x86_64` builds one for an emulator). versionCode = number of commits of `main`, versionName `0.1.<that>-<yyyymmdd>`. The debug build is unchanged.
 - **Workflow** `.github/workflows/release.yml`: *Run workflow* by hand, `main` only. It runs the tests, builds the release (the secrets reach that step only), removes the key file, then checks the signature with apksigner and refuses the test key. It publishes the release `v<versionName>` with the one file `OSTIE.apk`, its SHA-256 and the signing certificate's.
 - **Key script** `tools/release/set-up-release-key.ps1`: makes `~\OSTIE-release\ostie-release.p12` (refuses an existing one). The password is typed by Hugo and given to keytool and gh through the environment and standard input. The script sets the four secrets and ends by saying to keep a copy of the key and the password.
@@ -19,7 +19,7 @@
 
 **Not checked:** the workflow itself (not run yet), the secrets as `gh secret set` stored them, an ARM phone, the S7.
 
-**Next:** merge #108, then *Actions* → *Android release* → *Run workflow* on `main`.
+**Next:** merge the order fix, then *Actions* → *Android release* → *Run workflow* on `main`.
 
 ## Missions (F5, F6): design drawn, waiting for Hugo (19/12/2026)
 
