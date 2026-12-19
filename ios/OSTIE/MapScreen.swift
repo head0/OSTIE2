@@ -529,15 +529,20 @@ extension MapScreen {
         // points, a return of three and an alternative, three points on the way, leaving tomorrow at 08:00; `-missionPanel` then opens
         // `list`, `open`, `way` (the main's sheet), `before`, `add`, `delete`. `-missionNoReturn YES` leaves the return out.
         // `missionsEmpty` (tests): the session is emptied, `-panel missions` then opens the list.
+        // Both ways of emptying the session exist on the simulator only: a launch argument left in a scheme must never wipe a real notebook.
         case "missionsEmpty":
+            #if targetEnvironment(simulator)
             for o in Array(Notebook.shared.session.state().objects.values) { Notebook.shared.session.delete(id: o.id) }
             Notebook.shared.save()
+            #endif
         case "mission":
             let notebook = Notebook.shared
             // `-reset YES` (tests): the session's objects are emptied first.
+            #if targetEnvironment(simulator)
             if UserDefaults.standard.bool(forKey: "reset") {
                 for o in Array(notebook.session.state().objects.values) { notebook.session.delete(id: o.id) }
             }
+            #endif
             if Missions.shared.all(objects: notebook.session.state().objects).isEmpty {
                 let k: CGFloat = map.bounds.width < map.bounds.height ? 0.5 : 1
                 func at(_ x: CGFloat, _ y: CGFloat) -> LatLon {
