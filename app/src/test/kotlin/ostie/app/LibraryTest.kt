@@ -57,11 +57,12 @@ class LibraryTest {
     @Test
     fun theShortMenuLeadsToMyThingsMyMapsAndEveryOtherAction() {
         assertEquals(
-            listOf("My points and tracks", "Send or paste", "My maps", "Settings", "All actions"),
+            listOf("Missions", "My points and tracks", "Send or paste", "My maps", "Settings", "All actions"),
             ShortMenuLine.entries.map { textOf(it.label) },
         )
         assertEquals(
             listOf(
+                "Missions",
                 "Mes points et traces",
                 "Envoyer ou coller",
                 "Mes cartes",
@@ -292,6 +293,31 @@ class LibraryTest {
                 override fun objectsChanged() {
                     did += "changed"
                 }
+
+                override fun drawItinerary(
+                    mission: ostie.core.ObjectId,
+                    kind: ostie.core.ItineraryKind,
+                ) {
+                    did += "draw $kind"
+                }
+
+                override fun editItinerary(
+                    mission: ostie.core.ObjectId,
+                    line: MapObject,
+                ) {
+                    did += "edit ${line.name}"
+                }
+
+                override fun mapsCover(place: LatLon) = true
+
+                override fun text(
+                    id: Int,
+                    vararg args: Any,
+                ) = "Mission ${args.firstOrNull()}"
+
+                override fun say(text: String) {
+                    did += "said $text"
+                }
             },
         )
 
@@ -313,7 +339,7 @@ class LibraryTest {
 
     @Test
     fun D111_standLeavesBothMenusAndEveryPointKeepsItsRingsAndSector() {
-        assertEquals(5, ShortMenuLine.entries.size)
+        assertEquals(6, ShortMenuLine.entries.size)
         assertTrue(menuActions().none { it.contains("hunt") })
         val o = point("Point 1", 49.801, 6.30).let { session.state().objects.getValue(it) }
         assertTrue(lib.actions(o).containsAll(listOf(SheetAction.RINGS, SheetAction.SECTOR)))
@@ -364,7 +390,7 @@ class LibraryTest {
     @Test
     fun F3_eachPressOnRingsGivesTheNextAndKeepsThemOnThePoint() {
         val stand = point("Big oak", 49.801, 6.30)
-        lib.openMenu()
+        lib.openMenu(ShortMenuLine.MY_THINGS.ordinal)
         keys(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_CENTER)
         // Rings is the fourth line of a point's sheet.
         keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
@@ -403,7 +429,7 @@ class LibraryTest {
     fun withKeysOnlyAPointIsFoundRenamedAndDeleted() {
         val near = point("Near", 49.801, 6.30)
         val far = point("Far", 49.90, 6.30)
-        lib.openMenu()
+        lib.openMenu(ShortMenuLine.MY_THINGS.ordinal)
         // My points and tracks, then the second point of the list, then its sheet.
         keys(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(LibraryScreen.Sheet(far, LibraryTab.POINTS, LibraryScreen.Lists(LibraryTab.POINTS)), lib.screen)
@@ -444,7 +470,7 @@ class LibraryTest {
     fun theEyeHidesOneObjectOrAllOfThem() {
         val a = point("A", 49.801, 6.30)
         val b = point("B", 49.802, 6.30)
-        lib.openMenu()
+        lib.openMenu(ShortMenuLine.MY_THINGS.ordinal)
         keys(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_BUTTON_X)
         assertEquals(setOf(a), lib.hidden)
         // The line after the objects hides all of them, then shows them all again.
@@ -504,8 +530,8 @@ class LibraryTest {
 
     @Test
     fun I4_settingsWithKeysOnly() {
-        lib.openMenu()
-        // Settings is the fourth line of the short menu; it opens on the theme in use.
+        lib.openMenu(ShortMenuLine.MY_THINGS.ordinal)
+        // Settings is three lines under My points and tracks; it opens on the theme in use.
         keys(
             KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_DOWN,
@@ -646,7 +672,7 @@ class LibraryTest {
     @Test
     fun L1b_withKeysOnlyALineIsRecolouredHiddenRenamedAndDeleted() {
         val line = shape(Kinds.LINE, "Line 1", LatLon(49.801, 6.30), LatLon(49.802, 6.30))
-        lib.openMenu()
+        lib.openMenu(ShortMenuLine.MY_THINGS.ordinal)
         // My points and tracks, right twice to Lines and areas, its first line; Colour is the third line.
         keys(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT)
         assertEquals(LibraryScreen.Lists(LibraryTab.SHAPES), lib.screen)
@@ -752,7 +778,7 @@ class LibraryTest {
     @Test
     fun X1_theListsLeadToSendOrPaste() {
         point("A", 49.801, 6.30)
-        lib.openMenu()
+        lib.openMenu(ShortMenuLine.MY_THINGS.ordinal)
         // One object, Hide all, then Send or paste.
         keys(
             KeyEvent.KEYCODE_DPAD_CENTER,
@@ -860,5 +886,97 @@ class LibraryTest {
         return Regex(
             """<item quantity="$quantity">([^<]*)</item>""",
         ).find(block)!!.groupValues[1].replace("%1\$d", "$n")
+    }
+
+    @Test
+    fun F5_aMissionIsPreparedWithKeysOnly() {
+        val up = Shapes.save(session, Kinds.LINE, "Up", Colours.RED, listOf(LatLon(49.80, 6.30), LatLon(49.81, 6.30)))
+        val farm =
+            Shapes.save(
+                session,
+                Kinds.LINE,
+                "Farm",
+                Colours.RED,
+                listOf(LatLon(49.81, 6.30), LatLon(49.81, 6.31)),
+            )
+        // Missions is the first line of the short menu; a new mission opens on its first line.
+        lib.openMenu()
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(MissionScreen.All, lib.screen)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        val m = lib.missions.all().single()
+        assertEquals("Mission 1", m.name)
+        assertEquals(MissionScreen.Open(m.id), lib.screen)
+
+        // Add an itinerary starts on Main; Draw it at the crosshair hands over to the map.
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(MissionScreen.Add(m.id, ostie.core.ItineraryKind.MAIN), lib.screen)
+        repeat(3) { keys(KeyEvent.KEYCODE_DPAD_DOWN) }
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals("draw MAIN", did.last())
+        assertNull(lib.screen)
+        ostie.core.Missions.add(session, m.id, ostie.core.ItineraryKind.MAIN, up)
+
+        // Then a return taken from my lines: the kind, then *Take one of my lines*, then the line.
+        lib.missions.open(m.id)
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(MissionScreen.Add(m.id, ostie.core.ItineraryKind.RETURN), lib.screen)
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(listOf(farm), lib.missions.lineChoices(m.id).map { it.id })
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        val now = lib.missions.mission(m.id)!!
+        assertEquals(listOf(up, farm), now.itineraries.map { it.line })
+        assertEquals(MissionScreen.Open(m.id), lib.screen)
+        assertEquals(lib.missions.lines(now).indexOf(MissionLine.AddWay), lib.selected)
+
+        // The day of leaving: right is a day later; the pace, each press the next.
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
+        val leave = lib.missions.mission(m.id)!!.leave!!
+        keys(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals(leave - 24 * 3_600_000L, lib.missions.mission(m.id)!!.leave, "a day, summer time aside")
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(ostie.core.Pace.FAST, lib.missions.mission(m.id)!!.pace)
+
+        // The main's sheet: its kind, reversed, its points edited at the crosshair.
+        lib.missions.open(m.id)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(MissionScreen.Sheet(m.id, up), lib.screen)
+        keys(
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_CENTER,
+        )
+        assertEquals(
+            49.81,
+            LinePath
+                .decode(
+                    session
+                        .state()
+                        .objects
+                        .getValue(up)
+                        .fields,
+                ).first()
+                .lat,
+            1e-9,
+        )
+        keys(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals("edit Up", did.last())
+
+        // Before you go is the last row, the button under the list; Back comes to it again.
+        lib.missions.open(m.id)
+        repeat(20) { keys(KeyEvent.KEYCODE_DPAD_DOWN) }
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(MissionScreen.BeforeYouGo(m.id), lib.screen)
+        keys(KeyEvent.KEYCODE_BACK)
+        assertEquals(MissionScreen.Open(m.id), lib.screen)
+
+        // Delete asks first, on Cancel; the lines stay.
+        keys(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(MissionScreen.Delete(m.id), lib.screen)
+        keys(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertTrue(lib.missions.all().isEmpty())
+        assertTrue(up in session.state().objects && farm in session.state().objects)
+        assertEquals(MissionScreen.All, lib.screen)
     }
 }

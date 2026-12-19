@@ -119,7 +119,7 @@ fun SearchPanel(
                     keyboardActions = KeyboardActions(onSearch = { onGo(state.selected) }),
                 )
             }
-            PanelButton(if (digits) "ABC" else "123", primary = false) { digits = !digits }
+            PanelButton(if (digits) "ABC" else "123", primary = false, { digits = !digits })
             // In landscape the phone's keyboard leaves little height: no header, the close is on this line.
             if (landscape) PanelButton("✕", primary = false, onClose)
         }

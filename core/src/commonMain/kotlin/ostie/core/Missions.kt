@@ -199,7 +199,12 @@ object Missions {
         (
             objects
                 .filter { it.kind == Kinds.MISSION }
-                .maxOfOrNull { it.name.orEmpty().takeLastWhile(Char::isDigit).toIntOrNull() ?: 0 } ?: 0
+                .maxOfOrNull {
+                    it.name
+                        .orEmpty()
+                        .takeLastWhile(Char::isDigit)
+                        .toIntOrNull() ?: 0
+                } ?: 0
         ) + 1
 
     /** Minutes to walk [along] at [pace]: `Walking` (D-91 point 3) times the pace's factor. */
@@ -256,8 +261,9 @@ object Missions {
         return objects
             .filter { it.kind == Kinds.POI }
             .mapNotNull { o ->
-                val p = runCatching { LatLon(o.lat ?: return@mapNotNull null, o.lon ?: return@mapNotNull null) }
-                    .getOrNull() ?: return@mapNotNull null
+                val p =
+                    runCatching { LatLon(o.lat ?: return@mapNotNull null, o.lon ?: return@mapNotNull null) }
+                        .getOrNull() ?: return@mapNotNull null
                 (0 until path.lastIndex)
                     .map { i ->
                         val (t, off) = onSide(p, path[i], path[i + 1])

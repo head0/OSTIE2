@@ -83,6 +83,9 @@ class MapStack(
             }?.installed
             ?.map
 
+    /** Whether an installed map covers [place] (F5: the maps of a mission). */
+    fun covers(place: LatLon): Boolean = loaded.any { it.coverage?.covers(place) == true }
+
     /** Altitude from the uppermost map that covers `place` and has relief, or `null`. */
     @Synchronized
     fun elevation(place: LatLon): Double? {

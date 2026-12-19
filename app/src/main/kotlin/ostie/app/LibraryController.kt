@@ -1,10 +1,12 @@
 package ostie.app
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import ostie.core.Colours
 import ostie.core.Fields
+import ostie.core.ItineraryKind
 import ostie.core.Kinds
 import ostie.core.MapObject
 import ostie.core.ObjectId
@@ -219,12 +221,38 @@ class LibraryController(
 
         /** Objects were added or removed by a paste or its undo: save and draw again. */
         fun objectsChanged()
+
+        /** F5: a line drawn at the crosshair becomes an itinerary of [kind]; the mission opens again after. */
+        fun drawItinerary(
+            mission: ObjectId,
+            kind: ItineraryKind,
+        )
+
+        /** F5: the points of an itinerary edited at the crosshair (F9); its sheet opens again after. */
+        fun editItinerary(
+            mission: ObjectId,
+            line: MapObject,
+        )
+
+        /** Whether an installed map covers [place]. */
+        fun mapsCover(place: LatLon): Boolean
+
+        fun text(
+            @StringRes id: Int,
+            vararg args: Any,
+        ): String
+
+        /** A short message, as a toast. */
+        fun say(text: String)
     }
 
     var screen by mutableStateOf<LibraryScreen?>(null)
         private set
     var selected by mutableStateOf(0)
         private set
+
+    /** Menu › Missions (F5). */
+    val missions = MissionController(session, this, host)
 
     /**
      * The objects whose eye is closed. Kept in memory only, until Hugo says whether it is stored
@@ -375,6 +403,7 @@ class LibraryController(
     fun setTab(tab: LibraryTab) = show(LibraryScreen.Lists(tab))
 
     fun setName(text: String) {
+        (screen as? MissionScreen.Rename)?.let { return missions.setName(it, text) }
         val s = screen as? LibraryScreen.Rename ?: return
         screen = s.copy(text = text)
     }
@@ -421,6 +450,7 @@ class LibraryController(
             is LibraryScreen.Sent -> show(s.exchange, ExchangeLine.SEND_EVERYTHING.ordinal)
             is LibraryScreen.Paste -> s.exchange?.let { show(it, ExchangeLine.PASTE.ordinal) } ?: close()
             is LibraryScreen.Added -> close()
+            is MissionScreen -> missions.back(s)
         }
     }
 
@@ -429,6 +459,7 @@ class LibraryController(
             null -> Unit
             LibraryScreen.Menu ->
                 when (ShortMenuLine.entries.getOrNull(selected)) {
+                    ShortMenuLine.MISSIONS -> show(MissionScreen.All)
                     ShortMenuLine.MY_THINGS -> show(LibraryScreen.Lists(LibraryTab.POINTS))
                     ShortMenuLine.SEND_PASTE -> show(LibraryScreen.Exchange(LibraryScreen.Menu))
                     ShortMenuLine.MY_MAPS -> host.openMaps()
@@ -538,6 +569,7 @@ class LibraryController(
                 }
                 close()
             }
+            is MissionScreen -> missions.confirm(s)
             is LibraryScreen.Confirm -> {
                 if (selected == 0) return back()
                 objectOf(s.sheet.id)?.let(host::delete)
@@ -551,7 +583,7 @@ class LibraryController(
     fun handleKey(keyCode: Int): Boolean {
         val s = screen ?: return false
         val key = listKey(keyCode) ?: return false
-        if (s is LibraryScreen.Rename &&
+        if ((s is LibraryScreen.Rename || s is MissionScreen.Rename) &&
             key !is ListKey.Confirm &&
             key !is ListKey.Back &&
             key !is ListKey.Close
@@ -568,6 +600,7 @@ class LibraryController(
                         )
                     is LibraryScreen.Confirm -> selected = (selected + key.by).coerceIn(0, 1)
                     LibraryScreen.Layers -> percent(key.by)
+                    is MissionScreen -> missions.tab(s, key.by)
                     else -> Unit
                 }
             ListKey.Confirm -> confirm()
@@ -659,7 +692,7 @@ class LibraryController(
         show(sheet, actions(o).indexOf(line).coerceAtLeast(0))
     }
 
-    private fun show(
+    internal fun show(
         to: LibraryScreen,
         line: Int = 0,
     ) {
@@ -690,6 +723,7 @@ class LibraryController(
                     else -> 3
                 }
             is LibraryScreen.Added -> 2
+            is MissionScreen -> missions.rows(s)
         }
 
     /** The objects of a list, then *Hide all* when there is one, then *Send or paste*. */

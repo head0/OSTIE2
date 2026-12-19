@@ -37,7 +37,10 @@ class PlanTest {
         minutes: Int = 1,
     ) {
         assertNotNull(actual)
-        assertTrue(abs(expected - actual) <= minutes * minute, "expected ${expected / minute} min, got ${actual / minute}")
+        assertTrue(
+            abs(expected - actual) <= minutes * minute,
+            "expected ${expected / minute} min, got ${actual / minute}",
+        )
     }
 
     // Flat: 8 km is 2 h, 4 km is 1 h.

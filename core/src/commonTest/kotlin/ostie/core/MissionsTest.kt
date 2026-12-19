@@ -55,7 +55,14 @@ class MissionsTest {
             m.itineraries.map { it.kind to it.line },
         )
         assertEquals(listOf("Up", "Other way", "To the farm"), m.itineraries.map { it.shape?.name })
-        assertEquals(main.value, back.state().objects.getValue(id).fields[Fields.MAIN])
+        assertEquals(
+            main.value,
+            back
+                .state()
+                .objects
+                .getValue(id)
+                .fields[Fields.MAIN],
+        )
     }
 
     @Test
@@ -108,7 +115,14 @@ class MissionsTest {
         session.update(id, mapOf(Fields.PACE to "running"))
         assertEquals(Pace.NORMAL, mission(id).pace)
         Missions.setPace(session, id, Pace.SLOW)
-        assertEquals("slow", session.state().objects.getValue(id).fields[Fields.PACE])
+        assertEquals(
+            "slow",
+            session
+                .state()
+                .objects
+                .getValue(id)
+                .fields[Fields.PACE],
+        )
         assertEquals(Pace.SLOW, mission(id).pace)
         assertEquals(Pace.FAST, Pace.SLOW.next().next())
     }
@@ -120,7 +134,14 @@ class MissionsTest {
         // 20/12/2026 07:30 UTC.
         val at = 1_797_751_800_000L
         Missions.setLeave(session, id, at + 25_000)
-        assertEquals("2026-12-20T07:30Z", session.state().objects.getValue(id).fields[Fields.LEAVE])
+        assertEquals(
+            "2026-12-20T07:30Z",
+            session
+                .state()
+                .objects
+                .getValue(id)
+                .fields[Fields.LEAVE],
+        )
         assertEquals(at, mission(id).leave)
         session.update(id, mapOf(Fields.LEAVE to "tomorrow"))
         assertNull(mission(id).leave)
@@ -133,7 +154,14 @@ class MissionsTest {
         val before = session.log.events().size
         Missions.reverse(session, l)
         assertEquals(before + 1, session.log.events().size)
-        val points = LinePath.decode(session.state().objects.getValue(l).fields)
+        val points =
+            LinePath.decode(
+                session
+                    .state()
+                    .objects
+                    .getValue(l)
+                    .fields,
+            )
         assertEquals(listOf(c, b, a).map { it.lat }, points.map { it.lat })
     }
 

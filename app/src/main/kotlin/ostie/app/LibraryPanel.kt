@@ -135,6 +135,7 @@ fun LibraryPanel(
             is LibraryScreen.Exchange, is LibraryScreen.Sent -> stringResource(R.string.send_paste)
             is LibraryScreen.Choose -> stringResource(R.string.choose_what_to_send)
             is LibraryScreen.Paste, is LibraryScreen.Added -> stringResource(R.string.paste_a_text)
+            is MissionScreen -> missionTitle(lib, s)
         }
     // The short menu in landscape: six lines without scrolling (docs/DESIGN.md, *Short menu*).
     val tight = s == LibraryScreen.Menu && landscape()
@@ -186,6 +187,7 @@ fun LibraryPanel(
                     modifier = Modifier.panelScroll(rememberScrollState()).padding(Dimension.PANEL_PADDING.dp),
                 )
             is LibraryScreen.Formats -> FormatsScreen(lib, s.place)
+            is MissionScreen -> MissionContent(lib, s, along)
             is LibraryScreen.Exchange -> ExchangeScreen(lib)
             is LibraryScreen.Choose -> ChooseScreen(lib, s)
             is LibraryScreen.Sent -> SentScreen(lib, s)
@@ -944,7 +946,7 @@ private fun kindLabel(kind: String): Int =
 
 /** A short text above the lines of a screen. */
 @Composable
-private fun Note(
+internal fun Note(
     text: String,
     colour: Color = Look.TEXT,
     bold: Boolean = false,
@@ -1043,7 +1045,7 @@ internal fun measures(
     }
 
 @Composable
-private fun RenameScreen(
+internal fun RenameScreen(
     lib: LibraryController,
     text: String,
 ) {
@@ -1106,7 +1108,7 @@ internal fun Header(
 
 /** A 52 dp touch target with one sign in it: back and close of the header. */
 @Composable
-private fun Square(
+internal fun Square(
     sign: String,
     size: Dp = Dimension.HEADER.dp,
     colour: Color = Look.TEXT,
@@ -1119,7 +1121,7 @@ private fun Square(
 
 /** The lines of a screen, scrolled so that the one selected by the keys is always in sight. */
 @Composable
-private fun ColumnScope.Lines(
+internal fun ColumnScope.Lines(
     selected: Int,
     content: LazyListScope.() -> Unit,
 ) {
@@ -1210,14 +1212,15 @@ internal fun RowScope.Tab(
 }
 
 @Composable
-private fun SheetButton(
+internal fun SheetButton(
     label: String,
     selected: Boolean,
     colour: Color = Look.TEXT,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     Box(
-        Modifier
+        modifier
             .touchable()
             .background(if (selected) colour else Look.RAISED, Look.CORNERS)
             .clickable(onClick = onClick)
@@ -1255,7 +1258,7 @@ private fun Modifier.lineBelow() =
 @Composable
 private fun landscape() = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-private fun lineStyle() = TextStyle(color = Look.TEXT, fontSize = Look.LINE, fontFeatureSettings = Look.DIGITS)
+internal fun lineStyle() = TextStyle(color = Look.TEXT, fontSize = Look.LINE, fontFeatureSettings = Look.DIGITS)
 
 internal fun smallStyle() = TextStyle(color = Look.MUTED, fontSize = Look.SMALL, fontFeatureSettings = Look.DIGITS)
 

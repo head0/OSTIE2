@@ -73,6 +73,7 @@ data class Plan(
             if (leave >= dark) return TurnBack(null, 0.0, false)
             val d = main.distances
             val e = main.elevations
+
             fun minutes(
                 metres: Double,
                 up: Double,

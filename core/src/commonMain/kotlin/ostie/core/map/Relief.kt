@@ -160,13 +160,13 @@ object Terrain {
         val blockedAtMeters: Double? = null,
     )
 
+    /** Height changes smaller than this are the grain of the data, not hills. */
+    const val CLIMB_THRESHOLD = 5.0
+
     /**
      * Height gain and loss along altitudes taken at regular steps. Changes smaller than
      * `threshold` are ignored: they are the grain of the data, not hills.
      */
-    /** Height changes smaller than this are the grain of the data, not hills. */
-    const val CLIMB_THRESHOLD = 5.0
-
     fun climb(
         elevations: List<Double>,
         threshold: Double = CLIMB_THRESHOLD,
