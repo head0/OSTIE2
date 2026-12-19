@@ -34,8 +34,8 @@ jobs:
         with:
           cache-read-only: true
 
-      - name: Tests
-        run: ./gradlew ktlintCheck :core:build :transport:build :app:testDebugUnitTest
+      - name: Formatting, core and transport tests
+        run: ./gradlew ktlintCheck :core:build :transport:build
 
       # The light world map ships inside the app (D-23), as in build.yml.
       - name: Month of the world map
@@ -55,6 +55,10 @@ jobs:
           echo "e80bf5716f45b5330bc1e3037e12f254da89fce23c58b611897fe4a413aee635  $RUNNER_TEMP/pmtiles.tar.gz" | sha256sum -c -
           tar xzf "$RUNNER_TEMP/pmtiles.tar.gz" -C /usr/local/bin pmtiles
           tools/map/build-world.sh app/src/main/assets/map/world.pmtiles
+
+      # After the world map, as in build.yml: a test opens the map packed in the app.
+      - name: Android app tests
+        run: ./gradlew :app:testDebugUnitTest
 
       # The only step that sees the secrets. No daemon: the key does not outlive this step in a Gradle process.
       - name: Signed release APK
