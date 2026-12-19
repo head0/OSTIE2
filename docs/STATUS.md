@@ -3,6 +3,24 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
+## A public download of the Android app (D-107, 15/12/2026)
+
+**Done in code, ready to publish (19/12/2026).** Hugo made his key with the script on 16/12/2026; the four secrets are set on `head0/OSTIE2`, and the key and its password are in his password manager. The workflow has not run yet: until the first release, the link `https://github.com/head0/OSTIE2/releases/latest/download/OSTIE.apk` (README and both guides) leads nowhere.
+- **Release build** (`app/build.gradle.kts`): signed with the key named by `OSTIE_KEYSTORE`, `OSTIE_KEYSTORE_PASSWORD`, `OSTIE_KEY_ALIAS` and `OSTIE_KEY_PASSWORD`. Without them, `assembleRelease` stops with a message; it never falls back to `app/debug.keystore`. Not debuggable, no shrinking, ARM only (`-Postie.abis=x86_64` builds one for an emulator). versionCode = number of commits of `main`, versionName `0.1.<that>-<yyyymmdd>`. The debug build is unchanged.
+- **Workflow** `.github/workflows/release.yml`: *Run workflow* by hand, `main` only. It runs the tests, builds the release (the secrets reach that step only), removes the key file, then checks the signature with apksigner and refuses the test key. It publishes the release `v<versionName>` with the one file `OSTIE.apk`, its SHA-256 and the signing certificate's.
+- **Key script** `tools/release/set-up-release-key.ps1`: makes `~\OSTIE-release\ostie-release.p12` (refuses an existing one). The password is typed by Hugo and given to keytool and gh through the environment and standard input. The script sets the four secrets and ends by saying to keep a copy of the key and the password.
+- **`.nomedia`** at the root of the repository.
+- **Guides and README:** *Download for Android* at the top; *Moving from a test version* (send everything to oneself, uninstall, install, paste) in both guides.
+
+**Checked on the PC and the emulator:**
+- the script, with a throwaway key in a temp folder and `-DryRun` (key made and read back, a second run refused, no secret set);
+- the release build without the variables (refused with the message), and with the throwaway key: signer `CN=OSTIE`, not debuggable, versionCode 252, `0.1.252-20261215`;
+- on the emulator (x86_64 build): the release refused over the debug build ("signatures do not match"); then the save path for real: *Send everything* in the debug build (29 elements), uninstall, release installed, *Paste a text* → *Added: 29*.
+
+**Not checked:** the workflow itself (not run yet), the secrets as `gh secret set` stored them, an ARM phone, the S7.
+
+**Next:** merge #108, then *Actions* → *Android release* → *Run workflow* on `main`.
+
 ## Missions (F5, F6): design drawn, waiting for Hugo (19/12/2026)
 
 D-110 asks for a design before any code. Done: 30 drawings of every mission screen, landscape and portrait, day and red night for the main ones, Galaxy S7 size and one tablet layout ([`mockup/shots-missions/`](mockup/shots-missions/README.md), from [`mockup/missions.html`](mockup/missions.html), made again by `tools/mockup/shoot-missions.sh`), and the design page [`DESIGN-missions.md`](DESIGN-missions.md): what a mission is, the screens, what is reused (an itinerary is one of the user's lines), the proposed core, objects kind `mission` and paste-text fields, what is left out, the blocks F5a, F5b, F6a, F6b, F6c. **Waiting for Hugo's answers to its twelve questions.** No app code; the objects format and ADR 0006 are unchanged until he picks.
