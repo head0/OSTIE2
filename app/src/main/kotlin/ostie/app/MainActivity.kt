@@ -19,6 +19,7 @@ import android.hardware.input.InputManager
 import android.location.LocationListener
 import android.location.LocationManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
@@ -56,10 +57,8 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.maps.widgets.CompassView
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.FeatureCollection
-import ostie.core.AuthorId
 import ostie.core.Colours
 import ostie.core.Fields
-import ostie.core.HybridClock
 import ostie.core.ItineraryKind
 import ostie.core.Kinds
 import ostie.core.LinePath
@@ -118,9 +117,10 @@ import kotlin.math.roundToInt
 class MainActivity : ComponentActivity() {
     private lateinit var mapView: MapView
     private var map: MapLibreMap? = null
-    private val me: AuthorId by lazy { loadOrCreateIdentity() }
-    private val clock: HybridClock by lazy { HybridClock(me, System::currentTimeMillis) }
-    private lateinit var session: Session
+
+    /** The session and the track being recorded outlive the screen (B2). */
+    private val keeper by lazy { TrackService.keeper(this) }
+    private val session: Session get() = keeper.session
     private val registry = BuiltinModules.registry()
     private var position by mutableStateOf<MapPosition?>(null)
     private var search by mutableStateOf<SearchState?>(null)
@@ -141,7 +141,6 @@ class MainActivity : ComponentActivity() {
     /** Map work waits for OSTIE to be on screen (audit, finding 4); its waits are logged for the S7. */
     private val onScreen = OnScreen { Log.i(TAG, it) }
 
-    private val sessions by lazy { SessionStore(File(filesDir, "sessions").apply { mkdirs() }, me, clock) }
     private val maps by lazy { MapFiles(this) }
     private val stack by lazy { MapStack(maps) }
 
@@ -163,6 +162,7 @@ class MainActivity : ComponentActivity() {
         }
 
     override fun onDestroy() {
+        keeper.onSaveFailed = {}
         (getSystemService(INPUT_SERVICE) as InputManager).unregisterInputDeviceListener(deviceListener)
         super.onDestroy()
     }
@@ -173,7 +173,10 @@ class MainActivity : ComponentActivity() {
         Numbers.decimalMark = getString(R.string.decimal_mark).first()
         SymbolIcons.resources = resources
         MapLibre.getInstance(this)
-        session = loadOrCreateSession()
+        // The unreadable file stays on the phone: say so rather than start again without a word.
+        if (keeper.unreadable > 0) toast(getString(R.string.session_unreadable))
+        keeper.unreadable = 0
+        keeper.onSaveFailed = { runOnUiThread { toast(getString(R.string.session_save_failed)) } }
         restore(savedInstanceState)
         readoutChoice =
             ReadoutChoice(
@@ -734,6 +737,8 @@ class MainActivity : ComponentActivity() {
     private val askLocation =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) startLocation()
+            if (granted && trackWhenAllowed) toggleTrack()
+            trackWhenAllowed = false
         }
     private val onLocation =
         LocationListener { fix ->
@@ -960,16 +965,22 @@ class MainActivity : ComponentActivity() {
 
     // --- My track (F-02) ---
 
-    private val track by lazy { TrackRecorder({ session }, ::saveSession, ::refreshTracks) }
+    private val track: TrackRecorder get() = keeper.track
+
+    /** The track starts once the position is allowed, without a second press. */
+    private var trackWhenAllowed = false
 
     /** Starts recording where I go, as a new track of the session, or stops. */
     private fun toggleTrack() {
         if (track.recording) {
-            track.stop()
+            keeper.stop()
+            stopService(Intent(this, TrackService::class.java))
             toast(getString(R.string.track_stopped))
             return
         }
         if (!hasLocationPermission()) {
+            toast(getString(R.string.track_location_why), Toast.LENGTH_LONG)
+            trackWhenAllowed = true
             askLocation.launch(Manifest.permission.ACCESS_FINE_LOCATION)
             return
         }
@@ -978,8 +989,32 @@ class MainActivity : ComponentActivity() {
                 .state()
                 .objects.values
                 .count { it.kind == Kinds.TRACK } + 1
-        track.start(getString(R.string.track_name, count), myLocation)
-        toast(getString(R.string.track_started))
+        keeper.start(getString(R.string.track_name, count), myLocation)
+        // Toasts wait for each other: while asking, only the reason, shown with the question.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            toast(getString(R.string.track_notification_why), Toast.LENGTH_LONG)
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            toast(getString(R.string.track_started))
+            recordOffScreen()
+        }
+    }
+
+    // Refused, Android still runs the service and lists it in its task manager, only without the notification.
+    private val askNotifications =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) toast(getString(R.string.track_started))
+            if (!granted) toast(getString(R.string.track_no_notification), Toast.LENGTH_LONG)
+            recordOffScreen()
+        }
+
+    /** The track goes on with the screen off (B2); if Android refuses, it records on screen only, as before. */
+    private fun recordOffScreen() {
+        if (!track.recording) return
+        runCatching { startForegroundService(Intent(this, TrackService::class.java)) }
+            .onFailure { toast(getString(R.string.track_screen_on_only), Toast.LENGTH_LONG) }
     }
 
     private fun refreshTracks() {
@@ -2129,27 +2164,12 @@ class MainActivity : ComponentActivity() {
 
     // --- Session (F-16): full local backup, until the storage question is settled ---
 
-    private fun loadOrCreateIdentity(): AuthorId {
-        val prefs = getSharedPreferences("ostie", MODE_PRIVATE)
-        prefs.getString("author", null)?.let { return AuthorId(it) }
-        val created = AuthorId.new()
-        prefs.edit().putString("author", created.value).apply()
-        return created
-    }
-
-    private fun loadOrCreateSession(): Session {
-        val loaded = sessions.loadLatest()
-        // The unreadable file stays on the phone: say so rather than start again without a word.
-        if (loaded.unreadable > 0) toast(getString(R.string.session_unreadable))
-        return loaded.session ?: Session.create(getString(R.string.default_session_name), me, clock)
-    }
-
     /** Every change the user makes to a point is saved at once (audit, finding 3). */
     private val points by lazy { PointEdits({ session }, ::saveSession) }
 
     /** Queues a save: the file is written off the main thread, saves one after the other. */
     private fun saveSession() {
-        sessions.save(session) { runOnUiThread { toast(getString(R.string.session_save_failed)) } }
+        keeper.save()
     }
 
     private fun toast(
@@ -2161,11 +2181,18 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         startLocation()
         updateCompass()
+        // Back on screen: the whole track, with what was recorded off screen, and the service again if Android
+        // ended it (process killed and not restarted).
+        keeper.onChange = ::refreshTracks
+        refreshTracks()
+        recordOffScreen()
     }
 
     override fun onPause() {
         locationManager.removeUpdates(onLocation)
         compass.run(false)
+        // Off screen the map is not redrawn at each point.
+        keeper.onChange = {}
         track.flush()
         saveSession()
         map?.cameraPosition?.let { c ->
@@ -2190,14 +2217,13 @@ class MainActivity : ComponentActivity() {
         super.onSaveInstanceState(outState)
         mapView.onSaveInstanceState(outState)
         // Android rebuilds the screen on its own (dark mode, language, text size, split screen):
-        // what was going on must go on, not stop without a word.
-        track.id?.let { outState.putString(TRACK_KEY, it.value) }
+        // what was going on must go on, not stop without a word. The track is kept by the keeper.
         measureFrom?.let { outState.putDoubleArray(MEASURE_KEY, doubleArrayOf(it.lat, it.lon)) }
         measureTie?.let { outState.putString(MEASURE_TIE_KEY, it.value) }
         navTarget?.let { outState.putDoubleArray(TARGET_KEY, doubleArrayOf(it.lat, it.lon)) }
     }
 
-    /** Picks up the track being recorded, the measure and the navigation target after a rebuild. */
+    /** Picks up the measure and the navigation target after a rebuild. */
     private fun restore(saved: Bundle?) {
         saved ?: return
 
@@ -2205,7 +2231,6 @@ class MainActivity : ComponentActivity() {
         measureFrom = place(MEASURE_KEY)
         measureTie = saved.getString(MEASURE_TIE_KEY)?.let(::ObjectId)
         navTarget = place(TARGET_KEY)
-        saved.getString(TRACK_KEY)?.let { track.resume(ObjectId(it)) }
     }
 
     private companion object {
@@ -2248,7 +2273,6 @@ class MainActivity : ComponentActivity() {
         const val FORMAT_KEY = "coordinate-format"
         const val ANGLES_KEY = "angles"
         const val HUNTING_OFFSET_KEY = "huntingOffset"
-        const val TRACK_KEY = "track"
         const val MEASURE_KEY = "measure-from"
         const val MEASURE_TIE_KEY = "measure-tie"
         const val TARGET_KEY = "nav-target"

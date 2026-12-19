@@ -49,6 +49,14 @@
     <string name="track_name">Track %1$d</string>
     <string name="track_started">Track started</string>
     <string name="track_stopped">Track saved</string>
+    <!-- B2: the track recorded with the screen off. The notification shows no map and no position. -->
+    <string name="track_location_why">OSTIE needs your position to record the track.</string>
+    <string name="track_notification_why">To keep recording with the screen off, OSTIE shows a notification.</string>
+    <string name="track_no_notification">Notifications off: the track still records with the screen off.</string>
+    <string name="track_screen_on_only">The track will stop with the screen off: OSTIE must stay on screen.</string>
+    <string name="track_channel">Track recording</string>
+    <string name="track_notification_title">Recording your track</string>
+    <string name="track_notification_text">Tap to open OSTIE.</string>
     <string name="position_formats">Position formats</string>
     <string name="point_symbol">Symbol point…</string>
     <string name="new_point">New point</string>

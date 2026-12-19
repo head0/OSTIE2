@@ -436,7 +436,9 @@ Placed measures are named *Measure 1*, *Measure 2*… and listed in **Menu** →
 
 **Menu** → **Record my track**. Your way is drawn in blue and stays in the app after it is closed. To stop: same menu → **Stop the track**.
 
-**Android: the track is recorded only while OSTIE is on screen.** With the phone locked or in a pocket, nothing is recorded for now.
+**Android:** the track goes on with the screen off, the phone locked or OSTIE behind another app, until you stop it. While it records, a notification *Recording your track* stays in the notification shade; touch it to come back to OSTIE. At the first track OSTIE asks for the position (*While using the app* is enough, OSTIE never asks for *All the time*) and, from Android 13, for notifications. Refused notifications: the track still records with the screen off, only without the notification. If Android ends OSTIE in the middle, the same track goes on; at most the last 20 points, about 200 m, can be lost.
+
+**Battery (Android):** the GPS stays on while the track records, as on screen. Some phones (Samsung, Xiaomi, Huawei and others) still close apps in the background: in the phone's settings, **Apps** → **OSTIE** → **Battery**, choose **Unrestricted** (or *No restrictions*), and on a Samsung do not put OSTIE in *Sleeping apps*.
 
 **iPhone:** the track goes on with the phone locked or OSTIE behind another app; iOS shows its blue location indicator. Allow the location *While Using the App* (OSTIE never asks for *Always*). If OSTIE is swiped away or closed by iOS, the recording stops; what was recorded is kept.
 
