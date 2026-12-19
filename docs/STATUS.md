@@ -84,6 +84,15 @@ F7: climb, descent and profile along a line or a track, and the north lock. F8: 
 
 **Android's second round, for the record:** a track's sheet (tracks of 3,000 and 10,000 points written into the session file), red night (sheet, profile, locked ring), a short press on the compass locked and unlocked, the compass in portrait and landscape. **Not checked:** a real aerial photo (no source reachable from the emulator here), the iPhone, a track recorded live.
 
+## Map panel: boxes and percents did nothing on screen (iPhone, 19/12/2026)
+
+Hugo, on his iPhone: the Map panel's check boxes do not uncheck, the percents do not move, the buttons show they are pressed.
+
+**Cause.** The panel's list of layers is read from the settings (`Maps.list`) while the view only *wrote* its `@AppStorage("map-layers")`; a value a view never reads does not draw it again, so the action ran (the list was saved, the style rebuilt) and the panel kept showing the old state. It is not the touch: the same on the simulator with a plain tap, and the round buttons and rows keep acting with a finger that drifts 3, 6 or 10 pt. **#109 did not touch this**: its cure (fewer redraws, the buttons as their own view) stands, and it is not why the panel looked dead.
+- **Fix:** `layers()` reads `layersText`, so the panel depends on it (`Menu.swift`). The other `@AppStorage` of the panels and `ShownChoice` / `SkyChoice` are all read where they are shown.
+- **Test** (`tools/ios-tap-probe/DriftTests.swift.txt`, not built by CI): a round button, a box and a − / + of the Map panel, each with a plain tap and with presses that end 3, 6 and 10 pt away; all pass (round 5/5, box 4/4, percent 4/4 at each). Before the fix, the box and the percent: 0 of 4 changed on screen, even with a plain tap.
+- **Not checked:** a real finger, the iPhone.
+
 ## Round map buttons, second look (iPhone, 15/12/2026)
 
 #102 did not cure it on Hugo's iPhone. Measured this time, on the simulator, with real taps (`XCUIElement.tap`, short

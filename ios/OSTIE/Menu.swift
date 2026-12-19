@@ -303,6 +303,9 @@ struct PanelView: View {
 
     /// The Map panel as Android's (D-104): the layers listed now, then grid, relief, contour lines and the ways to more maps.
     @ViewBuilder private func layers(_ p: Palette) -> some View {
+        // Read here, so that this view depends on it: the list itself is read from the settings (`Maps.list`), and a value that
+        // is only written does not draw the screen again (the boxes and percents then looked pressed and did nothing).
+        let _ = layersText
         let on = Maps.onScreen(here.map)
         let list = Maps.list.withSources(sources: Maps.sourced().filter { !$0.map.vector }.map(\.source))
         let listed = list.listed(onScreen: on)
