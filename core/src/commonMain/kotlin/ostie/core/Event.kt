@@ -74,6 +74,21 @@ object Fields {
 
     /** The point a placed measure is tied to (F8, D-111): that point's object id. Absent or empty: not tied. */
     const val TIED = "tied"
+
+    /** A mission's main itinerary (F5, D-110): the object id of one of the user's lines, see [Missions]. */
+    const val MAIN = "main"
+
+    /** A mission's alternatives (F5): ids of lines separated by one space. */
+    const val ALT = "alt"
+
+    /** A mission's returns to a fallback point (F5): ids of lines separated by one space. */
+    const val RETURN = "return"
+
+    /** When a mission leaves (F5): UTC time to the minute, `2026-12-20T07:30Z`. Absent: not set. */
+    const val LEAVE = "leave"
+
+    /** A mission's walking pace (F5): `slow`, `normal`, `fast`. Absent or unknown: normal. */
+    const val PACE = "pace"
 }
 
 /** Basic object kinds. */
@@ -90,6 +105,9 @@ object Kinds {
 
     /** An area drawn by hand (F-20): a line whose last point joins the first. */
     const val AREA = "area"
+
+    /** A walk prepared in advance (F5, D-110): a name and itineraries that are the user's lines, see [Missions]. */
+    const val MISSION = "mission"
 }
 
 /** An object is private (never sent) or shared. Private by default (D-06). */

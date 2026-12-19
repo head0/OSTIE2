@@ -1,6 +1,6 @@
 # Objects of a session, version 1
 
-What a session holds: points, notes, tracks, lines, areas, placed measures. This page says which kinds exist, which fields each one carries, how every value is written, and what private and shared mean. The file these objects are saved in is described in [`session-file.md`](session-file.md); this page is about what is inside the `fields` of its events.
+What a session holds: points, notes, tracks, lines, areas, placed measures, missions. This page says which kinds exist, which fields each one carries, how every value is written, and what private and shared mean. The file these objects are saved in is described in [`session-file.md`](session-file.md); this page is about what is inside the `fields` of its events.
 
 A test (`ObjectsFormatDocTest`) reads this page and the code: a kind, field, visibility, colour or symbol that exists in the code without a table row here fails the build.
 
@@ -26,6 +26,7 @@ The `kind` field says what the object is. It is set at creation and never change
 | `measure` | A measure placed on the map (F8, D-108, D-111), added in December 2026: a start, maybe an end, circles round the start, maybe a point it is tied to. The measure being made, with the crosshair as its end, is not an object: it lives on the screen. A version that does not know the kind keeps the object and passes it on, and shows nothing. | `name`, `lat`, `lon`, `end`, `rings`, `tied` |
 | `line` | A line drawn by hand: a route, a boundary (F-20). | `name`, `colour`, `note`, `path.<n>` |
 | `area` | An area drawn by hand: a zone (F-20). A line whose last point joins the first. | `name`, `colour`, `note`, `path.<n>` |
+| `mission` | A walk prepared in advance (F5, D-110, D-113), added in December 2026: a name and up to three kinds of itinerary, each one of the user's `line` objects, named by its id. It holds no points of its own: its points on the way are the user's points near its lines. The mission being followed (which itinerary, which way, the track) is the phone's own state, never in the session. A version that does not know the kind keeps the object and passes it on, and shows nothing. | `name`, `main`, `alt`, `return`, `leave`, `pace`, `note` |
 
 Every kind also carries `kind` and `visibility`.
 
@@ -47,6 +48,11 @@ Every kind also carries `kind` and `visibility`.
 | `photo` | The photo of a point. | The SHA-256 of the JPEG file: 64 hex digits, lowercase. See "Photo". |
 | `end` | The other end of a placed measure (F8). | One `lat,lon` pair, as in a path chunk: `49.62,6.14`. Absent or unreadable: a measure of no length, circles round the start only. |
 | `tied` | The point a placed measure follows (F8, D-111). | The object id of a point. The start of the measure is then where that point is, whatever `lat` and `lon` say (they keep its last place); the other end stays where it is. Absent or empty: not tied. An id that is no longer a point of the session reads as not tied. The app that deletes a point writes the point's last place in `lat` and `lon` of every measure tied to it and clears `tied`. |
+| `main` | A mission's main itinerary, the way planned (F5). | The object id of a `line`. One; absent or empty: no main. An id that is not, or no longer, a line of the session reads as a missing itinerary: the mission says so and counts nothing for it. |
+| `alt` | A mission's alternatives: other ways to the same end (F5). | Object ids of `line` objects separated by one space, in the order shown. Absent or empty: none. An id that is not a line reads as a missing itinerary, as for `main`. A line is one kind of itinerary at a time in a mission. |
+| `return` | A mission's returns: ways to a known fallback point (F5). | As `alt`. *Before you go* counts the first one that is still a line. |
+| `leave` | When a mission leaves (F5). | UTC time to the minute: `2026-12-20T07:30Z`. Absent, empty or anything else: not set, the phone takes the present time. |
+| `pace` | A mission's walking pace (F5, D-113 pick 8). | `slow` (walking times + 25 %), `normal`, `fast` (− 20 %). Absent or unknown: `normal`. |
 | `path.<n>` | The points of a track, a line or an area, in chunks numbered `path.0`, `path.1`… | `lat,lon` pairs separated by one space. See "Points of a track, a line, an area". |
 
 ## Symbols
@@ -225,6 +231,7 @@ When the creator makes a shared object private again, the others are told and th
 
 ## Changes
 
+- **Version 1, missions (F5, D-110, D-113):** the kind `mission` and its fields `main`, `alt`, `return`, `leave`, `pace` added. Nothing existing changes: a file written before opens as it was, and a version without missions keeps them and passes them on (tested in `MissionsTest`). A mission is not carried by the text to paste yet (F6c).
 - **Version 1, placed measures and two symbols (F8, D-111):** the kind `measure` gets fields (`end`, `tied`, and `lat`, `lon`, `rings`, `name` as for a point); symbols `base` and `camp` added at the end. Nothing existing changes: a file written before opens as it was. A measure is not carried by the text to paste (ADR 0006), which has no place for circles or a tie; the file and the backup keep it.
 - **Version 1, deletion rule (D-42):** only the creator's `object.delete` counts. The layout and the field values are unchanged.
 - **Version 1, sharing rules (D-35, D-36):** only the creator's `visibility` counts; taking a shared object back sends a withdrawal and the object disappears from the other devices. The layout and the field values are unchanged. The two open questions of the first text of this page are closed by these decisions.
