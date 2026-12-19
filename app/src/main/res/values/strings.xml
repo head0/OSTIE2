@@ -54,6 +54,7 @@
     <string name="track_notification_why">To keep recording with the screen off, OSTIE shows a notification.</string>
     <string name="track_no_notification">Notifications off: the track still records with the screen off.</string>
     <string name="track_screen_on_only">The track will stop with the screen off: OSTIE must stay on screen.</string>
+    <string name="track_no_position">Position not allowed: the track is paused. Stop track still ends it.</string>
     <string name="track_channel">Track recording</string>
     <string name="track_notification_title">Recording your track</string>
     <string name="track_notification_text">Tap to open OSTIE.</string>

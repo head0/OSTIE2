@@ -16,6 +16,8 @@ Both use `ADB=<path to adb.exe>`.
 | 10 | Back from 3 min on the home screen through the notification |
 | 11 | Back after `kill -9` of the process (screen off): the whole route, still two tracks |
 | 12 | Stopped: no service, no notification |
+| 13 | Position taken away while recording (`pm revoke`), app opened again: one line, no service, no crash |
+| 14 | Then Stop without the position: no service, `files/recording` gone |
 
 Commands, in order (`A="adb -s emulator-5554"`):
 
@@ -36,6 +38,20 @@ $A shell run-as ostie.app kill -9 $($A shell pidof ostie.app); sh route.sh 331 4
 $A shell am force-stop ostie.app; sh route.sh 401 405; $A shell am start -n ostie.app/.MainActivity   # service back, same track
 # Stop track; $A shell dumpsys activity services ostie.app → (nothing); cmd notification list → no OSTIE notification
 ```
+
+Position taken away while a track records (after the orchestrator's review):
+
+```sh
+# Track running, service up
+$A shell pm revoke ostie.app android.permission.ACCESS_FINE_LOCATION
+$A shell pm revoke ostie.app android.permission.ACCESS_COARSE_LOCATION   # Android ends the app ("permissions revoked")
+$A shell dumpsys activity services ostie.app      # (nothing): the restarted service finds no position and stops before startForeground
+$A shell am start -n ostie.app/.MainActivity       # "Position not allowed: the track is paused. Stop track still ends it." No service, no crash
+# My position button → While using the app: the service is back, the same track goes on (route.sh 504 530)
+# Revoke again, open, Stop track: (nothing), files/recording gone, no FATAL in logcat
+```
+
+Before the fix, on this emulator: no crash either, but the service was started at each opening and refused (*The track will stop with the screen off*), and nothing said the position was missing.
 
 `track-points.sh` at the end: Track 1, 71 points; Track 2, 306 points, 17 chunks, from step 104 to step 420. The points not yet in a chunk when the process was killed (`kill -9`, `force-stop`) are the only ones missing.
 

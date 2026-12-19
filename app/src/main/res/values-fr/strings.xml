@@ -52,6 +52,7 @@
     <string name="track_notification_why">Pour continuer d\'enregistrer écran éteint, OSTIE affiche une notification.</string>
     <string name="track_no_notification">Notifications refusées : la trace continue quand même écran éteint.</string>
     <string name="track_screen_on_only">La trace s\'arrêtera écran éteint : OSTIE doit rester à l\'écran.</string>
+    <string name="track_no_position">Position non autorisée : la trace est en pause. Arrêter la trace la termine.</string>
     <string name="track_channel">Enregistrement de la trace</string>
     <string name="track_notification_title">Ta trace s\'enregistre</string>
     <string name="track_notification_text">Touche pour ouvrir OSTIE.</string>

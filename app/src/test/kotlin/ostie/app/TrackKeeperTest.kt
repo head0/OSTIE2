@@ -88,8 +88,27 @@ class TrackKeeperTest {
     }
 
     @Test
+    fun B2_withoutThePositionNoServiceStartsAndTheTrackWaits() {
+        val first = keeper()
+        assertEquals(TrackKeeper.OffScreen.NOTHING, first.offScreen(position = true))
+        first.start("Track 1", step(0))
+        assertEquals(TrackKeeper.OffScreen.SERVICE, first.offScreen(position = true))
+
+        // The position taken away in the settings: Android ends the app, which comes back without it.
+        val second = keeper()
+        assertEquals(TrackKeeper.OffScreen.NO_POSITION, second.offScreen(position = false))
+        assertEquals(first.track.id, second.track.id, "the same track, waiting")
+
+        second.stop() // Stop still works
+        assertEquals(TrackKeeper.OffScreen.NOTHING, second.offScreen(position = false))
+        assertFalse(keeper().track.recording)
+        assertEquals(1, tracks(keeper()).size)
+    }
+
+    @Test
     fun B2_theWordsOfTheBackgroundTrackExistInBothLanguages() {
         listOf(
+            R.string.track_no_position,
             R.string.track_location_why,
             R.string.track_notification_why,
             R.string.track_no_notification,

@@ -1,5 +1,6 @@
 package ostie.app
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
@@ -8,6 +9,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.location.LocationListener
 import android.location.LocationManager
@@ -42,14 +44,16 @@ class TrackService : Service() {
         flags: Int,
         startId: Int,
     ): Int {
+        // Restarted by Android after a kill, with the position taken away or the track stopped: nothing to keep. The
+        // screen starts the service only when it is SERVICE, so a start that must reach startForeground never stops here.
+        val position =
+            checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (keeper.offScreen(position) != TrackKeeper.OffScreen.SERVICE) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         try {
-            // First, always: a service started as foreground that stops before this makes Android end the app.
             startForeground(NOTIFICATION, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
-            // After Android killed and restarted the process, the keeper has read which track was being recorded.
-            if (!keeper.track.recording) {
-                stopSelf()
-                return START_NOT_STICKY
-            }
             locations.requestLocationUpdates(LocationManager.GPS_PROVIDER, GPS_EVERY_MS, 0f, onLocation)
         } catch (e: Exception) {
             // Location refused, a start Android does not allow from the background, or no GPS: on screen only.

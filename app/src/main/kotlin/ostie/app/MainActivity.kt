@@ -737,7 +737,14 @@ class MainActivity : ComponentActivity() {
     private val askLocation =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) startLocation()
-            if (granted && trackWhenAllowed) toggleTrack()
+            // A track waiting for the position goes on off screen too.
+            if (granted) {
+                if (trackWhenAllowed) {
+                    toggleTrack()
+                } else {
+                    recordOffScreen()
+                }
+            }
             trackWhenAllowed = false
         }
     private val onLocation =
@@ -1012,9 +1019,13 @@ class MainActivity : ComponentActivity() {
 
     /** The track goes on with the screen off (B2); if Android refuses, it records on screen only, as before. */
     private fun recordOffScreen() {
-        if (!track.recording) return
-        runCatching { startForegroundService(Intent(this, TrackService::class.java)) }
-            .onFailure { toast(getString(R.string.track_screen_on_only), Toast.LENGTH_LONG) }
+        when (keeper.offScreen(hasLocationPermission())) {
+            TrackKeeper.OffScreen.SERVICE ->
+                runCatching { startForegroundService(Intent(this, TrackService::class.java)) }
+                    .onFailure { toast(getString(R.string.track_screen_on_only), Toast.LENGTH_LONG) }
+            TrackKeeper.OffScreen.NO_POSITION -> toast(getString(R.string.track_no_position), Toast.LENGTH_LONG)
+            TrackKeeper.OffScreen.NOTHING -> Unit
+        }
     }
 
     private fun refreshTracks() {

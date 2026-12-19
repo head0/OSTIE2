@@ -61,4 +61,17 @@ class TrackKeeper(
         track.stop()
         marker.delete()
     }
+
+    /**
+     * What a track needs off screen: the service, or nothing. Without the position (taken away in the phone's
+     * settings, which also ends the app) no service starts; the track stays the same one, waiting, and Stop ends it.
+     */
+    fun offScreen(position: Boolean): OffScreen =
+        when {
+            !track.recording -> OffScreen.NOTHING
+            position -> OffScreen.SERVICE
+            else -> OffScreen.NO_POSITION
+        }
+
+    enum class OffScreen { NOTHING, SERVICE, NO_POSITION }
 }
