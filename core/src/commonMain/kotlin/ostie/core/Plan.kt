@@ -10,12 +10,19 @@ import kotlin.math.roundToInt
  * The latest time to turn back on the main itinerary (D-113): from there, walking the main back the same way to its
  * start gets there by the end of daylight. [metres] is how far along the main that is. [at] is `null` when it is
  * already dark, or past it, at the leaving time: there is no time to turn back.
+ *
+ * The time holds for someone at the planned pace or behind it. Someone ahead of it is farther along at that time,
+ * with a longer way back: for them it is late.
  */
 data class TurnBack(
     val at: Long?,
     val metres: Double,
-    /** The whole main fits: [at] is the latest time to leave its end on the way back. */
+    /**
+     * The whole main fits: [at] is the latest time to leave its end, by the first return when there is one
+     * ([byReturn]), else by the main walked back. With a return longer than the time left, it can be before arriving.
+     */
     val atTheEnd: Boolean,
+    val byReturn: Boolean,
 )
 
 /**
@@ -28,7 +35,8 @@ data class TurnBack(
  *   to the start takes `back(x)`, both by `Walking` at the pace, the climb of the way back being the descent of the
  *   way out and the other way round. Turning back at `x` is in time if `leave + out(x) <= dark - back(x)`. The latest
  *   time to turn back is where the two meet: `leave + out(x)` at the farthest `x` that is still in time. When the end
- *   of the main is in time, it is `dark - back(end)`, the latest time to leave the end on the way back.
+ *   of the main is in time, it is the latest time to leave the end: `dark` minus the first return's walking time when
+ *   there is a return, since that is the way the plan goes back, else `dark - back(end)`.
  * - With no end of daylight (the sun does not set, or no time is known), no margin and no time to turn back.
  */
 data class Plan(
@@ -60,17 +68,19 @@ data class Plan(
                 ret != null,
                 dark,
                 dark?.let { ((it - back) / MINUTE).toInt() },
-                dark?.let { turnBack(leave, main, pace, it) },
+                dark?.let { turnBack(leave, main, ret, pace, it) },
             )
         }
 
         private fun turnBack(
             leave: Long,
             main: PathRelief.Along,
+            ret: PathRelief.Along?,
             pace: Pace,
             dark: Long,
         ): TurnBack {
-            if (leave >= dark) return TurnBack(null, 0.0, false)
+            if (leave >= dark) return TurnBack(null, 0.0, false, false)
+            val end = ret?.let { dark - Missions.minutes(it, pace) * MINUTE }
             val d = main.distances
             val e = main.elevations
 
@@ -93,11 +103,11 @@ data class Plan(
                 }
                 val out = leave + minutes(d[i], up, down)
                 val latest = dark - minutes(d[i], down, up)
-                if (out > latest) return TurnBack(lastOut, d[(i - 1).coerceAtLeast(0)], false)
-                if (i == d.lastIndex) return TurnBack(latest, d[i], true)
+                if (out > latest) return TurnBack(lastOut, d[(i - 1).coerceAtLeast(0)], false, false)
+                if (i == d.lastIndex) return TurnBack(end ?: latest, d[i], true, end != null)
                 lastOut = out
             }
-            return TurnBack(lastOut, d.last(), true)
+            return TurnBack(end ?: lastOut, d.last(), true, end != null)
         }
 
         private const val MINUTE = 60_000L

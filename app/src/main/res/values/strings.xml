@@ -512,6 +512,7 @@
     <string name="start_mission">Start</string>
     <string name="start_later">Following a mission comes in the next version.</string>
     <string name="reverse_it">Reverse it</string>
+    <string name="main_swapped">New main. The old one, %1$s, is now: %2$s.</string>
     <string name="way_reversed">Reversed</string>
     <string name="take_out">Take out of the mission</string>
     <string name="points_on_the_way">Points on the way</string>
@@ -530,7 +531,9 @@
     <string name="back_and_dark">Back %1$s · end of daylight %2$s</string>
     <string name="arrive_and_dark">Arriving %1$s · end of daylight %2$s</string>
     <string name="turn_back_by">Turn back by %1$s at the latest</string>
-    <string name="turn_back_at_end">from the end of the main</string>
+    <string name="leave_end_by">Leave the end by %1$s at the latest</string>
+    <string name="leave_end_return">by the return</string>
+    <string name="leave_end_same">by the same way</string>
     <string name="turn_back_out">%1$s out on the main</string>
     <string name="turn_back_too_late">It is dark already when you leave.</string>
     <string name="no_dark">No end of daylight that day</string>

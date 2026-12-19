@@ -78,18 +78,38 @@ class PlanTest {
         assertFalse(p.hasReturn)
         assertEquals(p.arrive, p.back)
         assertEquals(420, p.marginMinutes)
-        // Turning back does not depend on a return: it is the main walked back to its start.
+        // With no return, leaving the end is by the same way: 2 h back, so by 15:00.
         near(day + 15 * hour, p.turnBack?.at)
+        assertEquals(false, p.turnBack?.byReturn)
     }
 
     @Test
-    fun F5_whenTheWholeMainFitsTurnBackAtItsEndAtTheLatest() {
-        // Out 2 h, back the same way 2 h: from the end, leave by 15:00 to be at the start by 17:00.
+    fun F5_whenTheWholeMainFitsLeaveItsEndInTimeForTheReturn() {
+        // The plan goes back by the return, 1 h: leave the end by 16:00 to be back by 17:00.
         val p = Plan.of(day + 8 * hour, main, ret, Pace.NORMAL, day + 17 * hour)
         val turn = assertNotNull(p.turnBack)
-        near(day + 15 * hour, turn.at)
+        near(day + 16 * hour, turn.at)
         assertEquals(8000.0, turn.metres, 0.0)
         assertTrue(turn.atTheEnd)
+        assertTrue(turn.byReturn)
+    }
+
+    @Test
+    fun F5_whenTheWholeMainFitsAtTheSlowPaceTheReturnTakesLongerToo() {
+        // Slow: the return takes 1 h 15, so leave the end by 15:45.
+        val p = Plan.of(day + 6 * hour, main, ret, Pace.SLOW, day + 17 * hour)
+        val turn = assertNotNull(p.turnBack)
+        assertTrue(turn.atTheEnd)
+        near(day + 15 * hour + 45 * minute, turn.at)
+    }
+
+    @Test
+    fun F5_whenTheMainDoesNotFitTheReturnDoesNotCount() {
+        // Not at the end: still the main walked back, a return or not.
+        val with = Plan.of(day + 14 * hour + 30 * minute, main, ret, Pace.NORMAL, day + 17 * hour).turnBack
+        val without = Plan.of(day + 14 * hour + 30 * minute, main, null, Pace.NORMAL, day + 17 * hour).turnBack
+        assertEquals(without, with)
+        assertEquals(false, with?.byReturn)
     }
 
     @Test

@@ -340,8 +340,14 @@ class MissionController(
                 host.editItinerary(m.id, shape)
             }
             WayLine.Kind -> {
-                Missions.add(session(), m.id, way.kind.next(), way.line)
+                val old = Missions.setKind(session(), m.id, way.line, way.kind.next())
                 changed()
+                val name =
+                    m.itineraries
+                        .firstOrNull { it.line == old }
+                        ?.shape
+                        ?.name
+                if (old != null) host.say(host.text(R.string.main_swapped, name ?: "", host.text(kindOf(way.kind))))
             }
             WayLine.Reverse -> {
                 Missions.reverse(session(), way.line)

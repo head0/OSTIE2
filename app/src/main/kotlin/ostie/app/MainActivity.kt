@@ -422,7 +422,7 @@ class MainActivity : ComponentActivity() {
             updateGrid()
             // Tracks, then the lines and areas drawn by hand, then the points on top (block L1).
             it.addTracks(TRACKS_SOURCE, trackFeatures())
-            it.addShapes(SHAPES_SOURCE, shapeFeatures(shapes()))
+            it.addShapes(SHAPES_SOURCE, shapeFeatures(shapes(), ways()))
             it.addShapes(DRAFT_SOURCE, draftFeatures(draw.state))
             it.addShapes(EDIT_LIVE_SOURCE, editLiveFeatures(draw.state, crosshair()))
             it.addSectors(SECTORS_SOURCE, sectorsNow(), resources.displayMetrics.density)
@@ -1966,9 +1966,17 @@ class MainActivity : ComponentActivity() {
                     it.id != draw.state?.editOf
             }
 
+    /** The kind each line has in the missions; a line that is a main somewhere is drawn as a main. */
+    private fun ways(): Map<ObjectId, ItineraryKind> =
+        Missions
+            .all(session.state().objects)
+            .flatMap { m -> m.itineraries.map { it.line to it.kind } }
+            .sortedByDescending { it.second.ordinal }
+            .toMap()
+
     private fun refreshShapes() {
         val style = map?.style ?: return
-        style.getSourceAs<GeoJsonSource>(SHAPES_SOURCE)?.setGeoJson(shapeFeatures(shapes()))
+        style.getSourceAs<GeoJsonSource>(SHAPES_SOURCE)?.setGeoJson(shapeFeatures(shapes(), ways()))
         style.getSourceAs<GeoJsonSource>(DRAFT_SOURCE)?.setGeoJson(draftFeatures(draw.state))
         style.getSourceAs<GeoJsonSource>(EDIT_LIVE_SOURCE)?.setGeoJson(editLiveFeatures(draw.state, crosshair()))
         style.getSourceAs<GeoJsonSource>(SECTORS_SOURCE)?.setGeoJson(sectorsNow())

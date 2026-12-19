@@ -153,6 +153,34 @@ object Missions {
         write(session, mission, lists)
     }
 
+    /**
+     * The line of the mission takes another kind. Becoming the main while there is another one, the two trade places:
+     * the old main takes the kind and the place the line had, in the same event, so that no line ever leaves the
+     * mission by a change of kind. Returns the old main when it moved, else `null`.
+     */
+    fun setKind(
+        session: Session,
+        mission: ObjectId,
+        line: ObjectId,
+        kind: ItineraryKind,
+    ): ObjectId? {
+        val o = session.state().objects[mission] ?: return null
+        val was = ItineraryKind.entries.firstOrNull { line in ids(o, it) } ?: return null
+        if (was == kind) return null
+        val lists = ItineraryKind.entries.associateWith { ids(o, it) }.toMutableMap()
+        val old = lists.getValue(ItineraryKind.MAIN).firstOrNull()
+        if (kind == ItineraryKind.MAIN && old != null) {
+            lists[was] = lists.getValue(was).map { if (it == line) old else it }
+            lists[ItineraryKind.MAIN] = listOf(line)
+            write(session, mission, lists)
+            return old
+        }
+        lists[was] = lists.getValue(was) - line
+        lists[kind] = lists.getValue(kind) + line
+        write(session, mission, lists)
+        return null
+    }
+
     /** The line leaves the mission; it stays one of the user's lines. */
     fun takeOut(
         session: Session,

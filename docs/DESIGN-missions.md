@@ -24,7 +24,7 @@ Numbers are the pictures.
 3. **Add an itinerary** (7): its kind, then *Draw it at the crosshair* (8, 9: the drawing panel the app already has) or *Take one of my lines*.
 4. **An itinerary** (10, 11): length, climb, walking time, profile with the steep parts hatched and the points marked, *Edit the points* (F9), its kind, *Reverse it*, the points on the way, *Take out of the mission*.
 5. **Before you go** (12 to 15): the answer first, in words: *Back before dark, 4 h 15 to spare*, or *Back after dark, 1 h 15 too late* (14). Then the main itinerary (length, walking time, climb, leaving and arriving), the return, the maps, the alternative.
-   Under the answer, **the latest time to turn back** on the main to be back at its start before the end of daylight (D-113): *Turn back by 15:45 at the latest*, then where (*2.4 km out on the main*, or *from the end of the main* when the whole main is in time). Turning back means walking the main back the same way; *Plan* in the core defines it and its tests hold the cases (no return, already dark when leaving, no end of daylight).
+   Under the answer, **the latest time to turn back** on the main (D-113). When the whole main is in time: *Leave the end by 15:58 at the latest*, then *by the return* (the end of daylight less the first return's walking time) or *by the same way* (the main walked back) with no return. When it is not: *Turn back by 15:45 at the latest*, then *2.4 km out on the main*, walking the main back the same way. It holds for someone at the planned pace or slower, not for someone ahead of it. *Plan* in the core defines it and its tests hold the cases (no return, already dark when leaving, no end of daylight).
 6. **Following** (16 to 19): the map follows you; the readout as always; under it **the mission banner**, which is the *Go there* banner with two more lines:
    - the kind (*Main*), the arrow and the bearing of the way about 100 m ahead, so that it turns with the bends;
    - the next point and its distance along the way (*Source in 830 m*);
@@ -47,7 +47,8 @@ What the app does differently from the drawings, and why:
 
 - An itinerary drawn from a mission is named after it and its kind (*Mission 1 – Return*), so that it is found again in **My points and tracks** › **Lines**.
 - The kind of an itinerary changes at each press of its line (*Main*, *Alternative*, *Return*), as the settings lines do: no list screen for three words.
-- The lines of a mission keep the style of every line: one style per kind is left for F6a, where the line followed is drawn thicker.
+- One line style per kind on the map, as pictures 4 and 5 draw it: the main solid, an alternative in dashes, a return in dash and dot (`MapColours.WAY_*`). A line that is the main of one mission and the return of another is drawn as a main. The thicker line of the itinerary followed waits for F6a.
+- The kind of a line changes at each press, and never takes a line out of the mission: a line that becomes the main trades places with the old main, which takes the kind and the place the line had (`Missions.setKind`), and a short message says so. *Add an itinerary* still replaces the main, since its line says so (*there is one already: replace it*).
 - The leaving day and time change by − and + (a day, a quarter of an hour), the keys left and right doing the same on the line selected. With no time set, *Before you go* takes the next quarter hour.
 
 ## What is reused as it is

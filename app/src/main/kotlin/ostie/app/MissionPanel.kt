@@ -554,26 +554,25 @@ private fun Answer(
         style = lineStyle(),
         modifier = pad,
     )
-    // The latest time to turn back (D-113), in bold, then where: two short lines rather than one that wraps.
+    // The latest time to turn back (D-113), in bold, then where: two short lines rather than one that wraps. When the
+    // whole main fits, the latest time to leave its end, by the way the plan goes back.
     plan.turnBack?.let { t ->
         val at = t.at
         BasicText(
-            if (at ==
-                null
-            ) {
-                stringResource(R.string.turn_back_too_late)
-            } else {
-                stringResource(R.string.turn_back_by, clock(at))
+            when {
+                at == null -> stringResource(R.string.turn_back_too_late)
+                t.atTheEnd -> stringResource(R.string.leave_end_by, clock(at))
+                else -> stringResource(R.string.turn_back_by, clock(at))
             },
             style = lineStyle().copy(fontWeight = FontWeight.Bold),
             modifier = pad,
         )
         if (at != null) {
             BasicText(
-                if (t.atTheEnd) {
-                    stringResource(R.string.turn_back_at_end)
-                } else {
-                    stringResource(R.string.turn_back_out, formatDistance(t.metres))
+                when {
+                    !t.atTheEnd -> stringResource(R.string.turn_back_out, formatDistance(t.metres))
+                    t.byReturn -> stringResource(R.string.leave_end_return)
+                    else -> stringResource(R.string.leave_end_same)
                 },
                 style = lineStyle(),
                 modifier = pad,

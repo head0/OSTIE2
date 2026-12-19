@@ -83,6 +83,47 @@ class MissionsTest {
     }
 
     @Test
+    fun F5_changingTheKindNeverLosesTheMainTheyTradePlaces() {
+        val main = line(a, b, name = "Up")
+        val alt = line(a, c, name = "Other way")
+        val ret = line(b, c, name = "To the farm")
+        val id = Missions.create(session, "Col")
+        Missions.add(session, id, ItineraryKind.MAIN, main)
+        Missions.add(session, id, ItineraryKind.ALT, alt)
+        Missions.add(session, id, ItineraryKind.RETURN, ret)
+
+        // The alternative becomes a return: nothing else moves.
+        assertNull(Missions.setKind(session, id, alt, ItineraryKind.RETURN))
+        assertEquals(
+            listOf(ItineraryKind.MAIN to main, ItineraryKind.RETURN to ret, ItineraryKind.RETURN to alt),
+            mission(id).itineraries.map { it.kind to it.line },
+        )
+        // The return becomes the main, in one event: the old main takes the kind the line had, in its place.
+        val before = session.log.events().size
+        assertEquals(main, Missions.setKind(session, id, ret, ItineraryKind.MAIN))
+        assertEquals(before + 1, session.log.events().size)
+        assertEquals(
+            listOf(ItineraryKind.MAIN to ret, ItineraryKind.RETURN to main, ItineraryKind.RETURN to alt),
+            mission(id).itineraries.map { it.kind to it.line },
+        )
+        // Round the three kinds: every line is still in the mission.
+        repeat(3) {
+            Missions.setKind(
+                session,
+                id,
+                alt,
+                mission(id)
+                    .itineraries
+                    .first { it.line == alt }
+                    .kind
+                    .next(),
+            )
+        }
+        assertEquals(setOf(main, alt, ret), mission(id).itineraries.map { it.line }.toSet())
+        assertTrue(mission(id).itineraries.count { it.kind == ItineraryKind.MAIN } <= 1)
+    }
+
+    @Test
     fun F5_takenOutOfTheMissionTheLineStays() {
         val l = line(a, b)
         val id = Missions.create(session, "M")

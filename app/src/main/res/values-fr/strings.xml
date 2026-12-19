@@ -509,6 +509,7 @@
     <string name="start_mission">Démarrer</string>
     <string name="start_later">Le suivi d\'une mission arrive dans la prochaine version.</string>
     <string name="reverse_it">L\'inverser</string>
+    <string name="main_swapped">Nouveau principal. L\'ancien, %1$s, devient : %2$s.</string>
     <string name="way_reversed">Inversé</string>
     <string name="take_out">Retirer de la mission</string>
     <string name="points_on_the_way">Points sur le chemin</string>
@@ -527,7 +528,9 @@
     <string name="back_and_dark">Retour %1$s · fin du jour %2$s</string>
     <string name="arrive_and_dark">Arrivée %1$s · fin du jour %2$s</string>
     <string name="turn_back_by">Demi-tour au plus tard à %1$s</string>
-    <string name="turn_back_at_end">depuis l\'arrivée du principal</string>
+    <string name="leave_end_by">Quitter l\'arrivée au plus tard à %1$s</string>
+    <string name="leave_end_return">par le repli</string>
+    <string name="leave_end_same">par le même chemin</string>
     <string name="turn_back_out">à %1$s du départ, sur le principal</string>
     <string name="turn_back_too_late">Il fait déjà nuit au départ.</string>
     <string name="no_dark">Pas de fin du jour ce jour-là</string>
