@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSTIE: missions, drawings (F5, F6)</title>
+<!--
+  Static drawings of the mission screens (F5, F6), for Hugo to judge before any code (D-110).
+  One screen per address: missions.html#s=<screen>&o=l|p|t&t=day|red&l=fr|en. Without an address: every screen, in order.
+  Values are those of docs/DESIGN.md (colours, sizes, parts). The map is a drawing made by this page: no real place, no tiles.
+  Every figure (length, climb, walking time, hours) is computed here from that drawing with the app's own rules
+  (Walking: 4 km/h, 300 m/h up, 500 m/h down), so the pictures agree with each other.
+  Pictures: docs/mockup/shots-missions/, made by tools/mockup/shoot-missions.sh.
+-->
+<style>
+:root{font-family:Roboto,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body{margin:0;background:#3a3f44;color:#eee}
+.gallery{display:flex;flex-wrap:wrap;gap:24px;padding:24px}
+.gallery figure{margin:0}.gallery figcaption{font:13px/1.4 system-ui;max-width:640px;margin-top:6px}
+.dev{position:relative;overflow:hidden;background:var(--panel);color:var(--ink)}
+.day{--panel:#14181B;--raised:#232A2F;--ink:#F4F1E8;--muted:#DAD6CC;--line:#374047;--accent:#FF7A1A;--accentInk:#14181B;--error:#FF5A4A}
+.red{--panel:#000000;--raised:#140000;--ink:#FF0000;--muted:#F00000;--line:#500000;--accent:#FF0000;--accentInk:#000000;--error:#FF0000}
+.abs{position:absolute}
+.sys{position:absolute;background:var(--panel);color:var(--ink);font-size:13px;display:flex;align-items:center;padding:0 12px;box-sizing:border-box}
+.ro{position:absolute;background:var(--panel);border-left:4px solid var(--accent);border-radius:4px 12px 12px 4px;padding:6px 12px 7px 10px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.ro b{display:block;font-size:20px;line-height:26px}
+.ro span{display:block;font-size:13px;line-height:18px}
+.ban{position:absolute;background:var(--panel);border-radius:6px;padding:6px 10px;display:flex;gap:10px;align-items:center;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.ban .hd{font-size:13px;font-weight:700;line-height:17px}
+.ban .fg{font-size:22px;font-weight:700;line-height:27px}
+.ban .rd{font-size:15px;line-height:20px}
+.rb{position:absolute;width:56px;height:56px;border-radius:50%;background:var(--panel);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.rb svg{width:26px;height:26px}
+.rb.act{width:68px;height:68px;background:var(--accent);color:var(--accentInk);box-shadow:0 0 0 3px var(--panel),0 2px 6px rgba(0,0,0,.4)}
+.rb.act svg{width:34px;height:34px}
+.ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pn{position:absolute;background:var(--panel);display:flex;flex-direction:column;box-sizing:border-box}
+.hdr{height:52px;display:flex;align-items:center;flex:none;border-bottom:1px solid var(--line)}
+.hdr .bk,.hdr .x{width:52px;height:52px;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.hdr .tt{flex:1;font-size:20px;font-weight:700;line-height:24px;padding-left:2px}
+.hdr .bk+.tt{padding-left:0}
+.hdr .tt:first-child{padding-left:14px}
+.body{flex:1;overflow:hidden;position:relative}
+.ln{min-height:54px;display:flex;align-items:center;padding:0 14px;box-sizing:border-box;gap:12px}
+.ln .lb{flex:1;min-width:0}
+.ln .l1{font-size:16px;line-height:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln .l2{font-size:13px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln .rt{font-size:16px;font-weight:700;white-space:nowrap}
+.ln.sel{background:var(--ink);color:var(--panel);border-radius:6px}
+.ln.err .l1{color:var(--error)}
+.ln.big .l1{font-weight:700}
+.ln.info{min-height:0;padding-top:3px;padding-bottom:3px}
+.ln.info .l1{white-space:normal}
+.sec{font-size:13px;font-weight:700;color:var(--muted);padding:14px 8px 2px;border-top:1px solid var(--line);margin-top:14px;line-height:17px}
+.sec:first-child{border-top:0;margin-top:0;padding-top:8px}
+.sec.first{border-top:0;margin-top:0;padding-top:8px}
+.btns{display:flex;gap:8px;padding:8px 14px 10px;flex:none}
+.bt{flex:1;height:54px;border-radius:6px;background:var(--raised);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;white-space:nowrap}
+.bt.main{background:var(--accent);color:var(--accentInk)}
+.bt.key{height:64px;flex:none;background:var(--ink);color:var(--panel);font-size:18px}
+.bt.dis{opacity:.35}
+.bt.err{color:var(--error)}
+.sbar{position:absolute;right:2px;width:4px;background:var(--muted);border-radius:2px}
+.toast{position:absolute;background:var(--raised);color:var(--ink);font-size:15px;padding:10px 16px;border-radius:24px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.ck{font-weight:700}
+.big{font-size:20px;font-weight:700;line-height:26px}
+.warn{font-weight:700}
+.note{font-size:13px;line-height:17px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+'use strict';
+/* ---------- address ---------- */
+const Q=Object.fromEntries((location.hash.slice(1)||'').split('&').filter(Boolean).map(p=>p.split('=')));
+let LANG=Q.l||'fr', THEME=Q.t||'day';
+const T=(fr,en)=>LANG==='fr'?fr:en;
+
+/* ---------- numbers, as the core's Numbers and Walking write them ---------- */
+const dec=(x,n=1)=>{const s=x.toFixed(n);return LANG==='fr'?s.replace('.',','):s};
+const km=m=>m<1000?`${Math.round(m/10)*10} m`:`${dec(m/1000)} km`;
+const walkText=min=>{if(min<60)return `≈ ${Math.max(min,1)} min`;const r=Math.round(min/5)*5,l=r%60;return l?`≈ ${Math.floor(r/60)} h ${String(l).padStart(2,'0')}`:`≈ ${r/60} h`};
+const clock=min=>{const m=((Math.round(min)%1440)+1440)%1440;return `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`};
+const span=min=>{min=Math.round(min/5)*5;const h=Math.floor(min/60),m=min%60;return h?(m?`${h} h ${String(m).padStart(2,'0')}`:`${h} h`):`${m} min`};
+const deg=b=>String(Math.round(((b%360)+360)%360)).padStart(3,'0')+'°';
+function walkMinutes(len,up,down,pace=1){const flat=len/4000,v=up/300+down/500;return Math.round((Math.max(flat,v)+Math.min(flat,v)/2)*60*pace)}
+
+/* ---------- the drawn ground: 1 unit = 5 m, 2000 x 1400 units ---------- */
+const U=5, BASE=240;
+const PEAKS=[[1180,300,1180,250],[1760,330,1080,230],[560,420,820,260],[1060,1010,560,170]];
+function elev(x,y){let e=BASE;for(const[px,py,h,s]of PEAKS){const d2=(x-px)**2+((y-py)/.86)**2;e=Math.max(e,BASE+(h-BASE)*Math.exp(-d2/(2*s*s)))}return e}
+const WP={
+  parking:{n:'Parking',sym:'vehicle',x:250,y:1150},
+  source:{n:'Source',sym:'water',x:735,y:905},
+  col:{n:T('Col du Hêtre','Col du Hêtre'),sym:'point',x:1478,y:412},
+  ferme:{n:T('Ferme des Aulnes','Ferme des Aulnes'),sym:'base',x:1745,y:1120},
+};
+const IT={
+  main:{kind:'main',col:'#E53935',pts:[[250,1150],[330,1100],[420,1070],[520,1020],[620,960],[735,905],[840,850],[930,770],[1010,690],[1120,640],[1230,600],[1330,520],[1410,460],[1478,412]],wps:['parking','source','col']},
+  alt:{kind:'alt',col:'#8E24AA',pts:[[735,905],[700,800],[720,700],[800,610],[900,560],[1010,520],[1120,490],[1250,470],[1370,440],[1478,412]],wps:['source','col']},
+  ret:{kind:'ret',col:'#212121',pts:[[1478,412],[1450,520],[1400,640],[1350,760],[1390,870],[1520,960],[1640,1050],[1745,1120]],wps:['col','ferme']},
+};
+const KIND={main:[T('Principal','Main'),T('Itinéraire principal','Main itinerary')],alt:[T('Variante','Alternative'),T('Variante','Alternative')],ret:[T('Repli','Return'),T('Itinéraire de repli','Return itinerary')]};
+const DASH={main:'',alt:'12 6',ret:'12 4 2 4'};
+
+function cum(p){const c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1])*U);return c}
+function at(p,d){const c=cum(p);if(d<=0)return p[0];for(let i=1;i<p.length;i++)if(c[i]>=d){const f=(d-c[i-1])/(c[i]-c[i-1]);return[p[i-1][0]+f*(p[i][0]-p[i-1][0]),p[i-1][1]+f*(p[i][1]-p[i-1][1])]}return p[p.length-1]}
+function cut(p,d0,d1){const c=cum(p),o=[at(p,d0)];for(let i=0;i<p.length;i++)if(c[i]>d0&&c[i]<d1)o.push(p[i]);o.push(at(p,d1));return o}
+function nearestD(p,q){let best=[1e9,0];const c=cum(p);for(let i=1;i<p.length;i++){const[a,b]=[p[i-1],p[i]],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy,f=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/L)),x=a[0]+f*dx,y=a[1]+f*dy,d=Math.hypot(q[0]-x,q[1]-y)*U;if(d<best[0])best=[d,c[i-1]+f*(c[i]-c[i-1]),[x,y]]}return best}
+function samples(p,step=10){const L=cum(p).at(-1),o=[];for(let d=0;d<=L;d+=step)o.push([d,elev(...at(p,d))]);o.push([L,elev(...p.at(-1))]);return o}
+function stats(p,pace=1){const s=samples(p);let up=0,down=0,steep=[];for(let i=1;i<s.length;i++){const dz=s[i][1]-s[i-1][1];if(dz>0)up+=dz;else down-=dz}
+  // steep parts: slope over 100 m windows above 20 %
+  const w=10;for(let i=w;i<s.length;i+=1){const g=Math.abs(s[i][1]-s[i-w][1])/(s[i][0]-s[i-w][0]);if(g>=.2){const last=steep.at(-1);if(last&&last[1]>=s[i-w][0])last[1]=s[i][0];else steep.push([s[i-w][0],s[i][0]])}}
+  const len=cum(p).at(-1);return{len,up:Math.round(up/5)*5,down:Math.round(down/5)*5,min:walkMinutes(len,up,down,pace),steep,s}}
+const bearing=(a,b)=>(Math.atan2(b[0]-a[0],-(b[1]-a[1]))*180/Math.PI+360)%360-2; // magnetic: true minus a 2° declination
+const rev=p=>p.slice().reverse();
+
+/* the mission's plan */
+const LEAVE=8*60+30, DARK=17*60+2;
+const S={main:stats(IT.main.pts),alt:stats(IT.alt.pts),ret:stats(IT.ret.pts)};
+const altFromSource=S.alt; const mainToSource=stats(cut(IT.main.pts,0,nearestD(IT.main.pts,[WP.source.x,WP.source.y])[1]));
+function plan(leave){const arrive=leave+S.main.min,back=arrive+S.ret.min;return{arrive,back,spare:DARK-back}}
+
+/* following: where I am */
+function follow(done){const p=IT.main.pts,me=at(p,done),rest=cut(p,done,S.main.len),rs=stats(rest),gone=stats(cut(p,0,done));
+  const now=LEAVE+4+gone.min,c=cum(p);let next=null;for(const k of IT.main.wps){const d=nearestD(p,[WP[k].x,WP[k].y])[1];if(d>done+20){next=[k,d-done];break}}
+  return{me,now,rest:rs,gone,next,ahead:bearing(me,at(p,done+100)),back:now+rs.min+S.ret.min}}
+
+/* ---------- colours: day, or red night (MapNight.overlay) ---------- */
+function light(h){const v=parseInt(h.slice(1),16),l=.3*(v>>16&255)+.59*(v>>8&255)+.11*(v&255);return 255*Math.pow(l/255,.75)}
+const hx=n=>Math.max(0,Math.min(255,Math.round(n))).toString(16).padStart(2,'0');
+const C=h=>THEME==='red'?`#${hx(40+light(h)*.82)}0000`:h;
+const MAPC=()=>THEME==='red'?{ground:'#1c0000',wood:'#2c0000',shade:'#000',cont:'#5a0000',contM:'#6e0000',water:'#4a0000',lake:'#3a0000',road:'#8a0000',roadE:'#3a0000',path:'#b00000',halo:'#1c0000',bld:'#5a0000',grid:'#760000',gridN:'#a00000',label:'#c00000',labelHalo:'#1c0000',wlabel:'#900000'}
+ :{ground:'#F7F5EE',wood:'#D3E8BE',shade:'#000',cont:'#C9A27A',contM:'#B4865A',water:'#7CBCEB',lake:'#A9D3F2',road:'#FFE29A',roadE:'#9A9A9A',path:'#4A4A4A',halo:'#FFFFFF',bld:'#8A8A8A',grid:'#C2006B',gridN:'#C2006B',label:'#111111',labelHalo:'#FFFFFF',wlabel:'#2F5E22'};
+
+/* ---------- icons and symbols: the drawings of drawings/ (copied, as path data) ---------- */
+const ICON={
+ actions:'<path d="M10,12a2,2 0 1,0 4,0a2,2 0 1,0 -4,0" fill="currentColor" stroke="none"/><path d="M20.50,12.00h0.01M18.01,18.01h0.01M12.00,20.50h0.01M5.99,18.01h0.01M3.50,12.00h0.01M5.99,5.99h0.01M12.00,3.50h0.01M18.01,5.99h0.01" stroke-width="3.2"/>',
+ layers:'<path d="M12,4l9,5-9,5-9-5zM3,14l9,5 9-5"/>',menu:'<path d="M4,7h16M4,12h16M4,17h16"/>',search:'<path d="M4.5,10.5a6,6 0 1,0 12,0a6,6 0 1,0 -12,0M15,15l5,5"/>',
+ plus:'<path d="M12,5v14M5,12h14"/>',minus:'<path d="M5,12h14"/>',locate:'<path d="M5.5,12a6.5,6.5 0 1,0 13.0,0a6.5,6.5 0 1,0 -13.0,0M12,2v3.5M12,18.5V22M2,12h3.5M18.5,12H22"/>',
+};
+const SYM={vehicle:'<path d="M5 16H3v-4l2.5-5h13l2.5 5v4h-2"/><path d="M3 12h18"/><path d="M9 16h6"/><path d="M5 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M15 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/>',
+ water:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1 -12 0c0 -4.5 6 -11 6 -11Z"/>',base:'<path d="M3 11L12 3L21 11"/><path d="M5.5 9.5V21H18.5V9.5"/><path d="M10 21v-6h4v6"/>',
+ danger:'<path d="M12 3L22 20H2Z"/><path d="M12 9v5"/><path d="M12 17.5h.01" stroke-width="3"/>'};
+const ic=(n,cls='ic')=>`<svg class="${cls}" viewBox="0 0 24 24">${ICON[n]}</svg>`;
+
+/* ---------- the map ---------- */
+function mapSvg(area,v,o={}){
+  const M=MAPC(),s=v.s,W=area.w,H=area.h,tx=W/2-v.cx*s,ty=H/2-v.cy*s,P=([x,y])=>[x*s+tx,y*s+ty];
+  const pd=pts=>pts.map((p,i)=>(i?'L':'M')+P(p).map(n=>n.toFixed(1)).join(' ')).join('');
+  let g='';
+  // ground, woods, relief shading
+  g+=`<rect width="${W}" height="${H}" fill="${M.ground}"/>`;
+  const woods=['M80 160q220-120 440 0t320 260-200 300-440-40-120-520z','M1080 210q260-140 540 40t60 420-420 160-180-620z','M820 1000q220-80 460 60t-40 300-480-20 60-340z','M1500 760q120-40 220 40t0 220-220 20-20-280z'];
+  g+=`<g transform="translate(${tx} ${ty}) scale(${s})"><g fill="${M.wood}">${woods.map(d=>`<path d="${d}"/>`).join('')}</g>`;
+  g+=PEAKS.map(([x,y,h,sg])=>`<ellipse cx="${x+sg*.35}" cy="${y+sg*.35}" rx="${sg*1.1}" ry="${sg*.95}" fill="url(#sh)"/>`).join('');
+  // contours every 20 m, the 100 m ones heavier
+  let c='';for(const[x,y,h,sg]of PEAKS)for(let L=BASE+40;L<h;L+=40){const r=sg*Math.sqrt(2*Math.log((h-BASE)/(L-BASE)));if(r<1600)c+=`<ellipse cx="${x}" cy="${y}" rx="${r.toFixed(1)}" ry="${(r*.86).toFixed(1)}" stroke="${(L-BASE)%200?M.cont:M.contM}" stroke-width="${(L-BASE)%200?.7:1.3}" vector-effect="non-scaling-stroke"/>`}
+  g+=`<g fill="none">${c}</g>`;
+  // water, roads, paths, buildings
+  const river='M0 1230 Q300 1130 520 1170 T900 1010 1180 950 1500 1090 2000 990';
+  g+=`<path d="${river}" fill="none" stroke="${M.water}" stroke-width="4" vector-effect="non-scaling-stroke"/><path d="M736 905 Q760 1000 800 1060 T880 1040" fill="none" stroke="${M.water}" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+  g+=`<ellipse cx="1240" cy="955" rx="70" ry="36" fill="${M.lake}" stroke="${M.water}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  const roads=['M0 1190Q300 1160 600 1260T1300 1220 2000 1260','M1300 1220Q1500 1150 1745 1130 1900 1100 2000 1040'];
+  g+=roads.map(d=>`<path d="${d}" fill="none" stroke="${M.roadE}" stroke-width="7" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="${M.road}" stroke-width="5" vector-effect="non-scaling-stroke"/>`).join('');
+  const paths='M250 1150Q420 1080 620 960T930 770M930 770Q1060 660 1230 600M700 800Q720 700 900 560M1478 412Q1420 600 1350 760T1520 960M1060 140Q1250 260 1478 412T1900 240M420 1070Q380 900 300 760';
+  g+=`<path d="${paths}" fill="none" stroke="${M.halo}" stroke-width="3.6" opacity=".8" vector-effect="non-scaling-stroke"/><path d="${paths}" fill="none" stroke="${M.path}" stroke-width="1.4" stroke-dasharray="6 3" vector-effect="non-scaling-stroke"/>`;
+  g+=`<g fill="${M.bld}">${[[1725,1100],[1752,1095],[1735,1128],[1765,1120],[205,1172],[228,1185],[560,1240],[585,1250]].map(([x,y])=>`<rect x="${x}" y="${y}" width="11" height="9"/>`).join('')}</g></g>`;
+  // grid every kilometre (200 units), numbers kept clear of the edges
+  let gl='',gn='';for(let x=0;x<=2000;x+=200){const X=x*s+tx;if(X>0&&X<W){gl+=`M${X.toFixed(1)} 0V${H}`;if(200*s>=40)gn+=`<text x="${X+3}" y="${H-8}">${90+x/200}</text>`}}
+  for(let y=0;y<=1400;y+=200){const Y=y*s+ty;if(Y>0&&Y<H){gl+=`M0 ${Y.toFixed(1)}H${W}`;if(200*s>=40)gn+=`<text x="${W-24}" y="${Y-3}">${27-y/200}</text>`}}
+  g+=`<path d="${gl}" stroke="${M.grid}" stroke-width="1.2" opacity=".65" fill="none"/>`;
+  g+=`<g font-size="14" font-family="'Noto Sans',sans-serif" fill="${M.gridN}" stroke="${M.labelHalo}" stroke-width="3" paint-order="stroke">${gn}</g>`;
+  // place names
+  const lab=(x,y,t,o2={})=>{const[X,Y]=P([x,y]);return X>-80&&X<W+80&&Y>-20&&Y<H+20?`<text x="${X}" y="${Y}" ${o2.it?`font-style="italic" fill="${M.wlabel}"`:''} ${o2.b?'font-weight="700"':''}>${t}</text>`:''};
+  g+=`<g font-size="13" font-family="'Noto Sans',sans-serif" fill="${M.label}" stroke="${M.labelHalo}" stroke-width="3" paint-order="stroke" text-anchor="middle">${lab(330,260,'Bois de la Hêtraie',{it:1})+lab(1560,190,'Forêt du Grand Ban',{it:1})+lab(1240,1010,'Étang Noir')+lab(600,1290,'Les Aulnes',{b:1})+lab(1180,240,'Croix des Bergers · '+PEAKS[0][2])+lab(560,380,'Le Mont · '+PEAKS[2][2])}</g>`;
+  // what OSTIE draws over the map
+  let ov='';
+  const line=(pts,col,dash,wid=3)=>`<path d="${pd(pts)}" fill="none" stroke="${C(['#212121','#1E88E5','#8E24AA','#1E6FD9'].includes(col)?'#FFFFFF':'#000000')}" stroke-opacity="${col==='#1E6FD9'?1:.5}" stroke-width="${wid*2}" stroke-linejoin="round" stroke-linecap="round"/><path d="${pd(pts)}" fill="none" stroke="${C(col)}" stroke-width="${wid}" stroke-dasharray="${dash}" stroke-linejoin="round" stroke-linecap="${dash?'butt':'round'}"/>`;
+  for(const k of (o.its||[])){const it=IT[k],active=o.active===k;ov+=line(o.cut&&o.cut[k]?o.cut[k]:it.pts,it.col,DASH[it.kind],active?5:3)}
+  if(o.drawing)ov+=line(o.drawing.pts.concat([[v.cx,v.cy]]).slice(0,o.drawing.pts.length+1),o.drawing.col,DASH[o.drawing.kind],3)+o.drawing.pts.map(p=>{const[X,Y]=P(p);return `<circle cx="${X}" cy="${Y}" r="5" fill="${C(o.drawing.col)}" stroke="${C('#FFFFFF')}" stroke-width="2"/>`}).join('');
+  if(o.drawing){const a=P(o.drawing.pts.at(-1)),b=[W/2,H/2];ov+=`<path d="M${a}L${b}" stroke="${C(o.drawing.col)}" stroke-width="2" stroke-dasharray="4 4"/>`}
+  if(o.track)ov+=`<path d="${pd(o.track)}" fill="none" stroke="${C('#FFFFFF')}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="${pd(o.track)}" fill="none" stroke="${C('#1E6FD9')}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if(o.join){const[a,b]=[P(o.join[0]),P(o.join[1])];ov+=`<path d="M${a}L${b}" stroke="${C('#FFFFFF')}" stroke-width="6" stroke-linecap="round"/><path d="M${a}L${b}" stroke="${C('#FF7A1A')}" stroke-width="3" stroke-dasharray="7 5"/>`}
+  for(const k of (o.wps||[])){const w=WP[k],[X,Y]=P([w.x,w.y]);if(X<-40||X>W+40||Y<-40||Y>H+40)continue;
+    ov+=w.sym==='point'?`<circle cx="${X}" cy="${Y}" r="7" fill="${C('#E5484D')}" stroke="${C('#FFFFFF')}" stroke-width="2"/>`
+      :`<circle cx="${X}" cy="${Y}" r="17" fill="${C('#FFFFFF')}" stroke="${C('#222222')}" stroke-width="2"/><g transform="translate(${X-10} ${Y-10}) scale(${20/24})" fill="none" stroke="${C('#222222')}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SYM[w.sym]}</g>`;
+    ov+=`<text x="${X+(w.sym==='point'?11:21)}" y="${Y+5}" font-size="13" font-weight="700" font-family="'Noto Sans',sans-serif" fill="${M.label}" stroke="${M.labelHalo}" stroke-width="3" paint-order="stroke">${w.n}</text>`}
+  if(o.target){const[X,Y]=P(o.target);ov+=`<circle cx="${X}" cy="${Y}" r="10" fill="none" stroke="${C('#FFFFFF')}" stroke-width="6"/><circle cx="${X}" cy="${Y}" r="10" fill="none" stroke="${C('#FF7A1A')}" stroke-width="3"/>`}
+  if(o.me){const[X,Y]=P(o.me),h=o.heading||0;ov+=`<circle cx="${X}" cy="${Y}" r="14" fill="${C('#1E6FD9')}" opacity=".25"/><g transform="rotate(${h} ${X} ${Y})"><path d="M${X} ${Y-28}L${X+10} ${Y-11}L${X-10} ${Y-11}Z" fill="${C('#1E6FD9')}" stroke="${C('#FFFFFF')}" stroke-width="1.5"/></g><circle cx="${X}" cy="${Y}" r="7" fill="${C('#1E6FD9')}" stroke="${C('#FFFFFF')}" stroke-width="2.5"/>`}
+  // the crosshair: black over light, on the ink in red night
+  const k=THEME==='red'?'#FF0000':'#000',kl=THEME==='red'?'#300000':'#fff',cx=W/2,cy=H/2,arm=`M${cx} ${cy-16}v10M${cx} ${cy+6}v10M${cx-16} ${cy}h10M${cx+6} ${cy}h10`;
+  if(!o.nocross)ov+=`<path d="${arm}" stroke="${kl}" stroke-width="4" stroke-linecap="round"/><path d="${arm}" stroke="${k}" stroke-width="1.5" stroke-linecap="round"/>`;
+  return `<svg class="abs" style="left:${area.x}px;top:${area.y}px" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><radialGradient id="sh"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".65" stop-color="#000" stop-opacity="${THEME==='red'?0:.10}"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><clipPath id="cl"><rect width="${W}" height="${H}"/></clipPath></defs><g clip-path="url(#cl)">${g}${ov}</g></svg>`;
+}
+
+/* ---------- parts (docs/DESIGN.md, Parts) ---------- */
+const ln=(l1,o={})=>`<div class="ln ${o.cls||''}"><div class="lb"><div class="l1">${l1}</div>${o.l2?`<div class="l2">${o.l2}</div>`:''}</div>${o.rt!==undefined?`<div class="rt">${o.rt}</div>`:''}</div>`;
+const sec=(t,first)=>`<div class="sec${first?' first':''}">${t}</div>`;
+const info=(h,cls='')=>`<div class="ln info ${cls}"><div class="lb"><div class="l1">${h}</div></div></div>`;
+const yes=T('oui','yes'), GT='›';
+function panel(box,title,body,o={}){
+  return `<div class="pn" style="left:${box.x}px;top:${box.y}px;width:${box.w}px;height:${box.h}px">
+   <div class="hdr">${o.back?'<div class="bk">‹</div>':''}<div class="tt">${title}</div><div class="x">✕</div></div>
+   <div class="body">${body}${o.scroll?`<div class="sbar" style="top:${o.scroll[0]}px;height:${o.scroll[1]}px"></div>`:''}</div>
+   ${o.btns?`<div class="btns">${o.btns}</div>`:''}</div>`}
+const bt=(t,cls='')=>`<div class="bt ${cls}">${t}</div>`;
+
+function profileSvg(st,w,h,o={}){const s=st.s,L=st.len,lo=Math.min(...s.map(a=>a[1]))-20,hi=Math.max(...s.map(a=>a[1]))+10,X=d=>d/L*w,Y=z=>h-14-(z-lo)/(hi-lo)*(h-20);
+  const ink=THEME==='red'?'#FF0000':'#F4F1E8';
+  let d=`M0 ${h-14}`+s.map(([a,z])=>`L${X(a).toFixed(1)} ${Y(z).toFixed(1)}`).join('')+`L${w} ${h-14}Z`;
+  let hatch='';for(const[a,b]of st.steep){const seg=s.filter(([q])=>q>=a&&q<=b);hatch+=`<path d="M${X(a)} ${h-14}`+seg.map(([q,z])=>`L${X(q).toFixed(1)} ${Y(z).toFixed(1)}`).join('')+`L${X(b)} ${h-14}Z" fill="url(#ht)"/>`;
+    hatch+=`<path d="M${X(a)} ${h-11}H${X(b)}" stroke="${ink}" stroke-width="3"/>`}
+  let ticks='';for(const[t,dd]of (o.ticks||[])){const x=Math.min(w-2,Math.max(2,X(dd)));ticks+=`<path d="M${x} ${h-14}V8" stroke="${ink}" stroke-width="1" stroke-dasharray="2 3"/><text x="${Math.min(w-4,Math.max(4,x))}" y="${h-1}" font-size="11" fill="${ink}" text-anchor="${x<30?'start':x>w-30?'end':'middle'}">${t}</text>`}
+  if(o.me!==undefined){const x=X(o.me);ticks+=`<path d="M${x} ${h-14}V4" stroke="${THEME==='red'?'#FF0000':'#FF7A1A'}" stroke-width="3"/>`}
+  return `<svg width="${w}" height="${h}" style="display:block"><defs><pattern id="ht" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V6" stroke="${ink}" stroke-width="2.2"/></pattern></defs><path d="${d}" fill="${ink}" fill-opacity=".4"/>${hatch}${ticks}</svg>`}
+
+/* ---------- the screens ---------- */
+const DEV={l:{W:640,H:360,app:{x:0,y:24,w:592,h:336},nav:'right'},p:{W:360,H:640,app:{x:0,y:24,w:360,h:568},nav:'bottom'},t:{W:1280,H:800,app:{x:0,y:24,w:1280,h:728},nav:'bottom'}};
+const VIEW={all:{cx:1000,cy:780,s:.34},allP:{cx:1000,cy:760,s:.25},main:{cx:900,cy:780,s:.42}};
+
+function frame(o,inner){const d=DEV[o];const sb=`<div class="sys" style="left:0;top:0;width:${d.W}px;height:24px">10:42<span style="flex:1"></span>▾ ▴ ▮</div>`;
+  const nv=d.nav==='right'?`<div class="sys" style="left:${d.W-48}px;top:24px;width:48px;height:${d.H-24}px;flex-direction:column;justify-content:space-around;font-size:18px">▢<br>○<br>◁</div>`
+   :`<div class="sys" style="left:0;top:${d.H-48}px;width:${d.W}px;height:48px;justify-content:space-around;font-size:18px">◁ ○ ▢</div>`;
+  return `<div class="dev ${THEME}" style="width:${d.W}px;height:${d.H}px">${inner}${sb}${nv}</div>`}
+
+// where the map is, beside or above a panel (rule 1: a panel narrows the map)
+function split(o,withPanel,ph){const a=DEV[o].app;if(!withPanel)return{map:a};
+  if(o==='l')return{map:{x:a.x,y:a.y,w:a.w-360,h:a.h},pn:{x:a.x+a.w-360,y:a.y,w:360,h:a.h}};
+  if(o==='p'){const h=Math.round(Math.min(ph||.62,.72)*a.h);return{map:{x:a.x,y:a.y,w:a.w,h:a.h-h},pn:{x:a.x,y:a.y+a.h-h,w:a.w,h}}}
+  return{map:{x:a.x,y:a.y,w:a.w-420,h:a.h-200},pn:{x:a.x+a.w-420,y:a.y,w:420,h:a.h},band:{x:a.x,y:a.y+a.h-200,w:a.w-420,h:200}}}
+
+function readout(m,lines){return `<div class="ro" style="left:${m.x+8}px;top:${m.y+8}px"><b>32U KA ${lines[0]}</b>${lines.slice(1).map(l=>`<span>${l}</span>`).join('')}</div>`}
+function buttons(o,m){const r=[];if(o==='p'){const x=m.x+m.w-8-56;let y=m.y+m.h-8-68;r.push(`<div class="rb act" style="left:${x-6}px;top:${y}px">${ic('actions')}</div>`);for(const n of['search','menu','layers']){y-=8+56;r.push(`<div class="rb" style="left:${x}px;top:${y}px">${ic(n)}</div>`)}
+   let ly=m.y+m.h-8-56;for(const n of['locate','minus','plus']){r.push(`<div class="rb" style="left:${m.x+8}px;top:${ly}px">${ic(n)}</div>`);ly-=64}}
+  else{const x=m.x+m.w-8-56;let y=m.y+m.h-8-68;r.push(`<div class="rb act" style="left:${x-12}px;top:${y}px">${ic('actions')}</div>`);for(const n of['search','menu','layers']){y-=8+56;r.push(`<div class="rb" style="left:${x}px;top:${y}px">${ic(n)}</div>`)}
+   let lx=m.x+8;for(const n of['plus','minus','locate']){r.push(`<div class="rb" style="left:${lx}px;top:${m.y+m.h-8-56}px">${ic(n)}</div>`);lx+=64}}
+  return r.join('')}
+// the arrow of NavPanel: where to go, against where the phone points
+function arrowSvg(a){return `<svg width="40" height="40" viewBox="0 0 40 40" style="flex:none"><path transform="rotate(${a.toFixed(1)} 20 20)" d="M20 1L33 38L20 29L7 38Z" fill="currentColor"/></svg>`}
+function banner(m,hd,arrow,fg,rds,top=100){return `<div class="ban" style="left:${m.x+8}px;top:${m.y+top}px">${arrowSvg(arrow)}<div><div class="hd">${hd}</div><div class="fg">${fg}</div>${rds.map(r=>`<div class="rd">${r}</div>`).join('')}</div></div>`}
+
+const DONE=1900,F=follow(DONE);
+// fits a set of points of the ground in a map area, clear of the readout at the top
+function fit(a,pts,top=70,pad=36){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const s=Math.min((a.w-2*pad)/(x1-x0),(a.h-2*pad-top)/(y1-y0));return{cx:(x0+x1)/2,cy:(y0+y1)/2-top/2/s,s}}
+const ALLPTS=()=>IT.main.pts.concat(IT.alt.pts,IT.ret.pts,[[WP.ferme.x+60,WP.ferme.y],[WP.col.x+90,WP.col.y]]);
+const names=k=>WP[k].n;
+function missionLine(){return}
+
+const SCREENS=[
+ ['menu','l','day',T('Le menu court : Missions en tête','The short menu: Missions first')],
+ ['list','l','day',T('La liste des missions','The list of missions')],
+ ['list','p','day',''],
+ ['prepare','l','day',T('Préparer une mission : départ, allure, les trois itinéraires','Preparing a mission: leaving time, pace, the three itineraries')],
+ ['prepare','p','day',''],
+ ['prepare','l','red',''],
+ ['add','l','day',T('Ajouter un itinéraire : son type, puis le tracer ou prendre une ligne','Adding an itinerary: its kind, then draw it or take a line')],
+ ['draw','l','day',T('Tracer le repli à la croix (le panneau de dessin de toujours)','Drawing the return at the crosshair (the drawing panel as it is)')],
+ ['draw','p','day',''],
+ ['itin','l','day',T('La fiche d’un itinéraire : profil, passages raides, points, modifier à la croix','The sheet of an itinerary: profile, steep parts, points, edit at the crosshair')],
+ ['itin','p','day',''],
+ ['summary','l','day',T('Avant de partir : longueur, dénivelé, marche, retour avant la nuit','Before you go: length, climb, walking time, back before dark')],
+ ['summary','p','day',''],
+ ['summaryLate','p','day',T('Avant de partir, départ trop tard : retour après la nuit','Before you go, leaving too late: back after dark')],
+ ['summary','p','red',''],
+ ['follow','l','day',T('Suivre : la carte, le bandeau de mission, la trace qui s’enregistre','Following: the map, the mission banner, the track recording')],
+ ['follow','p','day',''],
+ ['follow','l','red',''],
+ ['follow','p','red',''],
+ ['offway','l','day',T('Hors itinéraire : la flèche ramène au chemin','Off the way: the arrow points back to the way')],
+ ['running','l','day',T('Toucher le bandeau : changer d’itinéraire, se replier, faire demi-tour, terminer','Touching the banner: switch itinerary, fall back, turn back, end')],
+ ['running','p','day',''],
+ ['running','p','red',''],
+ ['alt','l','day',T('Sur la variante','On the alternative')],
+ ['fallback','l','day',T('Repli : d’abord tout droit vers le repli, puis le long de lui','Falling back: straight to the return first, then along it')],
+ ['reverse','p','day',T('Demi-tour : le même chemin, à rebours','Turning back: the same way, in reverse')],
+ ['end','l','day',T('Fin de la mission','The end of the mission')],
+ ['end','p','day',''],
+ ['paste','p','day',T('Une mission reçue par le texte à coller','A mission received in the text to paste')],
+ ['tablet','t','day',T('Tablette : préparer, avec le profil sous la carte','Tablet: preparing, with the profile under the map')],
+];
+
+function screen(s,o){
+  const ALL=['main','alt','ret'],WPS=['parking','source','col','ferme'];
+  const M=S.main,A=S.alt,R=S.ret,pl=plan(LEAVE);
+  const FROM={main:'',alt:` ${T('depuis la Source','from the Source')}`,ret:` ${T('depuis le col','from the col')}`};
+  const itLine=(k,o2={})=>{const st=S[k];return ln(KIND[k][0],{l2:`${km(st.len)} · ${walkText(st.min)}${FROM[k]}`,rt:o2.rt??GT,cls:o2.cls})};
+  const ticks=k=>IT[k].wps.map(w=>[WP[w].n,nearestD(IT[k].pts,[WP[w].x,WP[w].y])[1]]);
+  const roMe=[`92${String(Math.round(F.me[0]*5)%1000).padStart(3,'0')} 21${String(Math.round((1400-F.me[1])*5)%1000).padStart(3,'0')}`,`${Math.round(elev(...F.me))} m alt.`];
+  const roX=v=>[`92${String(Math.round(v.cx*5)%1000).padStart(3,'0')} 21${String(Math.round((1400-v.cy)*5)%1000).padStart(3,'0')}`,`${Math.round(elev(v.cx,v.cy))} m alt.`,`${T('De moi','From me')} : 1,2 km · 041° mag`];
+  const backLine=(b)=>`${T('Retour','Back')} ${clock(b)} · ${T('nuit','dark')} ${clock(DARK)}`;
+  let h='';
+
+  if(s==='menu'){const sp=split(o,true),v=VIEW.main;
+    h=mapSvg(sp.map,v,{its:ALL,wps:WPS})+readout(sp.map,roX(v));
+    // landscape: header and lines at 48 so that six lines show on the S7 (DESIGN, Short menu)
+    h+=`<div class="pn" style="left:${sp.pn.x}px;top:${sp.pn.y}px;width:${sp.pn.w}px;height:${sp.pn.h}px"><div class="hdr" style="height:48px"><div class="tt">Menu</div><div class="x" style="height:48px">✕</div></div>`+
+      [T('Missions','Missions'),T('Mes points et traces','My points and tracks'),T('Envoyer ou coller','Send or paste'),T('Mes cartes','My maps'),T('Réglages','Settings'),T('Toutes les actions','All actions')]
+      .map((t,i)=>`<div class="ln ${i?'':'sel'}" style="min-height:48px;height:48px"><div class="lb"><div class="l1">${t}</div></div><div class="rt">›</div></div>`).join('')+`</div>`;
+    return h}
+
+  if(s==='list'){const sp=split(o,true,.6),v=fit(sp.map,ALLPTS(),0,24);
+    h=mapSvg(sp.map,v,{its:ALL,wps:WPS});
+    h+=panel(sp.pn,'Missions',ln('Col du Hêtre',{l2:`${T('Principal','Main')} ${km(M.len)} · ${T('3 itinéraires','3 itineraries')}`,rt:GT,cls:'sel'})
+      +ln(T('Tour de l’Étang Noir','Round the Étang Noir'),{l2:`${T('Principal','Main')} 4,2 km · ${T('1 itinéraire','1 itinerary')}`,rt:GT})
+      +ln(T('Affût du Grand Ban','Grand Ban stand'),{l2:`${T('Principal','Main')} 2,8 km · ${T('2 itinéraires','2 itineraries')}`,rt:GT})
+      +ln(T('Nouvelle mission','New mission'),{rt:GT}));
+    return h}
+
+  if(s==='prepare'){const sp=split(o,true,.66),v=fit(sp.map,ALLPTS(),0,24);
+    h=mapSvg(sp.map,v,{its:ALL,wps:WPS});
+    const body=sec(T('Itinéraires','Itineraries'),1)+itLine('main',{cls:'sel'})+itLine('alt')+itLine('ret')+ln(T('Ajouter un itinéraire','Add an itinerary'),{rt:GT})
+      +sec(T('Départ','Leaving'))+ln(T('Jour et heure','Day and time'),{rt:`${T('sam.','Sat')} 20/12 ${clock(LEAVE)}`})
+      +ln(T('Allure','Pace'),{rt:T('normale','normal')})
+      +sec(T('Sur le téléphone','On the phone'))+ln(T('Cartes de tous les itinéraires','Maps of every itinerary'),{rt:yes})+ln(T('Relief de tous les itinéraires','Relief of every itinerary'),{rt:yes})
+      +sec(T('La mission','The mission'))+ln(T('Envoyer la mission','Send the mission'),{rt:GT})+ln(T('Renommer','Rename'),{rt:GT})+ln(T('Supprimer','Delete'),{cls:'err'});
+    h+=panel(sp.pn,'Col du Hêtre',body,{back:1,scroll:o==='p'?[0,70]:[0,60],btns:bt(T('Avant de partir','Before you go'))+bt(T('Démarrer','Start'),'main')});
+    return h}
+
+  if(s==='add'){const sp=split(o,true),v=fit(sp.map,ALLPTS(),0,24);
+    h=mapSvg(sp.map,v,{its:['main','alt'],wps:WPS});
+    h+=panel(sp.pn,T('Ajouter un itinéraire','Add an itinerary'),sec(T('Type','Kind'),1)+ln(T('Principal','Main'),{l2:T('il y en a déjà un : le remplacer','there is one already: replaces it')})+ln(T('Variante','Alternative'),{l2:T('un autre chemin vers l’arrivée','another way to the end')})+ln(T('Repli','Return'),{l2:T('le chemin vers un point de repli','the way to a fallback point'),rt:'✓'})
+      +sec(T('Le chemin','The way'))+ln(T('Le tracer à la croix','Draw it at the crosshair'),{cls:'sel'})+ln(T('Prendre une de mes lignes','Take one of my lines'),{rt:GT}),{back:1,scroll:[0,200]});
+    return h}
+
+  if(s==='draw'){const sp=split(o,true,.5);const done=IT.ret.pts.slice(0,5),v={cx:1460,cy:930,s:o==='p'?.38:.34};
+    const drawn=done.concat([[v.cx,v.cy]]),st=stats(drawn);
+    h=mapSvg(sp.map,v,{its:['main','alt'],wps:WPS,drawing:{pts:done,col:IT.ret.col,kind:'ret'}});
+    h+=readout(sp.map,roX(v).slice(0,2));
+    h+=panel(sp.pn,T('Tracer le repli','Draw the return'),info(`${done.length+1} points`)+info(`<span class="big">${T('Longueur','Length')} ${km(st.len)}</span>`)+info(`D+ ${st.up} m · D− ${st.down} m`),
+      {btns:`<div style="display:flex;flex-direction:column;gap:8px;width:100%">${bt(T('Ajouter un point ici','Add a point here'),'key')}<div style="display:flex;gap:8px">${bt(T('Revenir','Undo'))+bt(T('Terminé','Done'))}</div></div>`});
+    return h}
+
+  if(s==='itin'){const sp=split(o,true,.66),v=fit(sp.map,IT.main.pts.concat([[WP.col.x+90,WP.col.y]]),0,24);
+    h=mapSvg(sp.map,v,{its:ALL,active:'main',wps:WPS});
+    const w=sp.pn.w-28;
+    const body=info(`<span class="big">${T('Longueur','Length')} ${km(M.len)}</span>`)+info(`D+ ${M.up} m · D− ${M.down} m`)+info(`${T('Marche','Walk')} ${walkText(M.min)}`)
+      +`<div style="padding:4px 14px 0">${profileSvg(M,w,o==='p'?70:84,{ticks:ticks('main')})}</div>`
+      +info(`<span class="ck">${T('Raide','Steep')}</span> : ${M.steep.length} ${T('passages, 20 % et plus','parts, 20 % and more')}`)
+      +ln(T('Voir sur la carte','See on the map'),{cls:'sel'})+ln(T('Modifier les points','Edit the points'),{rt:GT})+ln(T('Type','Kind'),{rt:T('principal','main')})+ln(T('Changer de sens','Reverse it'))
+      +sec(T('Points sur le chemin','Points on the way'))+IT.main.wps.map(k=>ln(WP[k].n,{rt:km(nearestD(IT.main.pts,[WP[k].x,WP[k].y])[1])})).join('')
+      +ln(T('Retirer de la mission','Take out of the mission'));
+    h+=panel(sp.pn,KIND.main[1],body,{back:1,scroll:[0,o==='p'?60:80]});
+    return h}
+
+  if(s==='summary'||s==='summaryLate'){const late=s==='summaryLate',leave=late?14*60:LEAVE,p=plan(leave),sp=split(o,true,.72),v=fit(sp.map,ALLPTS(),0,24);
+    h=mapSvg(sp.map,v,{its:['main','ret'],wps:WPS});
+    const spare=p.spare;
+    const body=info(spare>=0?`<span class="big">${T('Retour avant la nuit','Back before dark')}</span><br>${span(spare)} ${T('de marge','to spare')}`
+                    :`<span class="big">${T('Retour après la nuit','Back after dark')}</span><br>${span(-spare)} ${T('trop tard : pars plus tôt ou prends moins','too late: leave earlier or take less')}`)
+      +info(`${T('Retour','Back')} ${clock(p.back)} · ${T('fin du jour','end of daylight')} ${clock(DARK)}`)
+      +sec(KIND.main[1])+info(`<span class="big">${km(M.len)} · ${walkText(M.min)}</span>`)+info(`D+ ${M.up} m · D− ${M.down} m`)
+      +info(`${T('Départ','Leaving')} ${clock(leave)} · ${T('arrivée','arriving')} ${clock(p.arrive)}`)
+      +sec(T('Retour par le repli','Back by the return'))+info(`${km(R.len)} · ${walkText(R.min)}`)+info(`${T('À la Ferme des Aulnes','At Ferme des Aulnes')} ${clock(p.back)}`)
+      +sec(T('Sur le téléphone','On the phone'))+ln(T('Cartes et relief','Maps and relief'),{rt:yes})
+      +sec(T('Variante','Alternative'))+info(`${km(A.len)} · ${walkText(A.min)} ${T('depuis la Source','from the Source')}`);
+    h+=panel(sp.pn,T('Avant de partir','Before you go'),body,{back:1,scroll:[0,o==='p'?110:100],btns:bt(T('Démarrer','Start'),'main')});
+    return h}
+
+  const followMap=(m,o2={})=>{const v={cx:o2.at?o2.at[0]:F.me[0],cy:o2.at?o2.at[1]:F.me[1],s:o==='p'?.5:.55};
+    return mapSvg(m,v,Object.assign({its:ALL,active:'main',wps:WPS,me:F.me,heading:F.ahead,track:cut(IT.main.pts,0,DONE).map(([x,y],i)=>[x+(i%2?2:-2),y+(i%3?2:-1)])},o2))};
+  const nextD=F.next[1];
+
+  if(s==='follow'||s==='offway'){const sp=split(o,false),m=sp.map;
+    if(s==='offway'){const off=[F.me[0]+30,F.me[1]+22],nd=nearestD(IT.main.pts,off);
+      h=followMap(m,{me:off,at:off,heading:F.ahead,join:[off,nd[2]],target:nd[2]});
+      h+=readout(m,[roMe[0],`${Math.round(elev(...off))} m alt.`]);
+      h+=banner(m,T('Hors itinéraire','Off the way'),bearing(off,nd[2])-F.ahead,`${deg(bearing(off,nd[2]))} mag`,[`${T('Le chemin à','The way at')} ${km(nd[0])}`,backLine(F.back+10)],o==='p'?78:78);
+      h+=buttons(o,m);return h}
+    h=followMap(m,{heading:F.ahead-8});
+    h+=readout(m,roMe);
+    h+=banner(m,KIND.main[0],8,`${deg(F.ahead)} mag`,[`${names(F.next[0])} ${T('à','in')} ${km(nextD)}`,`${T('Arrivée','End')} ${km(F.rest.len)} · ${walkText(F.rest.min)}`,backLine(F.back)],78);
+    h+=buttons(o,m);
+    return h}
+
+  if(s==='running'){const sp=split(o,true,.66),m=sp.map,v={cx:F.me[0]+60,cy:F.me[1]-60,s:.32};
+    h=mapSvg(m,v,{its:ALL,active:'main',wps:WPS,me:F.me,heading:F.ahead,track:cut(IT.main.pts,0,DONE)});
+    const toAlt=nearestD(IT.alt.pts,F.me),toRet=nearestD(IT.ret.pts,F.me);
+    const body=sec(T('Suivre','Follow'),1)
+      +ln(KIND.main[0],{l2:`${T('reste','left')} ${km(F.rest.len)} · ${walkText(F.rest.min)}`,rt:'✓'})
+      +ln(KIND.alt[0],{l2:`${T('depuis la Source','from the Source')} · ${km(nextD)}`,cls:'sel'})
+      +ln(KIND.ret[0],{l2:`${T('vers','to')} ${WP.ferme.n} · ${T('le rejoindre','reach it')} ${km(toRet[0])}`})
+      +ln(T('Faire demi-tour','Turn back'),{l2:`${T('le même chemin, vers','the same way, to')} ${WP.parking.n} · ${km(DONE)}`})
+      +sec(T('Trace','Track'))+info(`${T('Enregistrée depuis','Recorded since')} ${clock(LEAVE+4)} · ${km(F.gone.len+60)}`);
+    h+=panel(sp.pn,'Col du Hêtre',body,{btns:bt(T('Terminer la mission','End the mission'))});
+    return h}
+
+  if(s==='alt'){const sp=split(o,false),m=sp.map,src=[WP.source.x,WP.source.y],me=[src[0]-4,src[1]-30],ad=nearestD(IT.alt.pts,me)[1],rest=stats(cut(IT.alt.pts,ad,A.len)),ah=bearing(me,at(IT.alt.pts,ad+100));
+    h=mapSvg(m,{cx:me[0],cy:me[1],s:.55},{its:ALL,active:'alt',wps:WPS,me,heading:ah-6,track:cut(IT.main.pts,0,nearestD(IT.main.pts,src)[1]).concat([me])});
+    h+=readout(m,[`92${String(Math.round(me[0]*5)%1000).padStart(3,'0')} 21${String(Math.round((1400-me[1])*5)%1000).padStart(3,'0')}`,`${Math.round(elev(...me))} m alt.`]);
+    const now=LEAVE+4+mainToSource.min+6,back=now+rest.min+R.min;
+    h+=banner(m,KIND.alt[0],6,`${deg(ah)} mag`,[`${T('Arrivée','End')} ${km(rest.len)} · ${walkText(rest.min)}`,backLine(back)],78);
+    h+=buttons(o,m)+`<div class="toast" style="left:${m.x+m.w/2-110}px;top:${m.y+m.h-60}px">${T('Sur la variante','On the alternative')}</div>`;
+    return h}
+
+  if(s==='fallback'){const sp=split(o,false),m=sp.map,G=follow(4700),nd=nearestD(IT.ret.pts,G.me),b=bearing(G.me,nd[2]),rest=stats(cut(IT.ret.pts,nd[1],R.len));
+    h=mapSvg(m,{cx:G.me[0],cy:G.me[1],s:.55},{its:ALL,active:'ret',wps:WPS,me:G.me,heading:G.ahead,track:cut(IT.main.pts,0,4700),join:[G.me,nd[2]],target:nd[2]});
+    h+=readout(m,[`92${String(Math.round(G.me[0]*5)%1000).padStart(3,'0')} 21${String(Math.round((1400-G.me[1])*5)%1000).padStart(3,'0')}`,`${Math.round(elev(...G.me))} m alt.`]);
+    h+=banner(m,KIND.ret[0],b-G.ahead,`${deg(b)} mag`,[`${T('Le repli à','The return at')} ${km(nd[0])}`,`${T('puis','then')} ${km(rest.len)} · ${walkText(walkMinutes(nd[0],0,0)+rest.min)}`,backLine(G.now+walkMinutes(nd[0],0,0)+rest.min)],78);
+    h+=buttons(o,m);return h}
+
+  if(s==='reverse'){const sp=split(o,false),m=sp.map,back=stats(rev(cut(IT.main.pts,0,DONE))),b=bearing(F.me,at(IT.main.pts,DONE-100));
+    h=followMap(m,{heading:b+5});
+    h+=readout(m,roMe);
+    h+=banner(m,`${KIND.main[0]}, ${T('à rebours','in reverse')}`,-5,`${deg(b)} mag`,[`${WP.parking.n} ${T('à','in')} ${km(back.len)}`,`${walkText(back.min)} · D+ ${back.up} m`],78);
+    h+=buttons(o,m);return h}
+
+  if(s==='end'){const sp=split(o,true,.62),m=sp.map,v=fit(sp.map,ALLPTS(),0,24);
+    const tr=IT.main.pts.concat(IT.ret.pts.slice(1)),st=stats(tr);
+    h=mapSvg(m,v,{its:[],wps:WPS,track:tr.map(([x,y],i)=>[x+(i%2?3:-2),y+(i%3?2:-2)])});
+    const walked=st.min+12;
+    const body=info(`<span class="big">${T('Marché','Walked')} ${km(st.len+180)}</span>`)+info(`${T('En','In')} ${span(walked)} · D+ ${st.up} m · D− ${st.down} m`.replace(' · D+',', D+'))
+      +info(`${T('De retour à','Back at')} ${clock(LEAVE+4+walked)} · ${T('nuit','dark')} ${clock(DARK)}`)
+      +sec(T('Trace enregistrée','Track saved'))+ln('Col du Hêtre 20/12',{l2:`${km(st.len+180)}`,rt:GT,cls:'sel'})
+      +sec(T('La mission','The mission'))+ln(T('Garder la mission','Keep the mission'),{rt:yes});
+    h+=panel(sp.pn,T('Mission terminée','Mission ended'),body,{scroll:[0,o==='p'?150:110],btns:bt(T('Voir la trace','See the track'))+bt(T('Fermer','Close'),'main')});
+    return h}
+
+  if(s==='paste'){const sp=split(o,true,.56),m=sp.map,v=fit(sp.map,ALLPTS(),0,24);
+    h=mapSvg(m,v,{its:ALL,wps:WPS});
+    const body=info(`<span class="big">${T('1 mission : Col du Hêtre','1 mission: Col du Hêtre')}</span>`)+info(T('3 itinéraires, 4 points','3 itineraries, 4 points'))+info(T('Déjà sur ton téléphone : rien','Already on your phone: nothing'))
+      +sec(T('Ce qui arrive','What comes'))+ln(KIND.main[0],{rt:km(M.len)})+ln(KIND.alt[0],{rt:km(A.len)})+ln(KIND.ret[0],{rt:km(R.len)})+ln('Parking, Source, Col du Hêtre, Ferme des Aulnes');
+    h+=panel(sp.pn,T('Texte collé','Pasted text'),body,{btns:bt(T('Annuler','Cancel'))+bt(T('Ajouter','Add'),'main'),scroll:[0,140]});
+    return h}
+
+  if(s==='tablet'){const sp=split(o,true),m=sp.map,v=fit({w:m.w-90,h:m.h},ALLPTS(),90,40);v.cx+=45/v.s;
+    h=mapSvg(m,v,{its:ALL,active:'main',wps:WPS});h+=readout(m,roX(v));h+=buttons('l',m);
+    const b=sp.band,w=b.w-28;
+    h+=`<div class="pn" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;border-top:1px solid var(--line)"><div class="ln info" style="padding-top:8px"><div class="lb"><div class="l1"><b>${KIND.main[1]}</b> · ${km(M.len)} · D+ ${M.up} m</div></div><div class="rt">${walkText(M.min)}</div></div><div style="padding:2px 14px">${profileSvg(M,w,130,{ticks:ticks('main')})}</div></div>`;
+    const body=sec(T('Avant de partir','Before you go'),1)+ln(T('Départ','Leaving'),{rt:`${T('sam.','Sat')} 20/12 ${clock(LEAVE)}`})+ln(T('Allure','Pace'),{rt:T('normale','normal')})
+      +sec(T('Itinéraires','Itineraries'))+itLine('main',{cls:'sel'})+itLine('alt')+itLine('ret')+ln(T('Ajouter un itinéraire','Add an itinerary'),{rt:GT})
+      +sec(T('Retour avant la nuit','Back before dark'))+info(`${T('Arrivée','Arriving')} ${clock(pl.arrive)} · ${T('retour','back')} ${clock(pl.back)}`)+info(`${T('Fin du jour','End of daylight')} ${clock(DARK)} · <b>${span(pl.spare)} ${T('de marge','to spare')}</b>`)
+      +sec(T('Sur le téléphone','On the phone'))+ln(T('Cartes et relief','Maps and relief'),{rt:yes})
+      +sec(T('La mission','The mission'))+ln(T('Envoyer la mission','Send the mission'),{rt:GT})+ln(T('Renommer','Rename'),{rt:GT})+ln(T('Supprimer','Delete'),{cls:'err'});
+    h+=panel(sp.pn,'Col du Hêtre',body,{back:1,btns:bt(T('Démarrer','Start'),'main')});
+    return h}
+  return ''}
+
+/* ---------- what is shown ---------- */
+const root=document.getElementById('root');
+if(Q.s){root.innerHTML=frame(Q.o||'l',screen(Q.s,Q.o||'l'))}
+else if(Q.facts!==undefined){ // the figures the document quotes
+  const p=plan(LEAVE),late=plan(14*60);
+  root.innerHTML='<pre id="facts">'+JSON.stringify({main:[km(S.main.len),S.main.up,S.main.down,walkText(S.main.min),S.main.steep.length],alt:[km(S.alt.len),S.alt.up,S.alt.down,walkText(S.alt.min)],ret:[km(S.ret.len),S.ret.up,S.ret.down,walkText(S.ret.min)],leave:clock(LEAVE),arrive:clock(p.arrive),back:clock(p.back),spare:span(p.spare),late:[clock(late.arrive),clock(late.back),span(-late.spare)],follow:[clock(F.now),km(F.rest.len),walkText(F.rest.min),clock(F.back)]})+'</pre>'}
+else{root.innerHTML='<div class="gallery">'+SCREENS.map(([s,o,t,cap],i)=>{THEME=t;return `<figure>${frame(o,screen(s,o))}<figcaption>${i+1}. ${s} · ${o} · ${t}${cap?' — '+cap:''}</figcaption></figure>`}).join('')+'</div>'}
+window.SCREENS=SCREENS;
+</script>
+</body>
+</html>
