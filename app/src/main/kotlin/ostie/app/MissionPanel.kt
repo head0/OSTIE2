@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.drawText
@@ -553,17 +554,31 @@ private fun Answer(
         style = lineStyle(),
         modifier = pad,
     )
+    // The latest time to turn back (D-113), in bold, then where: two short lines rather than one that wraps.
     plan.turnBack?.let { t ->
         val at = t.at
         BasicText(
-            when {
-                at == null -> stringResource(R.string.turn_back_too_late)
-                t.atTheEnd -> stringResource(R.string.turn_back_at_end, clock(at))
-                else -> stringResource(R.string.turn_back_by, clock(at), formatDistance(t.metres))
+            if (at ==
+                null
+            ) {
+                stringResource(R.string.turn_back_too_late)
+            } else {
+                stringResource(R.string.turn_back_by, clock(at))
             },
             style = lineStyle().copy(fontWeight = FontWeight.Bold),
             modifier = pad,
         )
+        if (at != null) {
+            BasicText(
+                if (t.atTheEnd) {
+                    stringResource(R.string.turn_back_at_end)
+                } else {
+                    stringResource(R.string.turn_back_out, formatDistance(t.metres))
+                },
+                style = lineStyle(),
+                modifier = pad,
+            )
+        }
     }
 }
 
@@ -621,10 +636,12 @@ private fun WayProfile(
         val gap = 7.dp.toPx()
         clipPath(path) {
             for (part in steep) {
-                var at = x(part.from) - h
-                while (at < x(part.to)) {
-                    drawLine(ink, Offset(at, h), Offset(at + h, 0f), 1.5.dp.toPx())
-                    at += gap
+                clipRect(left = x(part.from), right = x(part.to)) {
+                    var at = x(part.from) - h
+                    while (at < x(part.to)) {
+                        drawLine(ink, Offset(at, h), Offset(at + h, 0f), 1.5.dp.toPx())
+                        at += gap
+                    }
                 }
             }
         }

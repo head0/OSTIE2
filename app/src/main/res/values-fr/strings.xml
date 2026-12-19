@@ -526,8 +526,9 @@
     <string name="too_late">%1$s trop tard : pars plus tôt ou prends moins</string>
     <string name="back_and_dark">Retour %1$s · fin du jour %2$s</string>
     <string name="arrive_and_dark">Arrivée %1$s · fin du jour %2$s</string>
-    <string name="turn_back_by">Demi-tour au plus tard à %1$s, à %2$s du départ</string>
-    <string name="turn_back_at_end">Depuis l\'arrivée, demi-tour au plus tard à %1$s</string>
+    <string name="turn_back_by">Demi-tour au plus tard à %1$s</string>
+    <string name="turn_back_at_end">depuis l\'arrivée du principal</string>
+    <string name="turn_back_out">à %1$s du départ, sur le principal</string>
     <string name="turn_back_too_late">Il fait déjà nuit au départ.</string>
     <string name="no_dark">Pas de fin du jour ce jour-là</string>
     <string name="back_at">Retour %1$s</string>

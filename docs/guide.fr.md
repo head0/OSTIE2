@@ -245,7 +245,18 @@ Touche une action pour la faire ; touche la carte autour, ou **Retour**, pour fe
 
 ### Le menu court
 
-**Menu** ouvre un menu court de cinq lignes : **Mes points et traces**, **Envoyer ou coller**, **Mes cartes**, **Réglages** et **Toutes les actions**. En paysage, les cinq lignes tiennent sans défiler. **Toutes les actions** est le menu de toutes les actions, en trois groupes (**Carte**, **Points et mesures**, **Réglages**) : dans ce guide, **Menu** → **Grille** veut dire **Menu** → **Toutes les actions** → **Grille**. **Retour** (ou **B**) y ramène au menu court.
+**Menu** ouvre un menu court de six lignes : **Missions**, **Mes points et traces**, **Envoyer ou coller**, **Mes cartes**, **Réglages** et **Toutes les actions**. En paysage, les six lignes tiennent sans défiler. **Toutes les actions** est le menu de toutes les actions, en trois groupes (**Carte**, **Points et mesures**, **Réglages**) : dans ce guide, **Menu** → **Grille** veut dire **Menu** → **Toutes les actions** → **Grille**. **Retour** (ou **B**) y ramène au menu court.
+
+### Missions
+
+**Menu** → **Missions** prépare une sortie avant de partir (bloc F5a). **Nouvelle mission** crée *Mission 1*, *Mission 2*… et l'ouvre.
+
+- **Itinéraires.** Une mission a un itinéraire **Principal**, et autant de **Variantes** et de **Replis** que tu veux. Chacun est une de tes lignes. **Ajouter un itinéraire** : choisis le type, puis **Le tracer à la croix** (le tracé habituel, sa ligne nommée d'après la mission) ou **Prendre une de mes lignes**. Un nouveau principal remplace l'ancien, qui reste une de tes lignes.
+- **Un itinéraire** ouvre sa fiche : longueur, dénivelé, temps de marche à l'allure de la mission, et le profil du terrain, ses parties raides (20 % et plus sur 100 m) hachurées et les points du chemin marqués. Puis **Voir sur la carte**, **Modifier les points**, **Type** (change à chaque appui), **L'inverser**, les points à moins de 50 m du chemin, et **Retirer de la mission** (la ligne reste dans **Mes points et traces**).
+- **Départ** : le **Jour** et l'**Heure** (− et + les changent d'un jour et d'un quart d'heure), et l'**Allure** (lente, normale, rapide). **Sur le téléphone** dit si tes cartes et ton relief couvrent chaque itinéraire.
+- **Avant de partir** donne d'abord la réponse en mots (*Retour avant la nuit* ou *Retour après la nuit*, avec la marge), puis les heures, et l'**heure limite de demi-tour** sur le principal pour revenir à son départ avant la fin du jour, en refaisant le principal en sens inverse. Ensuite les chiffres de chaque itinéraire.
+- **Démarrer** est affiché mais grisé : le suivi d'une mission arrive dans la prochaine version.
+- **Renommer** et **Supprimer** sont en bas de la mission. Supprimer une mission garde ses lignes.
 
 ### Mes points et traces
 

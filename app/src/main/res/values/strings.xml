@@ -529,8 +529,9 @@
     <string name="too_late">%1$s too late: leave earlier or take less</string>
     <string name="back_and_dark">Back %1$s · end of daylight %2$s</string>
     <string name="arrive_and_dark">Arriving %1$s · end of daylight %2$s</string>
-    <string name="turn_back_by">Turn back by %1$s at the latest, %2$s out</string>
-    <string name="turn_back_at_end">From the end, turn back by %1$s at the latest</string>
+    <string name="turn_back_by">Turn back by %1$s at the latest</string>
+    <string name="turn_back_at_end">from the end of the main</string>
+    <string name="turn_back_out">%1$s out on the main</string>
     <string name="turn_back_too_late">It is dark already when you leave.</string>
     <string name="no_dark">No end of daylight that day</string>
     <string name="back_at">Back %1$s</string>

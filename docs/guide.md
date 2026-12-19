@@ -245,7 +245,18 @@ Touch an action to do it; touch the map around it, or **Back**, to close the whe
 
 ### The short menu
 
-**Menu** opens a short menu of five lines: **My points and tracks**, **Send or paste**, **My maps**, **Settings** and **All actions**. In landscape the five lines fit without scrolling. **All actions** is the menu of every action, in its three groups (**Map**, **Points and measures**, **Settings**): in this guide, **Menu** → **Grid** means **Menu** → **All actions** → **Grid**. **Back** (or **B**) in it comes back to the short menu.
+**Menu** opens a short menu of six lines: **Missions**, **My points and tracks**, **Send or paste**, **My maps**, **Settings** and **All actions**. In landscape the six lines fit without scrolling. **All actions** is the menu of every action, in its three groups (**Map**, **Points and measures**, **Settings**): in this guide, **Menu** → **Grid** means **Menu** → **All actions** → **Grid**. **Back** (or **B**) in it comes back to the short menu.
+
+### Missions
+
+**Menu** → **Missions** prepares an outing before you leave (block F5a). **New mission** makes *Mission 1*, *Mission 2*… and opens it.
+
+- **Itineraries.** A mission has one **Main** itinerary, and as many **Alternatives** and **Returns** as you want. Each is one of your lines. **Add an itinerary**: choose the kind, then **Draw it at the crosshair** (the usual drawing, its line named after the mission) or **Take one of my lines**. A new main replaces the old one, which stays one of your lines.
+- **An itinerary** opens its sheet: length, climb, walking time at the pace of the mission, and the profile of the ground, its steep parts (20 % and more over 100 m) hatched and the points of the way marked. Then **See on the map**, **Edit the points**, **Kind** (changes at each press), **Reverse it**, the points within 50 m of the way, and **Take out of the mission** (the line stays in **My points and tracks**).
+- **Leaving**: the **Day** and the **Time** (− and + change them by a day and by a quarter of an hour), and the **Pace** (slow, normal, fast). **On the phone** says whether your maps and your relief cover every itinerary.
+- **Before you go** gives the answer first in words (*Back before dark*, or *Back after dark*, with the margin), then the times, and the **latest time to turn back** on the main to be back at its start before the end of daylight, walking the main back the way you came. Then the figures of each itinerary.
+- **Start** is shown but greyed: following a mission comes in the next version.
+- **Rename** and **Delete** are at the bottom of the mission. Deleting a mission keeps its lines.
 
 ### My points and tracks
 
