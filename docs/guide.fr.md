@@ -243,7 +243,7 @@ Quand c'est allumé, l'écran s'éteint comme d'habitude, et en rallumant le té
 | Au centre | Le **réticule** (une petite croix). Tout se fait « là où est le réticule » : tu déplaces la carte dessous, pas l'inverse. |
 | En haut à gauche | La **position du réticule**, en grand, en MGRS. La ligne dessous donne la version courte (« 92 99-6 », facile à dire à la voix) et l'**altitude** du sol à cet endroit (« 524 m alt. ») ; la ligne suivante, dès que le GPS a une position, à quelle distance le réticule est de toi et dans quelle direction (« De moi : 1.9 km · 104° mag », un cap magnétique). |
 | En bas à gauche | Trois **boutons** ronds : **zoom avant** (+), **zoom arrière** (−) et **Ma position** (la cible). En paysage ils sont en ligne le long du bas, en portrait l'un au-dessus de l'autre. Les crédits de la carte sont dans **Réglages** → **À propos, licences** (D-90). |
-| À droite | En paysage, une colonne le long du bord droit : **Menu** (trois traits), **Chercher** (la loupe), **Carte** (les feuilles empilées : il ouvre le panneau Carte, plus bas), et le grand bouton orange **Actions**, qui ouvre la roue (plus bas). Quand une manette est branchée, la lettre du bouton de la manette qui fait la même chose est écrite dans une petite étiquette sur le bouton ; sans manette, il n'y a aucune lettre nulle part. |
+| À droite | Une colonne le long du bord droit, de haut en bas : **Carte** (les feuilles empilées : il ouvre le panneau Carte, plus bas), **Menu** (trois traits), **Chercher** (la loupe), et le grand bouton orange **Actions**, qui ouvre la roue (plus bas). Quand une manette est branchée, la lettre du bouton de la manette qui fait la même chose est écrite dans une petite étiquette sur le bouton ; sans manette, il n'y a aucune lettre nulle part. |
 | Sur la carte | La **grille** : des traits sombres fins avec des numéros (voir plus bas). |
 
 Tu déplaces la carte avec un doigt et tu zoomes avec deux, comme partout, ou avec les boutons + et −.
@@ -270,7 +270,7 @@ Touche une action pour la faire ; touche la carte autour, ou **Retour**, pour fe
 
 ### Le menu court
 
-**Menu** ouvre un menu court de six lignes : **Mes points et traces**, **Affût** (un point pour la chasse, voir *Affût : cercles et secteur* en section 5), **Envoyer ou coller**, **Mes cartes**, **Réglages** et **Toutes les actions**. En paysage, les six lignes tiennent sans défiler. **Toutes les actions** est le menu de toutes les actions, en trois groupes (**Carte**, **Points et mesures**, **Réglages**) : dans ce guide, **Menu** → **Grille** veut dire **Menu** → **Toutes les actions** → **Grille**. **Retour** (ou **B**) y ramène au menu court.
+**Menu** ouvre un menu court de cinq lignes : **Mes points et traces**, **Envoyer ou coller**, **Mes cartes**, **Réglages** et **Toutes les actions**. En paysage, les cinq lignes tiennent sans défiler. **Toutes les actions** est le menu de toutes les actions, en trois groupes (**Carte**, **Points et mesures**, **Réglages**) : dans ce guide, **Menu** → **Grille** veut dire **Menu** → **Toutes les actions** → **Grille**. **Retour** (ou **B**) y ramène au menu court.
 
 ### Mes points et traces
 
@@ -282,7 +282,7 @@ Touche une ligne (ou **OK**) pour ouvrir sa fiche :
 | --- | --- | --- |
 | **Y aller**, **Voir sur la carte**, **Changer le symbole**, **Cercles**, **Secteur**, **Renommer**, **Déplacer**, **Copier la position**, **Sur la carte** *oui*/*non*, **Supprimer** | **Sur la carte** *oui*/*non*, **Voir sur la carte**, **Renommer**, **Supprimer** | **Voir sur la carte**, **Renommer**, **Couleur** (chaque appui, la couleur suivante), **Sur la carte** *oui*/*non*, **Supprimer** |
 
-La fiche d'un point, d'une ligne ou d'une zone donne aussi le **temps de marche** (*Marche ≈ 25 min*) : de toi jusqu'au point, le long de la ligne, autour de la zone (voir *Mesurer*). **Cercles**, **Secteur** et **Déplacer** sont expliqués dans *Affût : cercles et secteur* (section 5).
+La fiche d'un point, d'une ligne ou d'une zone donne aussi le **temps de marche** (*Marche ≈ 25 min*) : de toi jusqu'au point, le long de la ligne, autour de la zone (voir *Mesurer*). La fiche d'une ligne, et d'un trajet enregistré, donne aussi le **dénivelé** le long du chemin (*D+ 420 m · D− 380 m*) et son **profil d'altitude**, départ à gauche, lu sur le chemin lui-même, virage après virage. Là où le relief ne couvre pas tout le chemin, elle le dit et ne donne aucun chiffre. **Cercles**, **Secteur** et **Déplacer** sont expliqués dans *Cercles et secteur* (section 5).
 
 **Supprimer** demande d'abord, sur **Annuler** : va à droite sur **Supprimer** et valide. Une trace en cours d'enregistrement s'arrête quand on la supprime. **Renommer** ouvre le clavier ; **OK** (ou la coche du clavier) garde le nouveau nom. **Retour** revient d'un écran ; la croix ferme tout.
 
@@ -352,7 +352,7 @@ Pour un point avec un symbole : **Menu** → **Point symbole…**, choisis, puis
 
 | Symboles | Pour quoi |
 | --- | --- |
-| Du quotidien | Danger, point de ralliement, ressource, véhicule, personne, eau, soins, observation. |
+| Du quotidien | Danger, point de ralliement, ressource, véhicule, personne, eau, soins, observation, **Base** (une maison), **Camp** (une tente). |
 | Chasse | Mirador, affût, gibier vu, tir, sang, retrouvé. |
 | OTAN | La forme et la couleur disent **qui** : rectangle bleu = ami, losange rouge = hostile, carré vert = neutre, trèfle jaune = inconnu. Le dessin dedans dit **quoi** : vide = unité, croix en X = infanterie, ovale = blindé, croix droite = santé. |
 | Perso | Le crayon, en dernier : tape un émoji ou 1 à 3 lettres (« PC », « ⛺ »). |
@@ -381,9 +381,18 @@ Rien n'est écrit avant **Terminé** : un dessin pas fini quand OSTIE est fermé
 
 **Ensuite.** La forme est enregistrée sous *Ligne 1*, *Zone 1*… Elle est dessinée sur la carte sous les points et au-dessus des traces, une zone avec son nom dedans. Elle est dans **Menu** → **Mes points et traces**, onglet **Lignes** : on la renomme, change sa couleur, la cache ou la supprime là (voir *Mes points et traces*).
 
-### Affût : cercles et secteur
+**Changer ses points.** Sur la fiche d'une ligne ou d'une zone, **Modifier les points** amène la carte dessus et met une pastille sur chacun de ses points. Tout se fait au réticule, comme pour dessiner :
+- Mets le réticule sur un point : il prend un anneau et le grand bouton dit **Prendre ce point**. Appuie, déplace la carte, puis **Le poser ici**.
+- Sur un point, **Supprimer** le retire. Une ligne garde au moins 2 points et une zone 3 : en dessous, OSTIE le dit et garde le point.
+- Sur un côté entre deux points (pour une zone, aussi le côté du dernier point au premier), le grand bouton dit **Ajouter un point ici**.
+- Loin de la ligne, il dit **Continuer depuis la fin** : un nouveau point après le dernier. Une zone n'a pas de fin : le bouton dit alors **Vise un point ou un côté** et ne fait rien.
+- **Revenir** annule une étape à la fois. **Terminé** garde les nouveaux points, un point encore pris là où est le réticule ; la croix ou **Retour** laisse la ligne comme elle était (*Modifications non gardées*).
 
-**Menu** → **Affût** (aussi dans **Toutes les actions**, sous *Points et mesures*) pose un point au réticule avec le symbole *Affût* de la chasse et ouvre sa fiche avec **Cercles** et **Secteur** en premier. Tout autre point a les deux mêmes lignes dans sa fiche, après **Changer le symbole**.
+Le nom, la couleur et la note restent ; la longueur, le dénivelé et le profil de sa fiche suivent les nouveaux points. Avec les touches : les flèches déplacent la carte, **OK** appuie sur le grand bouton, **Volume −** va à *Supprimer*, *Revenir* et *Terminé*. Une trace enregistrée ne se modifie pas.
+
+### Cercles et secteur
+
+Tout point a **Cercles** et **Secteur** dans sa fiche, après **Changer le symbole**. (La ligne *Affût* du menu a disparu : pose un point, puis ouvre sa fiche.)
 
 - **Cercles** : chaque appui donne le jeu de cercles suivant autour du point : 50 et 100 m, 100 et 200 m, 100, 200 et 300 m, 200 et 400 m, 250 et 500 m, 500 m et 1 km, puis aucun à nouveau. La fiche montre le jeu choisi.
 - **Secteur** : la carte va au point et un panneau s'ouvre. Déplace la carte sur le premier bord, **Poser ce bord** ; puis sur le second bord, à la portée voulue, **Poser ce bord** encore. Le secteur est gardé et dessiné comme un coin hachuré. Le panneau donne la distance et l'azimut magnétique du point au réticule, et dit, en gras, *Un dessin, pas un dispositif de sécurité.*
@@ -403,7 +412,11 @@ Quand la carte s'arrête de bouger, le panneau ajoute ce que fait le terrain sur
 - **En vue** ou **Masqué à 1.2 km** : est-ce que quelqu'un debout au départ voit quelqu'un debout à l'arrivée, et sinon à quelle distance le terrain coupe la vue. Les arbres et les bâtiments ne sont pas comptés ;
 - **Marche ≈ 25 min** : le temps de marche selon la règle des clubs de randonnée : 4 km/h à plat, 300 m de montée à l'heure, 500 m de descente à l'heure. C'est une estimation pour un marcheur avec un sac léger, sur chemin. Sans relief, pas de temps. **Y aller** donne le même temps de marche sous la distance.
 
-Pour finir : **Menu** → **Fin de mesure**.
+Pour finir sans la garder, appuie sur **Fin de mesure** dans la barre en bas de la carte (à côté de **Poser la mesure**). Sans toucher l'écran, les deux mêmes actions se lient à un bouton de manette (*Mesurer*, *Poser la mesure*) et sont des lignes de **Menu** → **Toutes les actions** ; la règle de la roue pose.
+
+**Poser une mesure.** Pendant une mesure, **Poser la mesure** (dans la barre en bas de la carte, ou la règle de la roue, ou **Menu** → **Toutes les actions** → **Poser la mesure**) la laisse sur la carte : sa ligne, sa distance et ses cercles restent, et tu peux en lancer une autre aussitôt, donc plusieurs tiennent ensemble. Une mesure sans longueur est permise : ce sont alors juste des cercles autour de son départ. Si la mesure a commencé sur un point, le panneau propose aussi **Poser, liée à** ce point ; OSTIE ne lie jamais sans ce choix.
+
+Les mesures posées s'appellent *Mesure 1*, *Mesure 2*… et sont dans **Menu** → **Mes points et traces**, onglet **Mesures**. Leur fiche a **Voir sur la carte**, **Cercles** (chaque appui donne le jeu suivant : ceux des cercles d'un point, puis l'écart automatique de l'écran), **Lier au point du viseur** / **Délier de son point**, **Renommer**, **Sur la carte** (oui ou non) et **Supprimer**. Une mesure liée part de son point et le suit quand tu le déplaces ; son autre bout reste. Si le point est supprimé, la mesure reste où elle était, déliée. Les mesures posées sont gardées après un redémarrage. Elles ne passent pas par le texte d'**Envoyer ou coller**.
 
 **Garder une mesure en ligne.** Pendant une mesure, la **Ligne** de la roue devient **Garder en ligne**. Elle garde la ligne droite du départ au réticule comme une ligne (*Ligne n*, rouge) et termine la mesure. Elle est ensuite dans **Menu** → **Mes points et traces**, onglet **Lignes**.
 
@@ -439,6 +452,8 @@ Le texte ressemble à `OST1 1/2 EAE1 182000…2S87.` : seulement des majuscules 
 ## 9. Le cap et la flèche
 
 Le cap affiché est **magnétique** : c'est le chiffre que montre une boussole à main. Pour que la flèche soit juste, tiens le téléphone **à plat**, comme une boussole.
+
+**Verrou du nord.** Un appui long sur la boussole de la carte verrouille la carte avec le nord en haut de l'écran, en portrait comme en paysage : la boussole est toujours à l'écran, et un anneau dessus montre le verrou ; deux doigts ne tournent plus la carte. Un autre appui long déverrouille. Un appui court remet toujours la carte au nord. Le même interrupteur est *Verrou du nord* dans le menu, sous *Toutes les actions*. Il est gardé après un redémarrage. Sur iPhone, avec VoiceOver, la boussole a l'action *Verrou du nord*, et la ligne du menu marche sans toucher l'écran.
 
 Le **contre-azimut** (sous la position) est l'azimut depuis moi plus ou moins un demi-tour : le chemin du retour sur la même ligne.
 

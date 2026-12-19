@@ -20,6 +20,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
@@ -51,6 +52,7 @@ import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.maps.widgets.CompassView
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.FeatureCollection
 import ostie.core.AuthorId
@@ -58,8 +60,10 @@ import ostie.core.Colours
 import ostie.core.Fields
 import ostie.core.HybridClock
 import ostie.core.Kinds
+import ostie.core.LinePath
 import ostie.core.MapObject
 import ostie.core.ObjectId
+import ostie.core.PlacedMeasures
 import ostie.core.PointEdits
 import ostie.core.PointRings
 import ostie.core.PointSector
@@ -70,6 +74,7 @@ import ostie.core.Shapes
 import ostie.core.TrackRecorder
 import ostie.core.app.LastView
 import ostie.core.app.Numbers
+import ostie.core.app.PathRelief
 import ostie.core.app.ReadoutItem
 import ostie.core.app.SkyPill
 import ostie.core.app.Walking
@@ -226,6 +231,8 @@ class MainActivity : ComponentActivity() {
                     onOpenFormats = ::openFormats,
                     measure = measure,
                     terrain = terrain,
+                    onPlaceMeasure = { placeMeasure(it) },
+                    onStopMeasure = { toggleMeasure() },
                     menuGroups = menuGroups(),
                     menuLines = menu?.let { menuActions().map { menuLine(it, menuState()) } },
                     menuSelected = menu ?: 0,
@@ -254,6 +261,7 @@ class MainActivity : ComponentActivity() {
                     formatPlace = { coordinateFormat.format(it) },
                     fromMeTo = ::fromMeTo,
                     walk = ::walkMinutes,
+                    along = ::alongPath,
                 )
             }
         }
@@ -382,6 +390,8 @@ class MainActivity : ComponentActivity() {
                 val world = maps.world()
                 // The altitudes are read from the same files the hillshade is drawn from.
                 stack.load()
+                // What was read of the relief may be out of date: a region downloaded since fills a gap.
+                synchronized(walks) { walks.clear() }
                 // A source of images met for the first time gets its line in the Map panel (D-104).
                 val sourced = stack.sourced
                 layersSetting.list = layersSetting.list.withSources(sourced.filter { !it.map.vector }.map { it.source })
@@ -411,8 +421,10 @@ class MainActivity : ComponentActivity() {
             it.addTracks(TRACKS_SOURCE, trackFeatures())
             it.addShapes(SHAPES_SOURCE, shapeFeatures(shapes()))
             it.addShapes(DRAFT_SOURCE, draftFeatures(draw.state))
+            it.addShapes(EDIT_LIVE_SOURCE, editLiveFeatures(draw.state, crosshair()))
             it.addSectors(SECTORS_SOURCE, sectorsNow(), resources.displayMetrics.density)
             it.addPointRings(RINGS_SOURCE, ringFeatures(pois()))
+            it.addPlacedMeasures(PLACED_SOURCE, placedNow())
             it.addPoints(POINTS_SOURCE, pois(), resources.displayMetrics.density)
             it.addLine(
                 FRAME_SOURCE,
@@ -807,8 +819,23 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    /** The last walking times worked out, by their path rounded to about 10 m: a path is read once, not each frame. */
-    private val walks = LinkedHashMap<List<Pair<Int, Int>>, Int?>()
+    /** The last paths read, by their path rounded to about 10 m: a path is read once, not each frame. */
+    private val walks = LinkedHashMap<List<Pair<Int, Int>>, PathRelief.Along?>()
+
+    /**
+     * Climb, descent and profile along [path], read on the path itself (F7, `PathRelief`); `null` where the relief does not cover
+     * the whole way. May run off the main thread (a track's sheet).
+     */
+    private fun alongPath(path: List<LatLon>): PathRelief.Along? {
+        val key = path.map { (it.lat * 10_000).roundToInt() to (it.lon * 10_000).roundToInt() }
+        synchronized(walks) { if (key in walks) return walks[key] }
+        val read = PathRelief.along(path, stack::elevation)
+        synchronized(walks) {
+            if (walks.size >= WALKS_KEPT) walks.remove(walks.keys.first())
+            walks[key] = read
+        }
+        return read
+    }
 
     /**
      * Minutes to walk along [places] by the hiking clubs' rule (F3, `Walking`), with the climb read from the relief;
@@ -817,19 +844,8 @@ class MainActivity : ComponentActivity() {
      */
     private fun walkMinutes(places: List<LatLon>): Int? {
         val path = if (places.size == 1) listOf(myLocation ?: return null, places.single()) else places
-        val key = path.map { (it.lat * 10_000).roundToInt() to (it.lon * 10_000).roundToInt() }
-        if (key in walks) return walks[key]
-        val elevations = mutableListOf<Double>()
-        var known = true
-        for ((a, b) in path.zipWithNext()) {
-            val samples = (UtmProjection.distanceMeters(a, b) / WALK_STEP_METERS).toInt().coerceIn(2, PROFILE_SAMPLES)
-            val part = stack.profile(a, b, samples)
-            if (part == null) known = false else elevations += part
-        }
-        val minutes = if (known) Walking.minutes(length(path), Terrain.climb(elevations)) else null
-        if (walks.size >= WALKS_KEPT) walks.remove(walks.keys.first())
-        walks[key] = minutes
-        return minutes
+        val along = alongPath(path) ?: return null
+        return Walking.minutes(along.lengthMeters, along.climb)
     }
 
     /** True bearing minus the declination of the World Magnetic Model at `from`, computed offline. */
@@ -844,16 +860,54 @@ class MainActivity : ComponentActivity() {
 
     // --- Measure (F-19) ---
 
-    // shortcut: a measure lives on the screen only; save it in the session (Kinds.MEASURE) when
-    // measures must be kept or shared.
+    // The measure being made lives on the screen only. *Place* (F8) makes it an object of the session.
     private var measureFrom: LatLon? = null
+
+    /** The point under the crosshair when the measure started: offered, never taken, as a tie (D-111). */
+    private var measureTie: ObjectId? = null
     private var measure by mutableStateOf<MeasureInfo?>(null)
 
     /** Starts measuring from the place under the crosshair, or stops. */
     private fun toggleMeasure() {
-        measureFrom = if (measureFrom == null) crosshair() else null
+        val starting = measureFrom == null
+        measureFrom = if (starting) crosshair() else null
+        measureTie = if (starting) pointUnderCrosshair()?.id else null
         updateMeasure()
         updateTerrain()
+    }
+
+    /**
+     * *Place the measure* (F8): it stays on the map with its circles, the running one ends and a new one can start at
+     * once. From the start to the crosshair, or circles only round the start when they are the same place. With [tie],
+     * its start is the point it started on.
+     */
+    private fun placeMeasure(tie: Boolean = false) {
+        val from = measureFrom ?: return toast(getString(R.string.measure_first))
+        val to = crosshair()
+        val long = to != null && UtmProjection.distanceMeters(from, to) >= 1
+        val name = getString(R.string.placed_measure_name, PlacedMeasures.nextNumber(session.state().objects.values))
+        val id = PlacedMeasures.place(session, from, to.takeIf { long }, PlacedMeasures.autoCircles(autoStep()), name)
+        measureTie?.takeIf { tie }?.let { PlacedMeasures.tie(session, id, it) }
+        saveSession()
+        toggleMeasure()
+        refreshMeasures()
+        toast(getString(R.string.measure_placed, name))
+    }
+
+    /** The measures placed and shown, as the map draws them. */
+    private fun placedNow(): FeatureCollection {
+        val objects = session.state().objects
+        return placedFeatures(objects.values.filter { it.kind == Kinds.MEASURE && it.id !in library.hidden }, objects)
+    }
+
+    private fun refreshMeasures() {
+        map?.style?.getSourceAs<GeoJsonSource>(PLACED_SOURCE)?.setGeoJson(placedNow())
+    }
+
+    /** Round distances, close enough that two rings at least fit on the screen. */
+    private fun autoStep(): Double {
+        val visible = map?.projection?.visibleRegion?.latLngBounds ?: return DEFAULT_RING_STEP_M
+        return RangeRings.step((visible.latitudeNorth - visible.latitudeSouth) * METERS_PER_DEGREE / 4)
     }
 
     // --- Relief (D-19): altitude, elevation profile, line of sight ---
@@ -881,19 +935,18 @@ class MainActivity : ComponentActivity() {
     private fun updateMeasure() {
         val from = measureFrom
         val to = crosshair()
-        val visible = map?.projection?.visibleRegion?.latLngBounds
         val lines =
-            if (from == null || to == null || visible == null) {
+            if (from == null || to == null || map?.projection == null) {
                 measure = null
                 emptyList()
             } else {
-                // Round distances, close enough that two rings at least fit on the screen.
-                val step = RangeRings.step((visible.latitudeNorth - visible.latitudeSouth) * METERS_PER_DEGREE / 4)
+                val step = autoStep()
                 measure =
                     MeasureInfo(
                         UtmProjection.distanceMeters(from, to),
                         magneticBearing(from, to),
                         step,
+                        measureTie?.let { session.state().objects[it] }?.let { it.name.orEmpty().ifBlank { "·" } },
                     )
                 (1..RINGS).map { RangeRings.ring(from, it * step) } + listOf(listOf(from, to))
             }
@@ -949,6 +1002,7 @@ class MainActivity : ComponentActivity() {
             tracking = track.recording,
             grid = gridSetting.shown,
             lockScreen = lockScreenSetting.on,
+            northLock = northLock.on,
         )
 
     // --- Grid (F-15, D-48) ---
@@ -1024,8 +1078,6 @@ class MainActivity : ComponentActivity() {
 
                 override fun openAllActions() = this@MainActivity.openAllActions()
 
-                override fun dropHuntPoint() = this@MainActivity.dropHuntPoint()
-
                 override fun goThere(place: LatLon) = navigateTo(place)
 
                 override fun seeOnMap(places: List<LatLon>) = showOnMap(places)
@@ -1061,6 +1113,11 @@ class MainActivity : ComponentActivity() {
                         points.delete(o.id)
                         refreshPoints()
                         toast(getString(R.string.point_deleted))
+                    } else if (o.kind == Kinds.MEASURE) {
+                        session.delete(o.id)
+                        saveSession()
+                        refreshMeasures()
+                        toast(getString(R.string.measure_deleted, o.name.orEmpty()))
                     } else if (o.kind == Kinds.LINE || o.kind == Kinds.AREA) {
                         session.delete(o.id)
                         saveSession()
@@ -1075,9 +1132,36 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                override fun setCircles(
+                    o: MapObject,
+                    circles: List<Int>,
+                ) {
+                    session.update(o.id, mapOf(Fields.RINGS to PointRings.write(circles)))
+                    saveSession()
+                    refreshMeasures()
+                }
+
+                override fun autoStep() = this@MainActivity.autoStep()
+
+                override fun tieMeasure(o: MapObject) {
+                    val point = pointUnderCrosshair() ?: return toast(getString(R.string.measure_no_point))
+                    PlacedMeasures.tie(session, o.id, point.id)
+                    saveSession()
+                    refreshMeasures()
+                    toast(getString(R.string.measure_tied, point.name.orEmpty()))
+                }
+
+                override fun untieMeasure(o: MapObject) {
+                    PlacedMeasures.untie(session, o.id)
+                    saveSession()
+                    refreshMeasures()
+                }
+
                 override fun drawSector(point: MapObject) = startSector(point)
 
                 override fun movePoint(point: MapObject) = startMove(point)
+
+                override fun editPoints(shape: MapObject) = startEdit(shape)
 
                 override fun setRings(
                     o: MapObject,
@@ -1092,6 +1176,7 @@ class MainActivity : ComponentActivity() {
                     refreshPoints()
                     refreshTracks()
                     refreshShapes()
+                    refreshMeasures()
                 }
 
                 override fun layers() =
@@ -1391,7 +1476,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
             WheelAction.GO_THERE -> toggleNavigation()
-            WheelAction.MEASURE -> toggleMeasure()
+            // A measure running: the ruler places it (F8); stopping it without is in All actions.
+            WheelAction.MEASURE -> if (measureFrom != null) placeMeasure() else toggleMeasure()
             WheelAction.LINE -> if (measureFrom != null) keepMeasureAsLine() else startDrawing(Kinds.LINE)
             WheelAction.AREA -> startDrawing(Kinds.AREA)
             WheelAction.KEEP_MAP -> keepArea()
@@ -1552,7 +1638,6 @@ class MainActivity : ComponentActivity() {
     private fun perform(actionId: String) {
         when (actionId) {
             BuiltinModules.DROP_POINT -> dropPointAtCenter()
-            BuiltinModules.HUNT_POINT -> dropHuntPoint()
             BuiltinModules.NEXT_MAP -> nextMapOnTop()
             BuiltinModules.RECENTER -> recenter()
             BuiltinModules.NAVIGATE -> toggleNavigation()
@@ -1560,6 +1645,7 @@ class MainActivity : ComponentActivity() {
             BuiltinModules.SEARCH -> openSearch()
             BuiltinModules.POSITION_FORMATS -> openFormats()
             BuiltinModules.MEASURE -> toggleMeasure()
+            BuiltinModules.MEASURE_PLACE -> placeMeasure()
             BuiltinModules.TRACK -> toggleTrack()
             BuiltinModules.POINT_SYMBOL -> openSymbols()
             BuiltinModules.MENU -> openMenu()
@@ -1567,6 +1653,7 @@ class MainActivity : ComponentActivity() {
             BuiltinModules.SETTINGS -> openSettings()
             BuiltinModules.NEXT_VIEW -> nextViewOfMaps()
             BuiltinModules.MAP_PANEL -> openLayers()
+            BuiltinModules.NORTH_LOCK -> toggleNorthLock()
             BuiltinModules.LOCK_SCREEN -> {
                 lockScreenSetting.on = !lockScreenSetting.on
                 applyLockScreen()
@@ -1575,15 +1662,6 @@ class MainActivity : ComponentActivity() {
             // Every action the registry binds is handled above.
             else -> Unit
         }
-    }
-
-    /** The short menu's hunting point: the drop below with the hunt's *hide*, then its sheet, Rings and Sector first. */
-    private fun dropHuntPoint() {
-        val id = dropPointAtCenter(PointSymbols.fields("hide", "", change = false)) ?: return
-        val point = session.state().objects[id] ?: return
-        closePanels()
-        keyCatcher.requestFocus()
-        library.openSheet(point, huntFirst = true)
     }
 
     /** Drops a point under the crosshair: a plain one, unless the symbol panel gives its fields. */
@@ -1611,7 +1689,8 @@ class MainActivity : ComponentActivity() {
 
     // --- Position under the crosshair (F-03, F-15) ---
 
-    private fun updatePosition() {
+    /** [settled]: the map has stopped. */
+    private fun updatePosition(settled: Boolean = false) {
         val m = map ?: return
         val target = m.cameraPosition.target ?: return
         position = positionAt(target, m.projection.visibleRegion.latLngBounds)
@@ -1621,7 +1700,22 @@ class MainActivity : ComponentActivity() {
             draw.aim()
             map?.style?.getSourceAs<GeoJsonSource>(SECTORS_SOURCE)?.setGeoJson(sectorsNow())
         }
+        if (draw.state?.edit != null) {
+            // The search runs at most every 50 ms as the map moves, and once more when it stops; a key looks again.
+            val now = SystemClock.uptimeMillis()
+            if (settled || now - lastEditAim >= EDIT_AIM_MS) {
+                lastEditAim = now
+                draw.aim()
+            }
+            map
+                ?.style
+                ?.getSourceAs<GeoJsonSource>(
+                    EDIT_LIVE_SOURCE,
+                )?.setGeoJson(editLiveFeatures(draw.state, crosshair()))
+        }
     }
+
+    private var lastEditAim = 0L
 
     /** The readout of `target` (`Readout.at`), with its altitude; `null` where MGRS does not exist. */
     private fun positionAt(
@@ -1654,8 +1748,8 @@ class MainActivity : ComponentActivity() {
 
     private fun onMapReady(m: MapLibreMap) {
         map = m
-        m.addOnCameraMoveListener(::updatePosition)
-        m.addOnCameraIdleListener(::updatePosition)
+        m.addOnCameraMoveListener { updatePosition() }
+        m.addOnCameraIdleListener { updatePosition(settled = true) }
         m.addOnCameraIdleListener(::updateTerrain)
         // When the map stops, not at every frame of a drag.
         m.addOnCameraIdleListener(::updateGrid)
@@ -1671,6 +1765,7 @@ class MainActivity : ComponentActivity() {
         m.uiSettings.isLogoEnabled = false
         m.uiSettings.isAttributionEnabled = false
         paintCompass()
+        applyNorthLock(turnToNorth = false)
         // OSTIE opens where it was left (Hugo, 13/12/2026); the upper map is framed only the first time.
         val last = LastView.read(prefs.getString(LastView.KEY, null))
         last?.let {
@@ -1679,7 +1774,7 @@ class MainActivity : ComponentActivity() {
                     .Builder()
                     .target(LatLng(it.lat, it.lon))
                     .zoom(it.zoom)
-                    .bearing(it.bearing)
+                    .bearing(if (northLock.on) 0.0 else it.bearing)
                     .build()
         }
         lifecycleScope.launch {
@@ -1732,6 +1827,21 @@ class MainActivity : ComponentActivity() {
                 }
 
                 override fun newName(kind: String) = shapeName(kind)
+
+                override fun reach(): Double {
+                    val m = map ?: return 0.0
+                    val target = m.cameraPosition.target ?: return 0.0
+                    // Measured on the screen itself, from the crosshair to a point the reach away.
+                    val centre = m.projection.toScreenLocation(target)
+                    val off = PointF(centre.x + EDIT_REACH_DP * resources.displayMetrics.density, centre.y)
+                    val there = m.projection.fromScreenLocation(off)
+                    return UtmProjection.distanceMeters(
+                        LatLon(target.latitude, target.longitude),
+                        LatLon(there.latitude, there.longitude),
+                    )
+                }
+
+                override fun say(text: Int) = toast(getString(text), Toast.LENGTH_SHORT)
 
                 override fun bearing(
                     from: LatLon,
@@ -1791,12 +1901,18 @@ class MainActivity : ComponentActivity() {
         session
             .state()
             .objects.values
-            .filter { (it.kind == Kinds.LINE || it.kind == Kinds.AREA) && it.id !in library.hidden }
+            // The shape being edited is drawn by the drawing layer, as it is now.
+            .filter {
+                (it.kind == Kinds.LINE || it.kind == Kinds.AREA) &&
+                    it.id !in library.hidden &&
+                    it.id != draw.state?.editOf
+            }
 
     private fun refreshShapes() {
         val style = map?.style ?: return
         style.getSourceAs<GeoJsonSource>(SHAPES_SOURCE)?.setGeoJson(shapeFeatures(shapes()))
         style.getSourceAs<GeoJsonSource>(DRAFT_SOURCE)?.setGeoJson(draftFeatures(draw.state))
+        style.getSourceAs<GeoJsonSource>(EDIT_LIVE_SOURCE)?.setGeoJson(editLiveFeatures(draw.state, crosshair()))
         style.getSourceAs<GeoJsonSource>(SECTORS_SOURCE)?.setGeoJson(sectorsNow())
     }
 
@@ -1806,6 +1922,34 @@ class MainActivity : ComponentActivity() {
         // The point's own sector gives way to the one being set.
         val points = pois().filter { it.id != d?.sectorOf }
         return sectorFeatures(points, d?.stand, draw.sectorNow(), crosshair().takeIf { d != null })
+    }
+
+    /** F9: the map goes to the line or area, its points edited at the crosshair (D-109). */
+    private fun startEdit(o: MapObject) {
+        closePanels()
+        keyCatcher.requestFocus()
+        val points = LinePath.decode(o.fields)
+        showOnMap(points)
+        draw.startEdit(o)
+        // The panel narrows the map once it is drawn: frame the shape again in what is left of it.
+        mapView.addOnLayoutChangeListener(
+            object : View.OnLayoutChangeListener {
+                override fun onLayoutChange(
+                    v: View,
+                    l: Int,
+                    t: Int,
+                    r: Int,
+                    b: Int,
+                    oldL: Int,
+                    oldT: Int,
+                    oldR: Int,
+                    oldB: Int,
+                ) {
+                    v.removeOnLayoutChangeListener(this)
+                    if (draw.state?.editOf == o.id) showOnMap(points)
+                }
+            },
+        )
     }
 
     /** F4: the sector of a point is set from where it stands, as a line is drawn (D-98). */
@@ -1832,7 +1976,36 @@ class MainActivity : ComponentActivity() {
         window.decorView.windowInsetsController?.setSystemBarsAppearance(0, light)
     }
 
-    /** The map's compass, shown once the map is turned, in the theme's colours: a touch turns the map to north. */
+    private val northLock by lazy { NorthLockSetting(filesDir) }
+
+    private fun toggleNorthLock() {
+        northLock.on = !northLock.on
+        applyNorthLock(turnToNorth = true)
+        toast(getString(if (northLock.on) R.string.north_locked else R.string.north_unlocked), Toast.LENGTH_SHORT)
+    }
+
+    /**
+     * Locked: no two-finger turn and the map goes back to north. The compass is always on screen (MapLibre would hide
+     * it facing north), so that there is something to press: a long press locks or unlocks, a short one keeps its effect.
+     */
+    private fun applyNorthLock(turnToNorth: Boolean) {
+        val m = map ?: return
+        m.uiSettings.isRotateGesturesEnabled = !northLock.on
+        m.uiSettings.setCompassFadeFacingNorth(false)
+        if (northLock.on && turnToNorth) m.animateCamera(CameraUpdateFactory.bearingTo(0.0))
+        if (northLock.on && !turnToNorth) m.moveCamera(CameraUpdateFactory.bearingTo(0.0))
+        paintCompass()
+        (0 until mapView.childCount)
+            .map(mapView::getChildAt)
+            .filterIsInstance<CompassView>()
+            .firstOrNull()
+            ?.setOnLongClickListener {
+                toggleNorthLock()
+                true
+            }
+    }
+
+    /** The map's compass, in the theme's colours, with a ring when locked: a touch turns the map to north. */
     private fun paintCompass() {
         val m = map ?: return
         val size = (COMPASS_DP * resources.displayMetrics.density).toInt()
@@ -1854,6 +2027,13 @@ class MainActivity : ComponentActivity() {
         canvas.drawPath(half(r * 0.25f), paint)
         paint.color = Look.palette.muted.toArgb()
         canvas.drawPath(half(r * 1.75f), paint)
+        if (northLock.on) {
+            // Locked: a ring in the accent round the needle.
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = r * 0.16f
+            paint.color = Look.palette.accent.toArgb()
+            canvas.drawCircle(r, r, r - paint.strokeWidth / 2, paint)
+        }
         m.uiSettings.setCompassImage(BitmapDrawable(resources, image))
     }
 
@@ -1869,6 +2049,8 @@ class MainActivity : ComponentActivity() {
 
     private fun refreshPoints() {
         val density = resources.displayMetrics.density
+        // A tied measure follows its point.
+        refreshMeasures()
         map?.style?.let {
             it.getSourceAs<GeoJsonSource>(RINGS_SOURCE)?.setGeoJson(ringFeatures(pois()))
             it.getSourceAs<GeoJsonSource>(SECTORS_SOURCE)?.setGeoJson(sectorsNow())
@@ -1942,6 +2124,7 @@ class MainActivity : ComponentActivity() {
         // what was going on must go on, not stop without a word.
         track.id?.let { outState.putString(TRACK_KEY, it.value) }
         measureFrom?.let { outState.putDoubleArray(MEASURE_KEY, doubleArrayOf(it.lat, it.lon)) }
+        measureTie?.let { outState.putString(MEASURE_TIE_KEY, it.value) }
         navTarget?.let { outState.putDoubleArray(TARGET_KEY, doubleArrayOf(it.lat, it.lon)) }
     }
 
@@ -1951,6 +2134,7 @@ class MainActivity : ComponentActivity() {
 
         fun place(key: String) = saved.getDoubleArray(key)?.let { runCatching { LatLon(it[0], it[1]) }.getOrNull() }
         measureFrom = place(MEASURE_KEY)
+        measureTie = saved.getString(MEASURE_TIE_KEY)?.let(::ObjectId)
         navTarget = place(TARGET_KEY)
         saved.getString(TRACK_KEY)?.let { track.resume(ObjectId(it)) }
     }
@@ -1961,8 +2145,6 @@ class MainActivity : ComponentActivity() {
         const val RINGS_SOURCE = "ostie-point-rings"
         const val SECTORS_SOURCE = "ostie-point-sectors"
 
-        /** The relief is read every this many metres along a path for its walking time, at most [PROFILE_SAMPLES]. */
-        const val WALK_STEP_METERS = 25.0
         const val WALKS_KEPT = 16
         const val POINT_REACH_DP = 24
 
@@ -1973,15 +2155,22 @@ class MainActivity : ComponentActivity() {
         const val MAX_GLYPH = 8
         const val ME_SOURCE = "ostie-me"
         const val MEASURE_SOURCE = "ostie-measure"
+        const val PLACED_SOURCE = "ostie-placed-measures"
         const val PROFILE_SAMPLES = 120
         const val TRACKS_SOURCE = "ostie-tracks"
         const val SHAPES_SOURCE = "ostie-shapes"
         const val DRAFT_SOURCE = "ostie-drawing"
+        const val EDIT_LIVE_SOURCE = "ostie-edit-live"
+        const val EDIT_AIM_MS = 50
+
+        /** F9: how far from the crosshair a point or a side is still chosen: half a finger. */
+        const val EDIT_REACH_DP = 24
 
         /** How far one arrow press moves the map while drawing: a fine step, held keys repeat. */
         const val PAN_STEP_DP = 24f
         const val FRAME_SOURCE = "ostie-keep-frame"
         const val RINGS = 4
+        const val DEFAULT_RING_STEP_M = 100.0
         const val METERS_PER_DEGREE = 111_320.0
         const val TARGET_SOURCE = "ostie-target"
         const val FRAME_PADDING_PX = 32
@@ -1992,6 +2181,7 @@ class MainActivity : ComponentActivity() {
         const val HUNTING_OFFSET_KEY = "huntingOffset"
         const val TRACK_KEY = "track"
         const val MEASURE_KEY = "measure-from"
+        const val MEASURE_TIE_KEY = "measure-tie"
         const val TARGET_KEY = "nav-target"
 
         // How long after the style is up a crash still counts as one of the drawing (D-63).

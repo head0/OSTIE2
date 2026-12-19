@@ -84,6 +84,7 @@ class MapStack(
             ?.map
 
     /** Altitude from the uppermost map that covers `place` and has relief, or `null`. */
+    @Synchronized
     fun elevation(place: LatLon): Double? {
         // Read once: load() may swap the list in between (audit, finding 8).
         val now = loaded
@@ -93,6 +94,7 @@ class MapStack(
     }
 
     /** Altitudes along a line, from the uppermost map that has relief under the whole line. */
+    @Synchronized
     fun profile(
         from: LatLon,
         to: LatLon,

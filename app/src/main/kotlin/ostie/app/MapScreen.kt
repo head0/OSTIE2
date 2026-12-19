@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import org.maplibre.android.maps.MapView
+import ostie.core.app.PathRelief
 import ostie.core.app.ReadoutItem
 import ostie.core.design.MapColours
 import ostie.core.grid.AngleUnit
@@ -103,6 +104,8 @@ fun MapScreen(
     onOpenFormats: () -> Unit,
     measure: MeasureInfo?,
     terrain: TerrainInfo?,
+    onPlaceMeasure: (tie: Boolean) -> Unit,
+    onStopMeasure: () -> Unit,
     menuGroups: List<MenuGroup>,
     menuLines: List<MenuLine>?,
     menuSelected: Int,
@@ -134,6 +137,8 @@ fun MapScreen(
     fromMeTo: (LatLon) -> Pair<Double, Double>?,
     /** Minutes to walk along places, one place being the way from me (F3); `null` when not known. */
     walk: (List<LatLon>) -> Int?,
+    /** Climb, descent and profile along a path, leg by leg, `null` where the relief does not cover it (F7); slow, call it off the main thread. */
+    along: (List<LatLon>) -> PathRelief.Along?,
 ) {
     val chooser = maps.state
     val gap = with(LocalDensity.current) { PANELS_GAP.toPx() }
@@ -218,9 +223,19 @@ fun MapScreen(
                 if (!panelOpen && (nav != null || measure != null)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (nav != null) NavPanel(nav, readout.angles)
-                        if (measure != null) MeasurePanel(measure, terrain, readout.angles)
+                        // In landscape the measure panel stands at the right of the crosshair, below.
+                        if (measure != null && !landscape) MeasurePanel(measure, terrain, readout.angles)
                     }
                 }
+            }
+            // Between the crosshair's clear square and the round buttons; the crosshair itself is never covered (F8).
+            if (!panelOpen && landscape && measure != null) {
+                MeasurePanel(
+                    measure,
+                    terrain,
+                    readout.angles,
+                    Modifier.align(Alignment.CenterEnd).padding(end = Dimension.MAP_BUTTON.dp + Dimension.GAP.dp * 2),
+                )
             }
             if (search != null) {
                 SearchPanel(
@@ -268,6 +283,7 @@ fun MapScreen(
                     formatPlace,
                     fromMeTo,
                     walk,
+                    along,
                     if (landscape) {
                         // The short menu takes the whole height, so that its six lines fit (docs/DESIGN.md).
                         val gap = if (library.screen == LibraryScreen.Menu) Dimension.SHORT_MENU_GAP else Dimension.GAP
@@ -296,6 +312,7 @@ fun MapScreen(
                 )
             } else if (chooser == null && wheel == null) {
                 MapButtons(onZoom, onRecenter, onOpenMenu, onOpenSearch, onOpenMaps, onOpenWheel)
+                measure?.let { MeasureBar(it, onPlaceMeasure, onStopMeasure) }
             } else if (chooser != null) {
                 MapChooser(
                     maps,
@@ -321,8 +338,8 @@ private val LIBRARY_WIDTH = Dimension.SIDE_PANEL.dp
 private val ABOVE_CREDIT = 40.dp
 
 /**
- * The buttons of the mock-up (D-71): zoom in, zoom out and My position on the left; Menu, Search, Map
- * and the larger Actions button on the right. Each is 56 dp or more, for gloves (D-64, point 9); with a
+ * The buttons of the mock-up (D-71): zoom in, zoom out and My position on the left; Map, Menu, Search
+ * (D-112) and the larger Actions button on the right. Each is 56 dp or more, for gloves (D-64, point 9); with a
  * gamepad, the letter of its button is written on it (F-05).
  */
 @Composable
@@ -357,9 +374,10 @@ private fun BoxScope.MapButtons(
         verticalArrangement = Arrangement.spacedBy(Dimension.GAP.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // D-112: Map on top, then Menu and Search; Actions stays at the bottom.
+        MapButton(R.drawable.ic_layers, R.string.map_panel_button, "Y", onClick = onOpenMaps)
         MapButton(R.drawable.ic_menu, R.string.menu_button, "START", onClick = onOpenMenu)
         MapButton(R.drawable.ic_search, R.string.search_button, "X", onClick = onOpenSearch)
-        MapButton(R.drawable.ic_layers, R.string.map_panel_button, "Y", onClick = onOpenMaps)
         MapButton(R.drawable.ic_actions, R.string.actions_button, null, actions = true, onClick = onOpenWheel)
     }
 }

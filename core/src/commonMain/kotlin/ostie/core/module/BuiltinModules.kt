@@ -16,7 +16,6 @@ object BuiltinModules {
                 Action(DROP_POINT, "Drop a point here", Button.VOLUME_UP),
                 Action(TRACK, "Record my track, or stop"),
                 Action(POINT_SYMBOL, "Drop a point with a symbol, or change the point under the crosshair"),
-                Action(HUNT_POINT, "Drop a hunting point and open its rings and sector"),
             )
     }
 
@@ -39,11 +38,13 @@ object BuiltinModules {
                 Action(NAVIGATE, "Navigate to the crosshair, or stop", Button.B),
                 Action(POSITION_FORMATS, "Position: formats and copy", Button.FN),
                 Action(MEASURE, "Measure from the crosshair, or stop"),
+                Action(MEASURE_PLACE, "Place the measure on the map, with its circles; it stays"),
                 Action(GRID, "Show or hide the grid"),
                 // Since block I4 the theme is chosen in Settings, with the position format and the rest.
                 Action(SETTINGS, "Settings: theme, position format, grid, over the lock screen, about"),
                 // Expert mode is gone (D-72): what it hid is there for everyone.
                 Action(LOCK_SCREEN, "Stay usable over the lock screen, or not"),
+                Action(NORTH_LOCK, "Lock the map with north up, or not (long press on the compass)"),
                 // There are more actions than buttons: the others are in a menu.
                 Action(MENU, "More actions", Button.HOME),
             )
@@ -81,15 +82,15 @@ object BuiltinModules {
     const val NAVIGATE = "navigation.navigate"
     const val POSITION_FORMATS = "navigation.position-formats"
     const val MEASURE = "navigation.measure"
+    const val MEASURE_PLACE = "navigation.measure-place"
     const val MENU = "navigation.menu"
     const val GRID = "navigation.grid"
     const val SETTINGS = "navigation.settings"
     const val LOCK_SCREEN = "navigation.lock-screen"
+    const val NORTH_LOCK = "navigation.north-lock"
     const val TRACK = "notebook.track"
     const val POINT_SYMBOL = "notebook.point-symbol"
 
-    /** Its words (*Stand*, *Affût*) may change (Hugo, 14/12/2026): they live in the strings only. */
-    const val HUNT_POINT = "notebook.hunt-point"
     const val SOS_TRIGGER = "sos.trigger"
     const val PTT_TALK = "ptt.talk"
 

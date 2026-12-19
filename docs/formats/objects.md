@@ -1,6 +1,6 @@
 # Objects of a session, version 1
 
-What a session holds: points, notes, tracks, lines, areas. This page says which kinds exist, which fields each one carries, how every value is written, and what private and shared mean. The file these objects are saved in is described in [`session-file.md`](session-file.md); this page is about what is inside the `fields` of its events.
+What a session holds: points, notes, tracks, lines, areas, placed measures. This page says which kinds exist, which fields each one carries, how every value is written, and what private and shared mean. The file these objects are saved in is described in [`session-file.md`](session-file.md); this page is about what is inside the `fields` of its events.
 
 A test (`ObjectsFormatDocTest`) reads this page and the code: a kind, field, visibility, colour or symbol that exists in the code without a table row here fails the build.
 
@@ -23,7 +23,7 @@ The `kind` field says what the object is. It is set at creation and never change
 | `poi` | A point of interest (F-03). | `lat`, `lon`, `name`, `note`, `symbol`, `glyph`, `photo`, `rings`, `sector` |
 | `note` | A text that is not a marked point. Declared; no screen writes it yet. | `note`, `name`; `lat` and `lon` if it is tied to a place |
 | `track` | The path a device has travelled, recorded as it moves (F-02). | `name`, `path.<n>` |
-| `measure` | A distance measured on the map. Declared; today a measure lives on the screen only and nothing is written, so its fields are not defined yet. | none yet |
+| `measure` | A measure placed on the map (F8, D-108, D-111), added in December 2026: a start, maybe an end, circles round the start, maybe a point it is tied to. The measure being made, with the crosshair as its end, is not an object: it lives on the screen. A version that does not know the kind keeps the object and passes it on, and shows nothing. | `name`, `lat`, `lon`, `end`, `rings`, `tied` |
 | `line` | A line drawn by hand: a route, a boundary (F-20). | `name`, `colour`, `note`, `path.<n>` |
 | `area` | An area drawn by hand: a zone (F-20). A line whose last point joins the first. | `name`, `colour`, `note`, `path.<n>` |
 
@@ -37,14 +37,16 @@ Every kind also carries `kind` and `visibility`.
 | `visibility` | Whether the object may leave the device. | `private` or `shared`, see below. Absent or unknown reads as `private`. Only the value written by the object's creator counts. |
 | `name` | The one line of text shown with the object (the "one line of text" of F-03, the name of F-20). | Free text, UTF-8. One line by convention; the format does not forbid a line break. |
 | `note` | A longer free text. | Free text, UTF-8. |
-| `lat` | Latitude of a point. | WGS84 decimal degrees as text, `.` as the decimal mark, south negative: `49.6116`. |
-| `lon` | Longitude of a point. | WGS84 decimal degrees as text, `.` as the decimal mark, west negative: `6.1319`. |
+| `lat` | Latitude of a point, or of the start of a placed measure. | WGS84 decimal degrees as text, `.` as the decimal mark, south negative: `49.6116`. |
+| `lon` | Longitude of a point, or of the start of a placed measure. | WGS84 decimal degrees as text, `.` as the decimal mark, west negative: `6.1319`. |
 | `symbol` | The symbol of a point. | An id of the symbols table below. Absent or unknown: a plain point. |
 | `glyph` | What a `custom` symbol draws. | An emoji, or 1 to 3 letters. Only read when `symbol` is `custom`. |
 | `colour` | The colour of a line or an area. | A name of the colours table below. Absent or unknown: the default. |
-| `rings` | The rings drawn around a point (F3, D-91 point 6), added in December 2026. | Radii in whole metres, from 1 to 20000, separated by one space, smallest first: `100 200`. At most four. Absent or empty: no rings. A reader skips what is not a whole number in range. A version that does not know the field keeps it and passes it on, as any field it does not know. |
+| `rings` | The rings drawn around a point (F3, D-91 point 6), added in December 2026. A placed measure (F8) keeps its circles in the same field, the same way, round its start. | Radii in whole metres, from 1 to 20000, separated by one space, smallest first: `100 200`. At most four. Absent or empty: no rings. A reader skips what is not a whole number in range. A version that does not know the field keeps it and passes it on, as any field it does not know. |
 | `sector` | The sector drawn from a point (F4, D-98), added in December 2026. A drawing, not a safety device. | Three numbers separated by one space: `from to range`, `300 20 250`. `from` and `to` are the two edges in degrees from **true** north, 0 to 360 (360 read as 0), at most one decimal with `.` as the decimal mark (`299.8`); the arc runs clockwise from `from` to `to`. `range` in whole metres, from 1 to 20000. One sector per point. Absent, empty, not three numbers in range, or `from` equal to `to`: no sector. The app shows the edges as magnetic bearings in the user's unit; the field stays true north, which does not change with place and years. A version that does not know the field keeps it and passes it on, as any field it does not know. |
 | `photo` | The photo of a point. | The SHA-256 of the JPEG file: 64 hex digits, lowercase. See "Photo". |
+| `end` | The other end of a placed measure (F8). | One `lat,lon` pair, as in a path chunk: `49.62,6.14`. Absent or unreadable: a measure of no length, circles round the start only. |
+| `tied` | The point a placed measure follows (F8, D-111). | The object id of a point. The start of the measure is then where that point is, whatever `lat` and `lon` say (they keep its last place); the other end stays where it is. Absent or empty: not tied. An id that is no longer a point of the session reads as not tied. The app that deletes a point writes the point's last place in `lat` and `lon` of every measure tied to it and clears `tied`. |
 | `path.<n>` | The points of a track, a line or an area, in chunks numbered `path.0`, `path.1`… | `lat,lon` pairs separated by one space. See "Points of a track, a line, an area". |
 
 ## Symbols
@@ -95,6 +97,13 @@ Hunting symbols (F3, ADR 0009), added in December 2026. They mark places only. A
 | `shot` | Where a shot was fired. |
 | `blood` | Blood found on a search. |
 | `found` | Where the animal was found. |
+
+Two symbols for everyone (D-111, F8), in the general group of the panel. A version that does not know them shows a plain point, as for the hunting symbols; nothing else in the format changes. In the text to paste they are numbers 32 and 33, after the hunting symbols (ADR 0006). The drawings are `drawings/symbols/sym_base.svg` and `sym_camp.svg`, read by both phones.
+
+| Symbol | What it marks |
+| --- | --- |
+| `base` | A base: a house. |
+| `camp` | A camp: a tent. |
 
 ## Colours
 
@@ -216,6 +225,7 @@ When the creator makes a shared object private again, the others are told and th
 
 ## Changes
 
+- **Version 1, placed measures and two symbols (F8, D-111):** the kind `measure` gets fields (`end`, `tied`, and `lat`, `lon`, `rings`, `name` as for a point); symbols `base` and `camp` added at the end. Nothing existing changes: a file written before opens as it was. A measure is not carried by the text to paste (ADR 0006), which has no place for circles or a tie; the file and the backup keep it.
 - **Version 1, deletion rule (D-42):** only the creator's `object.delete` counts. The layout and the field values are unchanged.
 - **Version 1, sharing rules (D-35, D-36):** only the creator's `visibility` counts; taking a shared object back sends a withdrawal and the object disappears from the other devices. The layout and the field values are unchanged. The two open questions of the first text of this page are closed by these decisions.
 - **Version 1:** first version of this page. Kinds `line` and `area`, fields `colour` and `photo` added; the rest was described in `session-file.md` until then.

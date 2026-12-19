@@ -243,7 +243,7 @@ When it is on, the screen still switches off as usual, and when you wake the pho
 | Centre | The **crosshair** (a small cross). Everything happens "where the crosshair is": you move the map under it, not the other way round. |
 | Top left | The **position of the crosshair**, large, in MGRS. The line under it gives the short form ("92 99-6", easy to say aloud) and the **altitude** of the ground there ("524 m alt."); the next line, once the GPS has a fix, how far the crosshair is from you and in which direction ("From me: 1.9 km · 104° mag", a magnetic bearing). |
 | Bottom left | Three round **buttons**: **zoom in** (+), **zoom out** (−) and **My position** (the target). In landscape they stand in a row along the bottom, in portrait one above the other. The map credits are in **Settings** → **About, licences** (D-90). |
-| Right | In landscape a column along the right edge: **Menu** (three lines), **Search** (the magnifier), **Map** (the stacked sheets: it opens the Map panel, below), and the large orange **Actions** button, which opens the wheel (below). While a gamepad is connected, the letter of the gamepad button that does the same is written in a small tag on the button; without a gamepad there is no letter anywhere. |
+| Right | A column along the right edge, from top to bottom: **Map** (the stacked sheets: it opens the Map panel, below), **Menu** (three lines), **Search** (the magnifier), and the large orange **Actions** button, which opens the wheel (below). While a gamepad is connected, the letter of the gamepad button that does the same is written in a small tag on the button; without a gamepad there is no letter anywhere. |
 | On the map | The **grid**: thin dark lines with numbers (see below). |
 
 Move the map with one finger and zoom with two, as everywhere, or with the + and − buttons.
@@ -270,7 +270,7 @@ Touch an action to do it; touch the map around it, or **Back**, to close the whe
 
 ### The short menu
 
-**Menu** opens a short menu of six lines: **My points and tracks**, **Stand** (a point for hunting, see *Stand: rings and sector* in section 5), **Send or paste**, **My maps**, **Settings** and **All actions**. In landscape the six lines fit without scrolling. **All actions** is the menu of every action, in its three groups (**Map**, **Points and measures**, **Settings**): in this guide, **Menu** → **Grid** means **Menu** → **All actions** → **Grid**. **Back** (or **B**) in it comes back to the short menu.
+**Menu** opens a short menu of five lines: **My points and tracks**, **Send or paste**, **My maps**, **Settings** and **All actions**. In landscape the five lines fit without scrolling. **All actions** is the menu of every action, in its three groups (**Map**, **Points and measures**, **Settings**): in this guide, **Menu** → **Grid** means **Menu** → **All actions** → **Grid**. **Back** (or **B**) in it comes back to the short menu.
 
 ### My points and tracks
 
@@ -282,7 +282,7 @@ Touch a line (or **OK**) to open its sheet:
 | --- | --- | --- |
 | **Go there**, **See on the map**, **Change the symbol**, **Rings**, **Sector**, **Rename**, **Move**, **Copy the position**, **On the map** *yes*/*no*, **Delete** | **On the map** *yes*/*no*, **See on the map**, **Rename**, **Delete** | **See on the map**, **Rename**, **Colour** (each press, the next colour), **On the map** *yes*/*no*, **Delete** |
 
-The sheet of a point, a line or an area shows the **walking time** (*Walk ≈ 25 min*): from you to the point, along the line, around the area (see *Measuring*). **Rings**, **Sector** and **Move** are explained in *Stand: rings and sector* (section 5).
+The sheet of a point, a line or an area shows the **walking time** (*Walk ≈ 25 min*): from you to the point, along the line, around the area (see *Measuring*). The sheet of a line, and of a recorded track, also gives the **climb and descent** along it (*Up 420 m · down 380 m*) and its **elevation profile**, start on the left, read along the path itself, bend by bend. Where the relief does not cover the whole way, it says so and gives no figure. **Rings**, **Sector** and **Move** are explained in *Rings and sector* (section 5).
 
 **Delete** asks first, on **Cancel**: move right to **Delete** and confirm. A track being recorded stops when it is deleted. **Rename** opens the keyboard; **OK** (or the keyboard's tick) keeps the new name. **Back** goes back one screen; the cross closes everything.
 
@@ -352,7 +352,7 @@ For a point with a symbol: **Menu** → **Symbol point…**, choose, then **A ·
 
 | Symbols | For |
 | --- | --- |
-| Everyday | Danger, rally point, resource, vehicle, person, water, medical, observation. |
+| Everyday | Danger, rally point, resource, vehicle, person, water, medical, observation, **Base** (a house), **Camp** (a tent). |
 | Hunt | High seat, hide, game seen, shot fired, blood, found. |
 | NATO | Shape and colour say **who**: blue rectangle = friend, red diamond = hostile, green square = neutral, yellow quatrefoil = unknown. The drawing inside says **what**: empty = unit, X = infantry, oval = armour, upright cross = medical. |
 | Custom | The pencil, last: type an emoji or 1 to 3 letters ("CP", "⛺"). |
@@ -381,9 +381,18 @@ Nothing is written before **Done**: a drawing not finished when OSTIE is closed 
 
 **Afterwards.** The shape is saved as *Line 1*, *Area 1*… It is drawn on the map under the points and above the tracks, an area with its name inside. It is in **Menu** → **My points and tracks**, tab **Lines**: rename it, change its colour, hide it or delete it there (see *My points and tracks*).
 
-### Stand: rings and sector
+**Changing its points.** On the sheet of a line or an area, **Edit the points** takes the map to it and puts a dot on each of its points. Everything is done at the crosshair, as when drawing:
+- Put the crosshair on a point: it gets a ring and the big button says **Take this point**. Press it, move the map, then **Put it here**.
+- On a point, **Delete** removes it. A line keeps at least 2 points and an area 3: below that OSTIE says so and keeps the point.
+- On a side between two points (for an area, the side from the last point back to the first too), the big button says **Add a point here**.
+- Away from the line, it says **Go on from the end**: a new point after the last one. An area has no end: the button then says **Aim at a point or a side** and does nothing.
+- **Undo** takes back one step at a time. **Done** keeps the new points, a point still taken where the crosshair is; the cross or **Back** leaves the line as it was (*Changes not kept*).
 
-**Menu** → **Stand** (also in **All actions**, under *Points and measures*) drops a point at the crosshair with the hunt's *Hide* symbol and opens its sheet with **Rings** and **Sector** first. Every other point has the same two lines in its sheet, after **Change the symbol**.
+Name, colour and note stay; the length, the climb and the profile on its sheet follow the new points. With keys: the arrows move the map, **OK** presses the big button, **Volume −** reaches *Delete*, *Undo* and *Done*. A recorded track cannot be edited.
+
+### Rings and sector
+
+Every point has **Rings** and **Sector** in its sheet, after **Change the symbol**. (The *Stand* line of the menu is gone: drop a point, then open its sheet.)
 
 - **Rings**: each press gives the next set of circles around the point: 50 and 100 m, 100 and 200 m, 100, 200 and 300 m, 200 and 400 m, 250 and 500 m, 500 m and 1 km, then none again. The sheet shows the set chosen.
 - **Sector**: the map goes to the point and a panel opens. Move the map to the first edge, **Set this edge**; then to the second edge, at the range you want, **Set this edge** again. The sector is kept and drawn as a hatched wedge. The panel shows the distance and magnetic bearing from the point to the crosshair, and says, in bold, *A drawing, not a safety device.*
@@ -403,7 +412,11 @@ When the map stops moving, the panel adds what the ground does along that straig
 - **In sight** or **Hidden at 1.2 km**: can someone standing at the start see someone standing at the end, and if not, how far away the ground cuts the view. Trees and buildings are not counted;
 - **Walk ≈ 25 min**: the walking time by the hiking clubs' rule: 4 km/h on the flat, 300 m an hour up, 500 m an hour down. It is an estimate for a walker with a light bag on paths. Without relief there is no time. **Go there** shows the same walking time under the distance.
 
-To finish: **Menu** → **End measure**.
+To finish without keeping it, press **End measure** in the bar at the bottom of the map (next to **Place the measure**). Without touch, the same two actions are bindable to a gamepad button (*Measure*, *Place the measure*) and are lines of **Menu** → **All actions**; the wheel's ruler places.
+
+**Place a measure.** While a measure runs, **Place the measure** (in the bar at the bottom of the map, or the wheel's ruler, or **Menu** → **All actions** → **Place the measure**) leaves it on the map: its line, its distance and its circles stay, and you can start another at once, so several can stand together. A measure of no length is allowed: it is then just circles around its start. If the measure started on a point, the panel also offers **Place, tied to** that point; OSTIE never ties without that choice.
+
+Placed measures are named *Measure 1*, *Measure 2*… and listed in **Menu** → **My points and tracks**, tab **Measures**. Their sheet has **See on the map**, **Circles** (each press gives the next set: the sets of a point's rings, then the automatic spacing of the screen), **Tie to the point at the crosshair** / **Untie**, **Rename**, **On the map** (yes or no) and **Delete**. A tied measure starts at its point and follows it when you move it; its other end stays. If the point is deleted, the measure stays where it was, untied. Placed measures are kept after a restart. They are not carried by the text of **Send or paste**.
 
 **Keep a measure as a line.** While a measure runs, the wheel's **Line** reads **Keep as a line**. It keeps the straight line from the start to the crosshair as a line (*Line n*, red) and ends the measure. It is then in **Menu** → **My points and tracks**, tab **Lines**.
 
@@ -439,6 +452,8 @@ The text looks like `OST1 1/2 EAE1 182000…2S87.`: capitals and digits only, so
 ## 9. The bearing and the arrow
 
 The bearing shown is **magnetic**: the figure a hand compass shows. For the arrow to be right, hold the phone **flat**, like a compass.
+
+**North lock.** A long press on the map's compass locks the map with north up the screen, in portrait and in landscape: the compass is always on the screen, and a ring on it shows the lock; two fingers no longer turn the map. Another long press unlocks. A short press still turns the map back to north. The same switch is *North lock* in the menu, under *All actions*. It is kept after a restart. On iPhone, with VoiceOver, the compass has the action *North lock*, and the menu line works without touch.
 
 The **back bearing** (*Back*, under the position) is the bearing from me plus or minus half a turn: the way back along the same line.
 

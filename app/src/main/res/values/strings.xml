@@ -68,6 +68,8 @@
     <string name="sym_shot">Shot fired</string>
     <string name="sym_blood">Blood</string>
     <string name="sym_found">Found</string>
+    <string name="sym_base">Base</string>
+    <string name="sym_camp">Camp</string>
     <string name="group_everyday">Everyday</string>
     <string name="group_hunt">Hunt</string>
     <string name="group_nato">NATO units</string>
@@ -143,7 +145,6 @@
     <string name="lock_screen_warning">Anyone who wakes the phone sees your map and points, no password.</string>
     <string name="drop_point">Drop a point</string>
     <!-- Hugo's name for now (14/12/2026), expected to change: kept in this string only. -->
-    <string name="hunt_point">Stand</string>
     <string name="maps_official">Maps from the app</string>
     <string name="maps_own">My additions</string>
     <string name="maps_sources">My sources</string>
@@ -194,6 +195,10 @@
     <string name="menu_grid">Grid</string>
     <string name="menu_expert">Expert mode</string>
     <string name="menu_lock_screen">Over lock screen</string>
+    <string name="menu_north_lock">North lock</string>
+    <string name="north_locked">Map locked, north up</string>
+    <string name="north_unlocked">Map free to turn</string>
+    <string name="climb_unknown">The relief does not cover the whole way: no climb, no profile.</string>
     <string name="state_on">on</string>
     <string name="state_off">off</string>
     <string name="map_next_on_top">Map on top: %1$s</string>
@@ -204,7 +209,7 @@
     <string name="wheel_go_there">Go there</string>
     <string name="wheel_stop_guiding">Stop guiding</string>
     <string name="wheel_measure">Measure</string>
-    <string name="wheel_end_measure">End measure</string>
+    <string name="wheel_place_measure">Place measure</string>
     <string name="wheel_line">Line</string>
     <string name="wheel_keep">Keep the map</string>
     <string name="wheel_area">Area</string>
@@ -290,6 +295,14 @@
     <string name="draw_done">Done</string>
     <string name="draw_area_needs">An area needs 3 points</string>
     <string name="draw_line_needs">A line needs 2 points</string>
+    <string name="edit_points">Edit the points</string>
+    <string name="edit_take">Take this point</string>
+    <string name="edit_go_on">Go on from the end</string>
+    <string name="edit_aim">Aim at a point or a side</string>
+    <string name="edit_aim_point">Aim at a point to delete it</string>
+    <string name="edit_line_keeps">A line keeps at least 2 points</string>
+    <string name="edit_area_keeps">An area keeps at least 3 points</string>
+    <string name="edit_not_kept">Changes not kept</string>
     <string name="new_line_name">Line %1$d</string>
     <string name="new_area_name">Area %1$d</string>
     <string name="colour_red">red</string>
@@ -302,6 +315,21 @@
     <string name="colour_white">white</string>
     <string name="wheel_keep_as_line">Keep as a line</string>
     <string name="tab_shapes">Lines %1$d</string>
+    <string name="tab_measures">Measures %1$d</string>
+    <string name="placed_measure_name">Measure %1$d</string>
+    <string name="place_measure">Place the measure</string>
+    <string name="place_tied">Place, tied to %1$s</string>
+    <string name="measure_placed">%1$s placed</string>
+    <string name="measure_first">Start a measure first</string>
+    <string name="measure_deleted">%1$s deleted</string>
+    <string name="measure_no_point">Put the crosshair on a point first</string>
+    <string name="measure_tied">Tied to %1$s</string>
+    <string name="circles">Circles</string>
+    <string name="circles_only">Circles only</string>
+    <string name="tie_to_point">Tie to the point at the crosshair</string>
+    <string name="untie">Untie from its point</string>
+    <string name="tied_to">Tied to %1$s</string>
+    <string name="measures_not_sent">Placed measures are not sent in a text: it has no place for their circles.</string>
     <string name="shape_deleted">Deleted: %1$s</string>
     <string name="kept_as_line">Kept: %1$s, in My points and tracks, tab Lines</string>
 

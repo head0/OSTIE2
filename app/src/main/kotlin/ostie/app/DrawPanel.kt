@@ -45,6 +45,7 @@ fun DrawPanel(
             stringResource(
                 when {
                     d.moveOf != null -> R.string.move_point
+                    d.edit != null -> R.string.edit_points
                     d.sector -> R.string.sector
                     d.area -> R.string.wheel_area
                     else -> R.string.wheel_line
@@ -84,11 +85,26 @@ fun DrawPanel(
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row { DrawKey(DrawButton.ADD, d, draw, Modifier.height(Dimension.DRAW_MAIN_KEY.dp)) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // F9: the colour stays as it is; the point chosen can be deleted instead.
+                if (d.edit != null) DrawKey(DrawButton.DELETE, d, draw)
                 DrawKey(DrawButton.UNDO, d, draw)
-                DrawKey(DrawButton.COLOUR, d, draw)
+                if (d.edit == null) DrawKey(DrawButton.COLOUR, d, draw)
                 DrawKey(DrawButton.DONE, d, draw)
             }
         }
+    }
+}
+
+/** F9: what the main key does at the crosshair now. */
+@androidx.annotation.StringRes
+private fun editMain(d: Drawing): Int {
+    val e = d.edit ?: return R.string.draw_add
+    return when {
+        e.held != null -> R.string.move_point_here
+        d.chosen != null -> R.string.edit_take
+        d.side != null -> R.string.draw_add
+        e.canAppend -> R.string.edit_go_on
+        else -> R.string.edit_aim
     }
 }
 
@@ -159,13 +175,23 @@ private fun RowScope.DrawKey(
     draw: DrawController,
     modifier: Modifier = Modifier.height(Dimension.DRAW_KEY.dp),
 ) {
+    val e = d.edit
     val dim =
-        button == DrawButton.DONE &&
-            !d.enough &&
-            !d.sector &&
-            d.moveOf == null ||
+        if (e != null) {
             button == DrawButton.UNDO &&
-            d.points.isEmpty()
+                !e.canUndo ||
+                button == DrawButton.DELETE &&
+                (d.chosen == null || e.held != null) ||
+                button == DrawButton.ADD &&
+                editMain(d) == R.string.edit_aim
+        } else {
+            button == DrawButton.DONE &&
+                !d.enough &&
+                !d.sector &&
+                d.moveOf == null ||
+                button == DrawButton.UNDO &&
+                d.points.isEmpty()
+        }
     // The key the keys are on is inverted; else *Add a point here* is the main key, on the accent.
     val onKeys = button == d.selected
     val main = button == DrawButton.ADD && !onKeys
@@ -198,6 +224,7 @@ private fun RowScope.DrawKey(
             BasicText(
                 when {
                     d.moveOf != null && button == DrawButton.ADD -> stringResource(R.string.move_point_here)
+                    d.edit != null && button == DrawButton.ADD -> stringResource(editMain(d))
                     d.moveOf != null && button == DrawButton.DONE -> stringResource(R.string.sector_cancel)
                     // F4: the same four keys set a sector, with their own words.
                     d.sector && button == DrawButton.ADD -> stringResource(R.string.sector_set_edge)
@@ -213,6 +240,7 @@ private fun RowScope.DrawKey(
                         fontWeight = FontWeight.Bold,
                     ),
                 maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
         }
     }

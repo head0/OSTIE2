@@ -37,10 +37,6 @@ struct PanelView: View {
     /// The map screen's own actions: those of the wheel, and the search.
     let choose: (WheelAction) -> Void
     let search: () -> Void
-    /// *Stand*: the map screen drops the hunting point and opens its sheet.
-    let stand: () -> Void
-    /// The point whose sheet starts with its hunting tools, `nil` for the usual order.
-    let hunted: String?
     @ObservedObject var notebook = Notebook.shared
     @ObservedObject var downloads = Downloads.shared
     @State var mapIndex = MapFolder.index()
@@ -55,6 +51,7 @@ struct PanelView: View {
     @AppStorage("theme") private var themeName = "DAY"
     @AppStorage("coordinate-format") var format = "MGRS"
     @AppStorage("grid") private var grid = true
+    @AppStorage(NorthLock.key) private var northLock = false
     @AppStorage("relief") private var relief = true
     @AppStorage("contours") private var contours = true
     /// The list of layers (D-104) as text; written by `setLayers`, which also builds the style again.
@@ -198,7 +195,6 @@ struct PanelView: View {
         case let .renameSource(source): renameSource(source, p)
         default:
             line(tr("my_things"), value: "›") { panel = .things(.points) }
-            line(tr("hunt_point")) { stand() }
             line(tr("send_paste"), value: "›") {
                 exchangeFrom = nil
                 panel = .exchange
@@ -238,14 +234,25 @@ struct PanelView: View {
             }
         }
         line(tr("point_symbol")) { panel = .symbols(here.map.flatMap(notebook.pointUnder).map { "\($0.id)" }) }
-        line(tr("hunt_point")) { stand() }
         action(Tools.shared.target == nil ? tr("go_there") : tr("stop_navigation"), .goThere)
-        action(Tools.shared.measureFrom == nil ? tr("measure") : tr("stop_measure"), .measure)
+        // The measure starts or ends here; the wheel's ruler places it (F8), and so does the next line.
+        line(Tools.shared.measureFrom == nil ? tr("measure") : tr("stop_measure")) {
+            panel = nil
+            Tools.shared.toggleMeasure(here)
+        }
+        line(tr("place_measure")) {
+            panel = nil
+            Tools.shared.placeMeasure(here)
+        }
         action(Track.shared.recording ? tr("stop_track") : tr("record_track"), .track)
         groupTitle(tr("menu_group_settings"))
         line(tr("menu_grid"), value: grid ? tr("state_on") : tr("state_off")) {
             panel = nil
             grid.toggle()
+        }
+        line(tr("menu_north_lock"), value: northLock ? tr("state_on") : tr("state_off")) {
+            panel = nil
+            NorthLock.toggle(here)
         }
         line(tr("position_formats")) { if let place { panel = .formats(place) } }
         line(tr("settings")) { panel = .settings }
@@ -522,9 +529,11 @@ struct PanelView: View {
     }
 
     /// One value of a set, as a tab: the chosen one has the accent outline and a bold label (audit 2).
-    func setTab(_ label: String, chosen: Bool, _ p: Palette, _ action: @escaping () -> Void) -> some View {
+    func setTab(_ label: String, chosen: Bool, small: Bool = false, _ p: Palette, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(label).font(.system(size: Look.text, weight: chosen ? .bold : .regular)).foregroundStyle(p.ink)
+            // Four tabs share the width of a narrow phone: the small size keeps "Measures 2" on one line.
+            Text(label).font(.system(size: small ? Look.small : Look.text, weight: chosen ? .bold : .regular)).foregroundStyle(p.ink)
+                .lineLimit(1).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, minHeight: Look.button)
                 .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))
                 .overlay(RoundedRectangle(cornerRadius: Look.corner)

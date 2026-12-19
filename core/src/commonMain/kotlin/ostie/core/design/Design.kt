@@ -268,6 +268,23 @@ object MapColours {
     const val MEASURE_RING_DASH = 10f
     const val MEASURE_RING_GAP = 4f
 
+    /**
+     * A measure placed on the map (F8, D-111): dark teal, which no other thing on the map is (the running measure is
+     * black, the grid magenta, tracks blue, a point's rings grey, a sector red, an area's colours are the user's). A
+     * solid line with a dot at its start, circles dashed at a medium length (the running measure's are long, a point's
+     * short), each written at its top, and the length of the line at its middle, so that it is told in red night by
+     * its shape, its dot and its numbers (rule 3), whatever the colour becomes.
+     */
+    const val PLACED = "#00695C"
+    const val PLACED_WIDTH = 2.5f
+    const val PLACED_CASING_WIDTH = 5.5f
+    const val PLACED_RING_WIDTH = 1.5f
+    const val PLACED_RING_CASING = 4f
+    const val PLACED_RING_DASH = 6f
+    const val PLACED_RING_GAP = 3f
+    const val PLACED_DOT_RADIUS = 5f
+    const val PLACED_DOT_RING = 2f
+
     /** The target of *Go there* (U4): a ring in the accent on a white casing, no longer a second orange disc. */
     const val TARGET = "#FF7A1A"
     const val TARGET_RADIUS = 10f
@@ -290,10 +307,14 @@ object MapColours {
 
     /** A line or an area drawn by hand: its line, its casing, its fill, the dots of a drawing. */
     const val SHAPE_WIDTH = 3f
-    const val CASING_WIDTH = 6f
-    const val CASING_OPACITY = 0.5f
+    const val CASING_WIDTH = 8f
+    const val CASING_OPACITY = 0.9f
     const val AREA_FILL = 0.18f
     const val DRAFT_DOT_RADIUS = 5f
+
+    /** F9: the point chosen at the crosshair while a shape is edited, a ring round its dot (told by shape). */
+    const val EDIT_CHOSEN_RADIUS = 13f
+    const val EDIT_CHOSEN_RING = 3f
 
     /**
      * Rings around a point (F3): a dark dashed line over a white casing, its distance written at its top. The dashes

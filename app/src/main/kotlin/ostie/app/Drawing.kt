@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import ostie.core.Colours
 import ostie.core.Kinds
+import ostie.core.LineEdit
+import ostie.core.MapObject
 import ostie.core.ObjectId
 import ostie.core.PointSector
 import ostie.core.Sector
@@ -24,6 +26,9 @@ enum class DrawButton(
     /** F4: the other side of the sector, for the rare one wider than a half turn; only while a sector is set. */
     FLIP(R.string.sector_flip),
     UNDO(R.string.draw_undo),
+
+    /** F9: deletes the point chosen at the crosshair; only while editing a shape. */
+    DELETE(R.string.delete),
     COLOUR(R.string.draw_colour),
     DONE(R.string.draw_done),
 }
@@ -43,11 +48,19 @@ data class Drawing(
     val wide: Boolean = false,
     /** The point being moved to the crosshair. */
     val moveOf: ObjectId? = null,
+    /** F9: the line or area whose points are edited, and the edit so far; [points] follow it. */
+    val editOf: ObjectId? = null,
+    val edit: LineEdit? = null,
+    /** F9: the point chosen near the crosshair and else the side under it. */
+    val chosen: Int? = null,
+    val side: Int? = null,
 ) {
     val sector: Boolean get() = sectorOf != null
     val area: Boolean get() = kind == Kinds.AREA
-    val length: Double get() = Shapes.length(points, closed = area)
-    val surface: Double get() = Shapes.surface(points)
+
+    // Once per change of the drawing, not at each frame the panel is drawn.
+    val length: Double by lazy { Shapes.length(points, closed = area) }
+    val surface: Double by lazy { Shapes.surface(points) }
     val enough: Boolean get() = points.size >= if (sector) 2 else Shapes.minPoints(kind)
 }
 
@@ -89,6 +102,14 @@ class DrawController(
             to: LatLon,
         )
 
+        /** F9: how far from the crosshair a point or a side is still chosen, in metres at this zoom. */
+        fun reach(): Double
+
+        /** F9: a short message, as a toast. */
+        fun say(
+            @StringRes text: Int,
+        )
+
         /** F4: keeps the sector on the point, or removes it (null). */
         fun setSector(
             point: ObjectId,
@@ -120,8 +141,17 @@ class DrawController(
         host.changed()
     }
 
-    /** F4: the map moved; the panel follows the crosshair from the stand. */
+    /** F9: the points of a line or an area, edited at the crosshair (D-109); a track gives nothing. */
+    fun startEdit(o: MapObject) {
+        val edit = LineEdit.of(o) ?: return
+        state = Drawing(o.kind, edit.points, o.colour, editOf = o.id, edit = edit)
+        aim()
+        host.changed()
+    }
+
+    /** F4: the map moved; the panel follows the crosshair from the stand. F9: the point or side near it is chosen. */
     fun aim() {
+        state?.edit?.let { return aimEdit(it) }
         val d = state?.takeIf { it.sector } ?: return
         val stand = d.stand ?: return
         val c = host.crosshair() ?: return
@@ -136,8 +166,70 @@ class DrawController(
         return PointSector.of(stand, first, d.points.getOrNull(1) ?: host.crosshair() ?: return null, d.wide)
     }
 
+    private fun aimEdit(e: LineEdit) {
+        val d = state ?: return
+        val c = host.crosshair()
+        val reach = host.reach()
+        val chosen = if (e.held != null) e.held else c?.let { e.pointNear(it, reach) }
+        val side = if (chosen != null || c == null) null else e.sideNear(c, reach)
+        // Set only when it changes: the panel is not drawn again at each move of the map.
+        if (chosen != d.chosen || side != d.side) state = d.copy(chosen = chosen, side = side)
+    }
+
+    private fun setEdit(e: LineEdit) {
+        state = state?.copy(points = e.points, edit = e, selected = DrawButton.ADD)
+        aim()
+        host.changed()
+    }
+
+    /**
+     * F9, the main key: puts the point held; else takes the point chosen; else adds one on the side under the
+     * crosshair; else a line goes on from its end. Delete, Undo, Done; Back or the cross leave without keeping.
+     */
+    private fun pressEdit(
+        d: Drawing,
+        e: LineEdit,
+        button: DrawButton,
+    ) {
+        val c = host.crosshair()
+        when (button) {
+            DrawButton.ADD -> {
+                if (c == null) return
+                val held = e.held
+                val chosen = d.chosen
+                val side = d.side
+                when {
+                    held != null -> setEdit(e.put(c))
+                    chosen != null -> setEdit(e.take(chosen, c))
+                    side != null -> setEdit(e.insert(side, c))
+                    e.canAppend -> setEdit(e.append(c))
+                    else -> host.say(R.string.edit_aim)
+                }
+            }
+            DrawButton.DELETE -> {
+                val chosen = d.chosen?.takeIf { e.held == null } ?: return host.say(R.string.edit_aim_point)
+                e.delete(chosen)?.let(::setEdit)
+                    ?: host.say(if (e.area) R.string.edit_area_keeps else R.string.edit_line_keeps)
+            }
+            DrawButton.UNDO -> setEdit(e.undo())
+            DrawButton.DONE -> {
+                state = null
+                // What the screen shows: a point still held goes where the crosshair is.
+                val kept = e.kept(c)
+                if (kept.changed) d.editOf?.let { kept.save(session(), it) }
+                host.changed()
+            }
+            DrawButton.COLOUR, DrawButton.FLIP -> Unit
+        }
+    }
+
     fun press(button: DrawButton) {
         val d = state ?: return
+        // F9: on what is under the crosshair now; the map's moves look for it only every 50 ms.
+        d.edit?.let {
+            aimEdit(it)
+            return pressEdit(state ?: return, it, button)
+        }
         if (d.moveOf != null) {
             if (button == DrawButton.ADD) host.crosshair()?.let { host.movePoint(d.moveOf, it) }
             if (button == DrawButton.ADD || button == DrawButton.DONE) finish()
@@ -155,7 +247,7 @@ class DrawController(
                     ),
                 )
             DrawButton.DONE -> if (d.enough) finish() else set(d.copy(selected = DrawButton.ADD))
-            DrawButton.FLIP -> Unit
+            DrawButton.FLIP, DrawButton.DELETE -> Unit
         }
     }
 
@@ -179,6 +271,7 @@ class DrawController(
                 host.changed()
             }
             DrawButton.DONE -> finish()
+            DrawButton.DELETE -> Unit
         }
     }
 
@@ -187,6 +280,11 @@ class DrawController(
         val d = state ?: return
         state = null
         if (d.moveOf != null) return host.changed()
+        // F9: leaving an edit keeps the shape as it was.
+        if (d.edit != null) {
+            if (d.edit.kept(host.crosshair()).changed) host.say(R.string.edit_not_kept)
+            return host.changed()
+        }
         if (d.sector) {
             val sector =
                 d.stand?.let { stand ->
@@ -220,7 +318,12 @@ class DrawController(
         d: Drawing,
         by: Int,
     ) {
-        val keys = DrawButton.entries.filter { it != DrawButton.FLIP || d.sector }
+        val keys =
+            if (d.edit != null) {
+                listOf(DrawButton.ADD, DrawButton.DELETE, DrawButton.UNDO, DrawButton.DONE)
+            } else {
+                DrawButton.entries.filter { (it != DrawButton.FLIP || d.sector) && it != DrawButton.DELETE }
+            }
         state = d.copy(selected = keys[(keys.indexOf(d.selected) + by).coerceIn(0, keys.lastIndex)])
     }
 

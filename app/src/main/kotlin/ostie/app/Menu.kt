@@ -32,9 +32,9 @@ private val MENU_GROUPS =
             listOf(
                 BuiltinModules.DROP_POINT,
                 BuiltinModules.POINT_SYMBOL,
-                BuiltinModules.HUNT_POINT,
                 BuiltinModules.NAVIGATE,
                 BuiltinModules.MEASURE,
+                BuiltinModules.MEASURE_PLACE,
                 BuiltinModules.TRACK,
             ),
         ),
@@ -42,6 +42,7 @@ private val MENU_GROUPS =
             R.string.menu_group_settings,
             listOf(
                 BuiltinModules.GRID,
+                BuiltinModules.NORTH_LOCK,
                 BuiltinModules.POSITION_FORMATS,
                 BuiltinModules.SETTINGS,
                 BuiltinModules.LOCK_SCREEN,
@@ -67,6 +68,7 @@ data class MenuState(
     val tracking: Boolean = false,
     val grid: Boolean = true,
     val lockScreen: Boolean = false,
+    val northLock: Boolean = false,
 )
 
 /** One line of the menu: its text and, for a setting, its state, written on the right (D-59). */
@@ -93,13 +95,14 @@ fun menuLine(
         BuiltinModules.GRID -> setting(R.string.menu_grid, s.grid)
         BuiltinModules.DROP_POINT -> MenuLine(R.string.drop_point)
         BuiltinModules.POINT_SYMBOL -> MenuLine(R.string.point_symbol)
-        BuiltinModules.HUNT_POINT -> MenuLine(R.string.hunt_point)
         BuiltinModules.NAVIGATE -> MenuLine(if (s.navigating) R.string.stop_navigation else R.string.go_there)
         BuiltinModules.MEASURE -> MenuLine(if (s.measuring) R.string.stop_measure else R.string.measure)
+        BuiltinModules.MEASURE_PLACE -> MenuLine(R.string.place_measure)
         BuiltinModules.TRACK -> MenuLine(if (s.tracking) R.string.stop_track else R.string.record_track)
         BuiltinModules.POSITION_FORMATS -> MenuLine(R.string.position_formats)
         BuiltinModules.SETTINGS -> MenuLine(R.string.settings)
         BuiltinModules.LOCK_SCREEN -> setting(R.string.menu_lock_screen, s.lockScreen)
+        BuiltinModules.NORTH_LOCK -> setting(R.string.menu_north_lock, s.northLock)
         else -> error("No menu label for $action")
     }
 }

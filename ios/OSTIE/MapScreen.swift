@@ -14,19 +14,18 @@ struct MapScreen: View {
     @State private var skyOpen = UserDefaults.standard.bool(forKey: "sky")
     @StateObject private var finder = Finder()
     @State private var searching = false
-    // The launch argument `-panel settings` (or `shown`, `menu`, `about`, `formats`, `things`, `lines`, `tracks`, `actions`, `layers`) opens that panel; `-maps YES`
+    // The launch argument `-panel settings` (or `shown`, `menu`, `about`, `formats`, `things`, `lines`, `tracks`, `measures`, `actions`, `layers`) opens that panel, `-sheet <object id>` the sheet of an object; `-maps YES`
     // opens the maps screen, `-maps download` on *Download* (screenshots on the simulator).
     @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "shown": .shown, "about": .about, "actions": .actions, "layers": .layers, "things": .things(.points), "exchange": .exchange,
-                                                    "lines": .things(.shapes), "tracks": .things(.tracks)][
-        UserDefaults.standard.string(forKey: "panel") ?? ""] ?? UserDefaults.standard.string(forKey: "maps").map { $0 == "download" ? .maps(MapTab.download, []) : .maps(nil, []) }
+                                                    "lines": .things(.shapes), "tracks": .things(.tracks), "measures": .things(.measures)][
+        UserDefaults.standard.string(forKey: "panel") ?? ""] ?? UserDefaults.standard.string(forKey: "sheet").map { .sheet($0) } ?? UserDefaults.standard.string(forKey: "maps").map { $0 == "download" ? .maps(MapTab.download, []) : .maps(nil, []) }
     @AppStorage("grid") private var grid = true
+    @AppStorage(NorthLock.key) private var northLock = false
     @State private var wheel = false
     @State private var wheelState = WheelState()
     @ObservedObject private var tools = Tools.shared
     @State private var mapsNotice: String?
     @State private var zoomAim: (to: Double, at: Date)?
-    /// The point dropped by *Stand*: its sheet starts with Rings and Sector.
-    @State private var hunted: String?
     @State private var safe = EdgeInsets()
     /// The screen's height without the safe areas, for the share of it a panel may take in portrait.
     @State private var height0: CGFloat = 0
@@ -50,7 +49,7 @@ struct MapScreen: View {
         let sheet = landscape && quiet && skyOpen && !sky.none
         ZStack {
             ZStack {
-                MapView(here: here)
+                MapView(here: here, northLock: northLock)
                 Crosshair(theme: theme).frame(maxWidth: .infinity, maxHeight: .infinity) // on the map's centre
             }
             .padding(.trailing, side ? Look.sidePanel + 2 * Look.gap + safe.trailing : 0)
@@ -74,7 +73,9 @@ struct MapScreen: View {
                 if panel == nil, tools.draft == nil, !covered, let place = here.place {
                     HStack(alignment: .top, spacing: 6) {
                         if let target = tools.target { NavPanel(target: target, here: here, theme: theme, angles: angles) }
-                        if let from = tools.measureFrom, let map = here.map {
+                        // In portrait beside the navigation, above the crosshair's clear square; in landscape at the right of the
+                        // crosshair (below), never over it (F8).
+                        if !landscape, let from = tools.measureFrom, let map = here.map {
                             MeasurePanel(from: from, to: place, ringStep: ToolLayers.ringStep(map), here: here, theme: theme,
                                          angles: angles)
                         }
@@ -100,7 +101,7 @@ struct MapScreen: View {
             .padding(.trailing, sheet ? 0 : Look.actionsButton + Look.gap)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             // The map buttons at Android's places (D-71), away while a panel, the search or the wheel is open:
-            // zoom and My position bottom left, a row in landscape and a column in portrait; Menu, Search, Maps and
+            // zoom and My position bottom left, a row in landscape and a column in portrait; Map, Menu, Search and
             // the larger Actions button in a column bottom right.
             if panel == nil && !covered && tools.draft == nil {
                 // Their own view, which does not look at `Here`: the map's own noise (a glide, the compass) draws the
@@ -110,9 +111,21 @@ struct MapScreen: View {
                            menu: { panel = .menu }, search: openSearch, layers: openLayers, actions: openWheel)
                     .equatable()
             }
-            // The compass, only while the map is turned: a touch brings north back up.
-            if here.direction != 0, !covered, !sheet {
-                CompassButton(direction: here.direction, palette: palette) { here.map?.setDirection(0, animated: true) }
+            // The measure's panel in landscape: between the crosshair's clear square and the round buttons at the right.
+            if landscape, panel == nil, tools.draft == nil, !covered, let place = here.place, let from = tools.measureFrom, let map = here.map {
+                MeasurePanel(from: from, to: place, ringStep: ToolLayers.ringStep(map), here: here, theme: theme, angles: angles)
+                    .padding(.trailing, Look.actionsButton + Look.gap * 2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+            }
+            // The measure's buttons, in a bar of their own at the bottom: the crosshair stays clear.
+            if panel == nil && !covered && tools.draft == nil && tools.measureFrom != nil {
+                MeasureBar(tieName: tools.measureTie.map { ($0.name ?? "").isEmpty ? "·" : $0.name! },
+                           theme: theme, landscape: landscape, place: { tools.placeMeasure(here, tie: $0) }, stop: { tools.toggleMeasure(here) })
+            }
+            // The compass, always there: a touch brings north back up, a long one locks the map with north up (F7).
+            if !covered, !sheet {
+                CompassButton(direction: here.direction, palette: palette, locked: northLock,
+                              north: { here.map?.setDirection(0, animated: true) }, toggle: { NorthLock.toggle(here) })
                     .padding(Look.gap)
                     .padding(.trailing, side ? Look.sidePanel + 2 * Look.gap : 0)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
@@ -126,8 +139,7 @@ struct MapScreen: View {
             if panel != nil {
                 // Beside the map in landscape, from the bottom in portrait, as on Android (I2).
                 PanelView(panel: $panel, place: here.place, theme: theme, landscape: landscape, here: here,
-                          notice: mapsNotice, see: see, choose: choose, search: openSearch,
-                          stand: stand, hunted: hunted)
+                          notice: mapsNotice, see: see, choose: choose, search: openSearch)
                     .frame(maxWidth: landscape ? Look.sidePanel : .infinity, maxHeight: landscape ? .infinity : height0 * Look.portraitPanelMax)
                     .padding(.horizontal, Look.gap)
                     .padding(.vertical, landscape && panel == .menu ? Look.shortMenuGap : Look.gap)
@@ -151,11 +163,6 @@ struct MapScreen: View {
         .onChange(of: panel) {
             if panel != nil { skyOpen = false }
             if case .maps = panel {} else { mapsNotice = nil }
-            // Back in a list, or with the panel closed, a sheet is the usual one again.
-            switch panel {
-            case nil, .things: hunted = nil
-            default: break
-            }
         }
         // A file opened with OSTIE (Files, AirDrop): installed, and the maps screen says how it went.
         .onOpenURL { url in
@@ -251,16 +258,6 @@ extension MapScreen {
         map.setCenter(at, zoomLevel: max(map.zoomLevel, Finder.goToMinZoom), animated: true)
     }
 
-    /// The short menu's *Stand*, as Android's `dropHuntPoint`: a point with the hunt's *hide* at the crosshair, then its
-    /// sheet, Rings and Sector first.
-    private func stand() {
-        guard let place = here.place else { return }
-        let id = Notebook.shared.drop(at: place, fields: PointSymbols.shared.fields(symbol: "hide", glyph: "", change: false),
-                                      readout: Readout.companion.at(here: place, seen: here.seen, format: ReadoutPanel.format(format)))
-        hunted = id
-        panel = .sheet(id)
-    }
-
     private func openWheel() {
         panel = nil
         closeSearch()
@@ -287,7 +284,8 @@ extension MapScreen {
             UIPasteboard.general.string = text
             here.show(tr("position_copied", text))
         case .goThere: tools.guide(tools.target == nil ? place : nil, here)
-        case .measure: tools.measureFrom = tools.measureFrom == nil ? place : nil
+        // A measure running: the ruler places it (F8); ending it without is a line of *All actions*, and the bar's.
+        case .measure: if tools.measureFrom == nil { tools.toggleMeasure(here) } else { tools.placeMeasure(here) }
         case .line:
             if tools.measureFrom != nil { here.show(tools.keepMeasure(to: place)) } else { draw(Kinds.shared.LINE) }
         case .area: draw(Kinds.shared.AREA)
@@ -355,13 +353,185 @@ extension MapScreen {
                let o = Notebook.shared.session.state().objects.values.first(where: { $0.name == name }) {
                 panel = .sheet("\(o.id)")
             }
+        // `placed`: two measures placed and one running; `placedTied`: a measure tied to a point with a long name (`-tool placedTiedMoved`:
+        // the point then moved, `placedTiedDeleted`: then deleted, `tieRunning`: the measure started on it; `-toolSheet YES` opens the measure's sheet); `circles`: one of
+        // no length (F8, screenshots on the simulator).
+        case "placed", "circles":
+            let k: CGFloat = map.bounds.width < map.bounds.height ? 0.45 : 1 // a portrait screen is narrower
+            func shift(_ dx: CGFloat, _ dy: CGFloat) { move(dx * k, dy * k) }
+            choose(.measure)
+            if tool == "placed" { shift(-200, 90) }
+            choose(.measure)
+            guard tool == "placed" else { break }
+            // The circles of a placed measure fill the screen when it is placed; seen from higher up they are smaller.
+            shift(330, -150)
+            choose(.measure)
+            shift(-60, 170)
+            choose(.measure)
+            map.setZoomLevel(map.zoomLevel - 1.3, animated: false)
+            here.update(map)
+            shift(-60, -20)
+            choose(.measure)
+            shift(120, 90)
+        case "placedTied", "placedTiedMoved", "placedTiedDeleted", "tieRunning":
+            let notebook = Notebook.shared
+            let k: CGFloat = map.bounds.width < map.bounds.height ? 0.45 : 1
+            guard let centre = here.place else { break }
+            notebook.drop(at: centre, fields: [Fields.shared.NAME: ["observation", "post", "at", "the", "old", "stone", "bridge", "north", "of", "the", "village"].joined(separator: " ").capitalized], readout: nil)
+            guard let point = notebook.pointUnder(map) else { break }
+            choose(.measure)
+            move(-190 * k, 100 * k)
+            // `tieRunning`: the measure is still running, on its point, with *Place, tied to…* in the bar.
+            if tool == "tieRunning" { break }
+            tools.placeMeasure(here, tie: true)
+            if tool != "placedTied" {
+                let moved = map.convert(CGPoint(x: map.bounds.midX + 120 * k, y: map.bounds.midY - 20 * k), toCoordinateFrom: map)
+                move(0, 0)
+                if tool == "placedTiedMoved" {
+                    notebook.points.update(id: point.id, fields: [Fields.shared.LAT: "\(moved.latitude)", Fields.shared.LON: "\(moved.longitude)"])
+                } else {
+                    notebook.points.delete(id: point.id)
+                }
+            }
+            if UserDefaults.standard.bool(forKey: "toolSheet"),
+               let o = notebook.session.state().objects.values.first(where: { $0.kind == Kinds.shared.MEASURE }) { panel = .sheet("\(o.id)") }
+        // F9, screenshots on the simulator: `editLine` (five points) or `editArea` (four) is drawn and its points edited; `-editOps` is
+        // what is then done, one step every 0.7 s, through the same functions as the panel's keys: `at:i` (the crosshair on point i),
+        // `mid:i` (on the middle of side i), `to:dx,dy` (the map moved by that much on the screen), `main`, `del`, `undo`, `done`,
+        // `leave` (the cross). `sheet` (opens the shape's sheet). `-editStart NO` draws the shape only, `-editStart SHEET` draws it and opens its sheet.
+        case "editLine", "editArea":
+            let k: CGFloat = map.bounds.width < map.bounds.height ? 0.45 : 1
+            let offsets: [(CGFloat, CGFloat)] = tool == "editLine" ? [(-200, 90), (-100, -80), (20, 60), (120, -70), (220, 80)]
+                : [(-120, 70), (-100, -90), (110, -80), (130, 80)]
+            let points = offsets.map { o -> LatLon in
+                let c = map.convert(CGPoint(x: map.bounds.midX + o.0 * k, y: map.bounds.midY + o.1 * k), toCoordinateFrom: map)
+                return LatLon(lat: c.latitude, lon: c.longitude)
+            }
+            let kind = tool == "editLine" ? Kinds.shared.LINE : Kinds.shared.AREA
+            let name = Tools.newName(kind)
+            _ = Shapes.shared.save(session: Notebook.shared.session, kind: kind, name: name, colour: Colours.shared.DEFAULT, points: points)
+            Notebook.shared.save()
+            guard let o = Notebook.shared.session.state().objects.values.first(where: { $0.name == name }) else { break }
+            let start = UserDefaults.standard.string(forKey: "editStart")
+            if start == "SHEET" { panel = .sheet("\(o.id)") }
+            guard start == nil else { break }
+            tools.startEdit(o, here)
+            let ops = (UserDefaults.standard.string(forKey: "editOps") ?? "").split(separator: ";").map(String.init)
+            func centre(_ at: LatLon) {
+                map.setCenter(CLLocationCoordinate2D(latitude: at.lat, longitude: at.lon), animated: false)
+                here.update(map)
+                tools.aimEdit(map)
+            }
+            func run(_ i: Int) {
+                guard i < ops.count else { return }
+                let op = ops[i], arg = op.split(separator: ":").dropFirst().first.map(String.init) ?? ""
+                let shown = tools.draft?.edit?.points ?? points
+                switch op.split(separator: ":").first.map(String.init) ?? "" {
+                case "at": if let n = Int(arg), n < shown.count { centre(shown[n]) }
+                case "mid":
+                    if let n = Int(arg) {
+                        let a = shown[n], b = shown[(n + 1) % shown.count]
+                        centre(LatLon(lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2))
+                    }
+                case "to":
+                    let d = arg.split(separator: ",").compactMap { Double($0) }
+                    if d.count == 2 {
+                        let c = map.convert(CGPoint(x: map.bounds.midX + d[0] * k, y: map.bounds.midY + d[1] * k), toCoordinateFrom: map)
+                        centre(LatLon(lat: c.latitude, lon: c.longitude))
+                    }
+                case "main": tools.editMain(here)
+                case "del": tools.editDelete(here)
+                case "undo": tools.editUndo(here)
+                case "done": tools.editDone(here)
+                case "leave": tools.finish()
+                case "sheet": panel = .sheet("\(o.id)")
+                default: break
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { run(i + 1) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { run(0) }
+        // F9, timing on the simulator: a line of 1,000 points; the map glides 600 m while the frames are timed (no edit, an edit,
+        // a point held), then `aimEdit` alone is timed over 500 calls. Printed as `EDITPROBE` lines (`simctl launch --console`).
+        case "editLong":
+            let c0 = map.centerCoordinate
+            let pts = (0 ..< 1000).map { i in LatLon(lat: c0.latitude + 0.0004 * sin(Double(i) / 25), lon: c0.longitude - 0.02 + Double(i) * 0.00004) }
+            let name = Tools.newName(Kinds.shared.LINE)
+            _ = Shapes.shared.save(session: Notebook.shared.session, kind: Kinds.shared.LINE, name: name, colour: Colours.shared.DEFAULT, points: pts)
+            guard let o = Notebook.shared.session.state().objects.values.first(where: { $0.name == name }) else { break }
+            final class Frames: NSObject {
+                var last = 0.0, times: [Double] = []
+                @objc func tick(_ l: CADisplayLink) {
+                    if last > 0 { times.append((l.timestamp - last) * 1000) }
+                    last = l.timestamp
+                }
+            }
+            func glide(_ label: String, _ then: @escaping () -> Void) {
+                let f = Frames(), link = CADisplayLink(target: f, selector: #selector(Frames.tick(_:)))
+                link.add(to: .main, forMode: .common)
+                let to = CLLocationCoordinate2D(latitude: map.centerCoordinate.latitude, longitude: map.centerCoordinate.longitude + 0.012)
+                let camera = map.camera
+                camera.centerCoordinate = to
+                map.setCamera(camera, withDuration: 3, animationTimingFunction: CAMediaTimingFunction(name: .linear)) {
+                    link.invalidate()
+                    let t = f.times.sorted()
+                    let mean = t.reduce(0, +) / Double(max(t.count, 1))
+                    NSLog("%@", String(format: "EDITPROBE %@ frames=%d mean=%.1fms p95=%.1fms max=%.1fms over25ms=%d", label, t.count, mean,
+                                 t.isEmpty ? 0 : t[Int(Double(t.count) * 0.95)], t.last ?? 0, t.filter { $0 > 25 }.count))
+                    then()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                map.setCenter(CLLocationCoordinate2D(latitude: c0.latitude, longitude: c0.longitude - 0.006), animated: false)
+                glide("no-edit") {
+                    tools.startEdit(o, here)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                        // The view framed on the whole line: back to the glide's zoom and the start of the line.
+                        map.setCenter(CLLocationCoordinate2D(latitude: c0.latitude, longitude: c0.longitude - 0.006), zoomLevel: 15, animated: false)
+                        here.update(map)
+                        glide("along") {
+                          map.setCenter(CLLocationCoordinate2D(latitude: c0.latitude + 0.003, longitude: c0.longitude - 0.006), zoomLevel: 15, animated: false)
+                          glide("off") {
+                            // On the 300th point of the line: it is chosen, then taken, and the glide goes on from there.
+                            let on = pts[300]
+                            map.setCenter(CLLocationCoordinate2D(latitude: on.lat, longitude: on.lon), zoomLevel: 15, animated: false)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                            tools.aimEdit(map)
+                            tools.editMain(here)
+                            NSLog("%@", "EDITPROBE held=\(tools.draft?.edit?.held != nil) chosen=\(String(describing: tools.aim.chosen))")
+                            glide("edit-held") {
+                                let start = CACurrentMediaTime()
+                                for i in 0 ..< 500 {
+                                    map.setCenter(CLLocationCoordinate2D(latitude: c0.latitude + 0.00001 * Double(i % 7), longitude: c0.longitude - 0.01 + 0.00002 * Double(i)), animated: false)
+                                    tools.aimEdit(map)
+                                }
+                                NSLog("%@", String(format: "EDITPROBE setCenter+aimEdit x500: %.2f ms each", (CACurrentMediaTime() - start) * 2))
+                                if let e = tools.draft?.edit {
+                                    let at = Here.latLon(map.centerCoordinate)
+                                    let t0 = CACurrentMediaTime()
+                                    for _ in 0 ..< 20 { _ = e.pointNear(at: at, reach: 20) }
+                                    let t2 = CACurrentMediaTime()
+                                    for _ in 0 ..< 20 { _ = e.sideNear(at: at, reach: 20) }
+                                    let t3 = CACurrentMediaTime()
+                                    for _ in 0 ..< 20 { _ = e.shown(crosshair: at) }
+                                    NSLog("%@", String(format: "EDITPROBE core pointNear %.2f ms, sideNear %.2f ms, shown %.2f ms (1000 points)", (t2 - t0) * 50, (t3 - t2) * 50, (CACurrentMediaTime() - t3) * 50))
+                                }
+                                let t1 = CACurrentMediaTime()
+                                for _ in 0 ..< 500 { _ = tools.aimEdit(map) }
+                                NSLog("%@", String(format: "EDITPROBE aimEdit alone x500: %.3f ms each", (CACurrentMediaTime() - t1) * 2))
+                            }
+                            }
+                          }
+                        }
+                    }
+                }
+            }
         case "keep": choose(.keepMap)
         case "renameSource":
             if let source = Sources.all().compactMap(Sources.source).first { panel = .renameSource(source) }
         case "track": choose(.track)
         // `symbols`: a point of each symbol of the app, two units, a plain one and one's own letters, under the crosshair.
         case "symbols":
-            let ids = (PointSymbols.shared.simple + PointSymbols.shared.hunt).map(\.id).filter { $0 != PointSymbols.shared.POINT }
+            let ids = (PointSymbols.shared.simple + PointSymbols.shared.hunt + PointSymbols.shared.home).map(\.id).filter { $0 != PointSymbols.shared.POINT }
                 + ["nato.friend.infantry", "nato.hostile.armour", PointSymbols.shared.POINT, PointSymbols.shared.CUSTOM]
             for (i, symbol) in ids.enumerated() {
                 let at = map.convert(CGPoint(x: map.bounds.midX + CGFloat(i % 6 - 3) * 56 + 28,
@@ -373,7 +543,7 @@ extension MapScreen {
         case "move":
             if let place = here.place {
                 Notebook.shared.drop(at: place, fields: [Fields.shared.SYMBOL: "hide"], readout: nil)
-                if let o = Notebook.shared.session.state().objects.values.first(where: { LibraryKt.placesOf(o: $0).first == place }) {
+                if let o = Notebook.shared.session.state().objects.values.first(where: { Notebook.shared.places($0).first == place }) {
                     tools.startMove("\(o.id)", place, here)
                     move(120, -60)
                 }
@@ -384,7 +554,7 @@ extension MapScreen {
             if let place = here.place {
                 Notebook.shared.drop(at: place, fields: [Fields.shared.SYMBOL: "high-seat"], readout: nil)
                 guard let id = Notebook.shared.session.state().objects.values
-                    .first(where: { LibraryKt.placesOf(o: $0).first == place && $0.fields[Fields.shared.SECTOR] == nil }) else { break }
+                    .first(where: { Notebook.shared.places($0).first == place && $0.fields[Fields.shared.SECTOR] == nil }) else { break }
                 if tool == "sectorAim" {
                     tools.startSector("\(id.id)", place, here)
                     move(-80, -100)
@@ -406,8 +576,6 @@ extension MapScreen {
                 }
             }
         // `rings`: a high seat with 100 and 200 m rings under the crosshair; `-toolSheet YES` opens its sheet (F3).
-        // `stand`: the short menu's *Stand* (screenshots on the simulator).
-        case "stand": stand()
         case "rings":
             if let place = here.place {
                 Notebook.shared.drop(at: place, fields: [Fields.shared.SYMBOL: "high-seat",
@@ -440,6 +608,7 @@ extension MapScreen {
 /// and my position with the way the phone points.
 struct MapView: UIViewRepresentable {
     let here: Here
+    let northLock: Bool
 
     func makeCoordinator() -> Grid { Grid(here: here) }
 
@@ -454,7 +623,8 @@ struct MapView: UIViewRepresentable {
         }
         let saved = LastView.companion.read(saved: settings.string(forKey: LastView.companion.KEY))
         let left = (lat: value("lat", saved?.lat ?? 49.6116), lon: value("lon", saved?.lon ?? 6.1319),
-                    zoom: value("zoom", saved?.zoom ?? 13), direction: value("direction", saved?.bearing ?? 0))
+                    zoom: value("zoom", saved?.zoom ?? 13),
+                    direction: NorthLock.on ? 0 : value("direction", saved?.bearing ?? 0))
         // Given at once: without it MapLibre would start on its demo style, from the network.
         let view = MLNMapView(frame: .zero, styleURL: grid.changedStyle())
         // No MapLibre logo nor credit button on the map (D-90), as on Android: the credits are in the README.
@@ -464,7 +634,7 @@ struct MapView: UIViewRepresentable {
         view.addGestureRecognizer(UILongPressGestureRecognizer(target: grid, action: #selector(Grid.longPressed(_:))))
         view.allowsTilting = false // a tilted view reaches the horizon, where the grid has no box
         // Two fingers turn the map; OSTIE's own compass button brings north back up, in the theme's colours (red night).
-        view.allowsRotating = true
+        view.allowsRotating = !NorthLock.on
         view.compassView.compassVisibility = .hidden
         // My position and its heading cone; started at once only if allowed before, else by *My position*, as on Android.
         // (MapLibre's heading indicator turns location on by itself: set only when location may start.)
@@ -496,7 +666,11 @@ struct MapView: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ view: MLNMapView, context: Context) {}
+    func updateUIView(_ view: MLNMapView, context: Context) {
+        // Locked: no two-finger turn, and the map back to north (F7).
+        if view.allowsRotating == northLock { view.allowsRotating = !northLock }
+        if northLock, view.direction != 0 { view.setDirection(0, animated: true) }
+    }
 }
 
 /// The installed maps and the style the core builds over them.
@@ -611,24 +785,50 @@ enum Maps {
     }
 }
 
-/// North's needle on a map button, turned with the map (Android's compass of the map library, here in the theme).
+/// F7: the map locked with north up the screen, kept after a restart. A long press on the compass button toggles it.
+enum NorthLock {
+    static let key = "north-lock"
+    static var on: Bool { UserDefaults.standard.bool(forKey: key) }
+
+    /// Locks or unlocks, says so for a moment; locking turns the map to north (`MapView` does, as the setting changes).
+    static func toggle(_ here: Here) {
+        let now = !on
+        UserDefaults.standard.set(now, forKey: key)
+        if now { here.map?.setDirection(0, animated: true) }
+        here.show(tr(now ? "north_locked" : "north_unlocked"))
+    }
+}
+
+/// North's needle on a map button, turned with the map (Android's compass of the map library, here in the theme). A short
+/// touch brings north up; a long one locks the map (F7), shown by a ring in the accent colour. Not a `Button`: a button
+/// would act on the release of a long press too; here the long press takes the touch and the short one is not delayed.
 struct CompassButton: View {
     let direction: Double
     let palette: Palette
-    let action: () -> Void
+    let locked: Bool
+    let north: () -> Void
+    let toggle: () -> Void
+    @State private var pressed = false
 
     var body: some View {
-        Button(action: action) {
-            VStack(spacing: 0) {
-                Arrow().fill(palette.ink).frame(width: 14, height: 18)
-                Text("N").font(.system(size: Look.text, weight: .bold)).foregroundStyle(palette.ink)
-            }
-            .rotationEffect(.degrees(-direction))
-            .frame(width: Look.mapButton, height: Look.mapButton)
-            .background(palette.panel, in: Circle())
+        VStack(spacing: 0) {
+            Arrow().fill(palette.ink).frame(width: 14, height: 18)
+            Text("N").font(.system(size: Look.text, weight: .bold)).foregroundStyle(palette.ink)
         }
-        .buttonStyle(RoundTap())
+        .rotationEffect(.degrees(-direction))
+        .frame(width: Look.mapButton, height: Look.mapButton)
+        .background(palette.panel, in: Circle())
+        .overlay(Circle().strokeBorder(palette.accent, lineWidth: locked ? Look.actionsRim : 0))
+        .contentShape(Circle())
+        .opacity(pressed ? 0.6 : 1)
+        .onTapGesture(perform: north)
+        .onLongPressGesture(minimumDuration: 0.5, maximumDistance: 60, perform: toggle) { pressed = $0 }
+        .accessibilityElement()
         .accessibilityLabel(tr("ios_north"))
+        .accessibilityValue(locked ? tr("menu_north_lock") : "")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, north)
+        .accessibilityAction(named: tr("menu_north_lock"), toggle)
     }
 }
 
@@ -643,7 +843,7 @@ struct RoundTap: ButtonStyle {
 }
 
 /// The round map buttons at Android's places (D-71): zoom and My position bottom left, a row in landscape and a column in
-/// portrait; Menu, Search, Maps and the larger Actions button in a column bottom right. Equal while the theme, the
+/// portrait; Map, Menu, Search (D-112) and the larger Actions button in a column bottom right. Equal while the theme, the
 /// turn of the phone and the sheet are, whatever the map does.
 struct MapButtons: View, Equatable {
     let theme: MapTheme
@@ -668,9 +868,9 @@ struct MapButtons: View, Equatable {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             if !sheet {
                 VStack(spacing: Look.gap) {
+                    round("ic_layers", tr("map_panel_button"), palette, layers)
                     round("ic_menu", tr("menu_button"), palette, menu)
                     round("ic_search", tr("search_button"), palette, search)
-                    round("ic_layers", tr("map_panel_button"), palette, layers)
                     ActionsButton(theme: theme, action: actions)
                 }
                 .padding(Look.gap)

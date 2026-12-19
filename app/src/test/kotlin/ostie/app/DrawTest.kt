@@ -26,6 +26,7 @@ class DrawTest {
     private var redraws = 0
     private val sectors = mutableListOf<Pair<ObjectId, Sector?>>()
     private val moves = mutableListOf<Pair<ObjectId, LatLon>>()
+    private val said = mutableListOf<Int>()
 
     private val draw =
         DrawController(
@@ -46,6 +47,12 @@ class DrawTest {
                 }
 
                 override fun newName(kind: String) = if (kind == Kinds.AREA) "Area 1" else "Line 1"
+
+                override fun reach() = 20.0
+
+                override fun say(text: Int) {
+                    said += text
+                }
 
                 override fun bearing(
                     from: LatLon,
@@ -69,6 +76,190 @@ class DrawTest {
         )
 
     private fun keys(vararg codes: Int) = codes.forEach { draw.handleKey(it) }
+
+    /** Five points 100 m apart going north, saved as a line. */
+    private fun fivePointLine(): ostie.core.MapObject {
+        val start = LatLon(49.10, 6.20)
+        val five = (0..4).map { UtmProjection.destination(start, 0.0, it * 100.0) }
+        val id = ostie.core.Shapes.save(session, Kinds.LINE, "Line 1", Colours.BLUE, five)
+        return session.state().objects.getValue(id)
+    }
+
+    private fun aimAt(p: LatLon) {
+        here = p
+        draw.aim()
+    }
+
+    // As the map glides the choice is looked for at most every 50 ms: a key acts on the crosshair now.
+    @Test
+    fun F9_aKeyActsOnThePointUnderTheCrosshairNowNotAnOlderChoice() {
+        val line = fivePointLine()
+        val five = LinePath.decode(line.fields)
+        draw.startEdit(line)
+        aimAt(five[1])
+        assertEquals(1, draw.state!!.chosen)
+        // The map moved to point 3, the choice not looked for since.
+        here = five[3]
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(3, draw.state!!.edit!!.held)
+        // The same for Delete: the point under the crosshair now, here none.
+        draw.press(DrawButton.ADD)
+        here = UtmProjection.destination(five[0], 90.0, 300.0)
+        draw.press(DrawButton.DELETE)
+        assertEquals(
+            5,
+            draw.state!!
+                .edit!!
+                .points.size,
+        )
+    }
+
+    // A long shape costs nothing as the map moves: the draft is drawn again only when the edit changes, without
+    // the point held and its two sides, which are drawn with the crosshair in a small layer of their own.
+    @Test
+    fun F9_aPointHeldLeavesTheDraftAndFollowsTheCrosshairInTheLiveLayer() {
+        val line = fivePointLine()
+        val five = LinePath.decode(line.fields)
+        draw.startEdit(line)
+        aimAt(five[2])
+        val ring = editLiveFeatures(draw.state, here).features()!!
+        assertEquals(listOf("Point"), ring.map { it.geometry()!!.type() })
+        assertTrue(ring[0].getBooleanProperty("chosen"))
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        val draft = draftFeatures(draw.state).features()!!
+        // Two pieces of line, points 0-1 and 3-4, and four dots: point 2 and its sides are not there.
+        assertEquals(
+            listOf("LineString", "LineString"),
+            draft
+                .filter {
+                    it.geometry()!!.type() != "Point"
+                }.map { it.geometry()!!.type() },
+        )
+        assertEquals(4, draft.count { it.geometry()!!.type() == "Point" })
+        here = UtmProjection.destination(five[2], 90.0, 60.0)
+        val live = editLiveFeatures(draw.state, here).features()!!
+        assertEquals(listOf("LineString", "LineString", "Point"), live.map { it.geometry()!!.type() })
+        val dot = live[2].geometry() as org.maplibre.geojson.Point
+        assertEquals(here.lat, dot.latitude(), 1e-9)
+        assertEquals(here.lon, dot.longitude(), 1e-9)
+        // Put down, the line is whole again and the live layer has only the ring.
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(1, draftFeatures(draw.state).features()!!.count { it.geometry()!!.type() == "LineString" })
+        assertEquals(5, draftFeatures(draw.state).features()!!.count { it.geometry()!!.type() == "Point" })
+    }
+
+    @Test
+    fun F9_theKeysMoveDeleteAndAddPointsAndDoneWritesTheLineOnce() {
+        val line = fivePointLine()
+        val five = LinePath.decode(line.fields)
+        draw.startEdit(line)
+        // OK on a point takes it, OK again puts it at the crosshair.
+        aimAt(UtmProjection.destination(five[2], 90.0, 5.0))
+        assertEquals(2, draw.state!!.chosen)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        val to = UtmProjection.destination(five[2], 90.0, 60.0)
+        aimAt(to)
+        assertEquals(2, draw.state!!.chosen)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        // Halfway along a side, OK adds a point there.
+        aimAt(UtmProjection.destination(five[0], 0.0, 50.0))
+        assertNull(draw.state!!.chosen)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        // Delete on the last point, by Volume − to the Delete key.
+        aimAt(five[4])
+        keys(KeyEvent.KEYCODE_VOLUME_DOWN)
+        assertEquals(DrawButton.DELETE, draw.state!!.selected)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(5, draw.state!!.points.size)
+        // Nothing written yet.
+        assertEquals(
+            five,
+            LinePath.decode(
+                session
+                    .state()
+                    .objects
+                    .getValue(line.id)
+                    .fields,
+            ),
+        )
+        draw.press(DrawButton.DONE)
+        assertNull(draw.state)
+        val after = session.state().objects.getValue(line.id)
+        val points = LinePath.decode(after.fields)
+        assertEquals(5, points.size)
+        assertEquals(to.lat, points[3].lat, 1e-6)
+        assertEquals("Line 1", after.name)
+        assertEquals(Colours.BLUE, after.colour)
+    }
+
+    @Test
+    fun F9_doneWithAPointHeldKeepsItAtTheCrosshairAndBackSaysNothingIsKept() {
+        val line = fivePointLine()
+        val five = LinePath.decode(line.fields)
+        draw.startEdit(line)
+        aimAt(five[2])
+        draw.press(DrawButton.ADD)
+        val to = UtmProjection.destination(five[2], 90.0, 60.0)
+        aimAt(to)
+        keys(KeyEvent.KEYCODE_BACK)
+        assertEquals(R.string.edit_not_kept, said.last())
+        assertEquals(
+            five,
+            LinePath.decode(
+                session
+                    .state()
+                    .objects
+                    .getValue(line.id)
+                    .fields,
+            ),
+        )
+        draw.startEdit(line)
+        aimAt(five[2])
+        draw.press(DrawButton.ADD)
+        aimAt(to)
+        draw.press(DrawButton.DONE)
+        assertEquals(
+            to.lon,
+            LinePath
+                .decode(
+                    session
+                        .state()
+                        .objects
+                        .getValue(line.id)
+                        .fields,
+                )[2]
+                .lon,
+            1e-6,
+        )
+    }
+
+    @Test
+    fun F9_backLeavesTheLineAsItWasAndALineKeepsTwoPoints() {
+        val line = fivePointLine()
+        val five = LinePath.decode(line.fields)
+        draw.startEdit(line)
+        for (p in five.drop(2)) {
+            aimAt(p)
+            draw.press(DrawButton.DELETE)
+        }
+        aimAt(five[0])
+        draw.press(DrawButton.DELETE)
+        assertEquals(2, draw.state!!.points.size)
+        assertEquals(R.string.edit_line_keeps, said.last())
+        keys(KeyEvent.KEYCODE_BACK)
+        assertNull(draw.state)
+        assertEquals(R.string.edit_not_kept, said.last())
+        assertEquals(
+            five,
+            LinePath.decode(
+                session
+                    .state()
+                    .objects
+                    .getValue(line.id)
+                    .fields,
+            ),
+        )
+    }
 
     @Test
     fun F4_aSectorIsSetAtTheCrosshairFirstEdgeThenSecondAtTheRange() {

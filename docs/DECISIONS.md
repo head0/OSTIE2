@@ -716,3 +716,70 @@ Agreed by Hugo on 15/12/2026. A tester could not find how to install the app and
 4. The test builds of *Actions* keep the test key. The two do not install over each other: whoever has a test build saves their points with *Send everything*, uninstalls, installs the download and pastes them back (the guides give the steps). Notes, photos of points, the full detail of tracks, maps, sources and settings are not carried over.
 5. An empty `.nomedia` at the root of the repository keeps the pictures of an unzipped source out of Android galleries.
 6. Google's developer verification of apps installed outside the Play Store is to cover every install source from 2027; no date was given for France or Luxembourg on 15/12/2026. It is not built for now; a free *limited distribution* account (up to 50 devices, no identity paper) exists if it comes to that.
+
+### D-108 — Climb and profile along a line, north lock, measures that stay; *Stand* leaves the menu · accepted · 16/12/2026
+
+**Context:** only the straight measure shows the climb and the profile; a measure is lost, or kept as a plain line with no circles, when the next one starts. D-107 is taken by the Android download (#108).
+**Choice (Hugo, "mets les deux lots dans OSTIE 2"):** two blocks, on both phones.
+
+1. **F7.** The sheet of a line, and of a recorded track, gives the climb and the descent along it and its elevation profile, next to its length and walking time. Where the relief does not cover the whole line, the app says so and gives no figure. A long press on the compass locks the map with north up the screen, in portrait and in landscape; another one unlocks it.
+2. **F8.** A measure can be placed and stays on the map with its circles while another is made; several at once. It can be tied to a point. Placed measures are kept apart from points. *Stand* leaves the short menu: every point already has *Rings* and *Sector*.
+
+**What it changes:** D-102's *Stand* entry in the short menu. Recording a track does not change.
+**Open, to settle before F8:** what tying means when the point is moved or deleted, whether *Stand* stays in *All actions*, and the circles' distances offered.
+
+### D-109 — A drawn line can be edited; no drawing with a finger · accepted · 16/12/2026
+
+**Choice (Hugo):**
+
+1. **F9**, after F8: the points of a line already drawn can be changed ("pouvoir modifier une ligne aussi").
+2. Drawing a line freehand, with a finger, is left aside: a finger already moves the map, so it needs a mode of its own, and Hugo finds that too complicated ("trop compliqué, on laisse de côté"). It is in the backlog.
+
+**Proposed by the orchestrator, for Hugo to correct:** editing is done at the crosshair, with no drag: move, delete or add a point, go on from the end, undo, done. Areas get the same. Recorded tracks are not edited.
+
+### D-110 — Missions carry itineraries of three kinds · accepted · 16/12/2026
+
+**Context:** D-76 drew a mission as a name, one route and its points, prepared then followed. Hugo described on 16/12/2026 what he wants of an itinerary, and chose to have it in OSTIE ("dans ostie").
+**Choice (Hugo):**
+
+1. Three kinds of itinerary: **main**, the way planned; **alternative**, another way to the destination; **return / exit**, the way to a known fallback point.
+2. For each: total distance, climb and descent, an estimated time that can be adjusted, waypoints, difficulties of the ground, following it in reverse, and whether the maps it needs are on the phone.
+3. Several can be prepared in advance without starting any.
+
+**Proposed by the orchestrator, to settle with Hugo when F5 is designed:** a line style per kind; a pace for the time (slow, normal, fast); difficulties as the steep parts worked out from the relief, streams crossed if the map's data allows it, and notes the user puts along the way, since the app cannot know the state of a path; a *Fallback* button while following, in a straight line to the return itinerary, as the app computes no route before R1.
+**What it changes:** D-76's mission of one route. F5 and F6 come after F9, since a way has to be corrected to be prepared well; they are designed first, then built, and may take more than two blocks.
+
+### D-111 — F8 settled; two new symbols, Base and Camp · accepted · 16/12/2026
+
+**Context:** D-108 left three points open before F8. Hugo accepted the orchestrator's three answers ("lance") and added two symbols.
+**Choice (Hugo):**
+
+1. A placed measure tied to a point follows it when the point is moved. When the point is deleted the measure stays, no longer tied.
+2. *Stand* leaves the short menu and *All actions*. The *Hide* symbol of the hunt stays, and every point keeps *Rings* and *Sector*.
+3. The circles of a placed measure offer the same sets as a point's rings, from 50 m to 1 km, and the automatic spacing of today's measure for long distances.
+4. Two symbols for points: a house, **Base**, and a tent, **Camp**, the same words in both languages, on both phones.
+
+**What it changes:** closes the open part of D-108; D-102's *Stand* entry goes everywhere.
+
+### D-112 — The round buttons on the right: Map, Menu, Search, then Actions · accepted · 16/12/2026
+
+**Choice (Hugo, on a screenshot of his iPhone):** from top to bottom, the column of round buttons is **Map** (the stacked sheets), **Menu**, **Search**, then the orange **Actions** button, which stays at the bottom. Before: Menu, Search, Map, Actions. The same on both phones, portrait and landscape.
+
+**What it changes:** the order only; what each button does, its size and its gamepad letter stay.
+
+### D-113 — The mission design is accepted, with two additions · accepted · 19/12/2026
+
+**Context:** D-110 asked for a design before any code. It is drawn ([`DESIGN-missions.md`](DESIGN-missions.md), 30 pictures); Hugo saw it and said to build it ("oui fait le bloc").
+**Choice (Hugo):**
+
+1. The design as drawn, with its twelve picks: an itinerary is one of the user's lines; the words *Principal*, *Variante*, *Repli*; *Missions* first in the short menu.
+2. Added: **the latest time to turn back**, so as to be back before dark, shown before leaving and while following ("rajoute l'heure limite").
+3. Added: **the mission banner can be tucked to the side** by a small arrow, and comes back by the same arrow ("une petite flèche et ça se range, tu recliques sur la flèche ça ressort").
+
+**Proposed by the orchestrator, not objected to:** *off the way* at 100 m, not 50, since the Galaxy S7's position wanders under trees; the track recorded with the screen off on Android (block 2) before the block that follows a mission (F6a), since a mission of several hours cannot be followed with the screen on.
+**What it changes:** F5 and F6 are built in the order F5a, F5b, block 2, F6a, F6b, F6c.
+
+### D-114 — A screen that explains the app, at first start and in the settings · accepted · 19/12/2026
+
+**Choice (Hugo):** a screen shown the first time the app starts, and readable again from the settings, which explains everything: the tools and the menus. Both phones. It is built last, after the missions, in a session of its own.
+**What it changes:** one more block at the end of the plan (G1).

@@ -22,6 +22,8 @@ import ostie.core.Fields
 import ostie.core.Kinds
 import ostie.core.LinePath
 import ostie.core.MapObject
+import ostie.core.ObjectId
+import ostie.core.PlacedMeasures
 import ostie.core.PointRings
 import ostie.core.PointSector
 import ostie.core.PointSymbols
@@ -32,6 +34,7 @@ import ostie.core.grid.LatLon
 import ostie.core.grid.RangeRings
 import ostie.core.grid.UtmProjection
 import ostie.core.map.MapNight
+import ostie.core.search.Search
 import android.graphics.Color as AndroidColor
 
 // What OSTIE draws on top of the map: each thing is a source named `id` and a layer `id-layer`.
@@ -304,6 +307,7 @@ fun Style.pointFeatures(
 
 private const val COLOUR = "colour"
 private const val HALO = "halo"
+private const val CHOSEN = "chosen"
 private const val RING_LABEL = "label"
 private const val SHAPE_NAME = "name"
 
@@ -368,6 +372,119 @@ fun Style.addPointRings(
     )
 }
 
+private const val PLACED_PART = "part"
+private const val PLACED_LINE = "line"
+private const val PLACED_RING = "ring"
+private const val PLACED_DOT = "dot"
+private const val PLACED_LABEL = "label"
+
+/**
+ * The measures placed on the map (F8): for each, its line from the start to the other end, a dot at the start, its
+ * circles with their distance at the top, the length of the line at its middle. [objects] tell where a tied one starts.
+ */
+fun placedFeatures(
+    measures: List<MapObject>,
+    objects: Map<ObjectId, MapObject>,
+): FeatureCollection =
+    FeatureCollection.fromFeatures(
+        measures.flatMap { o ->
+            val from = PlacedMeasures.start(o, objects) ?: return@flatMap emptyList()
+            val to = PlacedMeasures.end(o)
+
+            fun part(
+                geometry: org.maplibre.geojson.Geometry,
+                part: String,
+                label: String? = null,
+            ) = Feature.fromGeometry(geometry).apply {
+                addStringProperty(PLACED_PART, part)
+                label?.let { addStringProperty(RING_LABEL, it) }
+            }
+
+            fun at(p: LatLon) = Point.fromLngLat(p.lon, p.lat)
+            listOfNotNull(
+                part(at(from), PLACED_DOT),
+                to?.let { part(LineString.fromLngLats(listOf(at(from), at(it))), PLACED_LINE) },
+                to?.let {
+                    val middle = LatLon((from.lat + it.lat) / 2, (from.lon + it.lon) / 2)
+                    part(at(middle), PLACED_LABEL, Search.distanceText(UtmProjection.distanceMeters(from, it)))
+                },
+            ) +
+                PlacedMeasures.rings(o).flatMap { r ->
+                    val top = UtmProjection.destination(from, 0.0, r.toDouble())
+                    listOf(
+                        part(
+                            LineString.fromLngLats(RangeRings.ring(from, r.toDouble()).map(::at)),
+                            PLACED_RING,
+                        ),
+                        part(at(top), PLACED_LABEL, PointRings.text(listOf(r))),
+                    )
+                }
+        },
+    )
+
+private fun partIs(part: String) = Expression.eq(Expression.get(PLACED_PART), Expression.literal(part))
+
+/** Under the points, over the lines and rings: teal on a white casing, see `MapColours.PLACED`; through `ink`. */
+fun Style.addPlacedMeasures(
+    id: String,
+    features: FeatureCollection,
+) {
+    addSource(GeoJsonSource(id, features))
+    addLayer(
+        LineLayer("$id-rings-casing", id)
+            .withProperties(
+                PropertyFactory.lineColor(ink(MapColours.WHITE)),
+                PropertyFactory.lineWidth(MapColours.PLACED_RING_CASING),
+            ).withFilter(partIs(PLACED_RING)),
+    )
+    addLayer(
+        LineLayer("$id-rings", id)
+            .withProperties(
+                PropertyFactory.lineColor(ink(MapColours.PLACED)),
+                PropertyFactory.lineWidth(MapColours.PLACED_RING_WIDTH),
+                PropertyFactory.lineDasharray(arrayOf(MapColours.PLACED_RING_DASH, MapColours.PLACED_RING_GAP)),
+            ).withFilter(partIs(PLACED_RING)),
+    )
+    addLayer(
+        LineLayer("$id-casing", id)
+            .withProperties(
+                PropertyFactory.lineColor(ink(MapColours.WHITE)),
+                PropertyFactory.lineWidth(MapColours.PLACED_CASING_WIDTH),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+            ).withFilter(partIs(PLACED_LINE)),
+    )
+    addLayer(
+        LineLayer("$id-layer", id)
+            .withProperties(
+                PropertyFactory.lineColor(ink(MapColours.PLACED)),
+                PropertyFactory.lineWidth(MapColours.PLACED_WIDTH),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+            ).withFilter(partIs(PLACED_LINE)),
+    )
+    addLayer(
+        CircleLayer("$id-dot", id)
+            .withProperties(
+                PropertyFactory.circleRadius(MapColours.PLACED_DOT_RADIUS),
+                PropertyFactory.circleColor(ink(MapColours.PLACED)),
+                PropertyFactory.circleStrokeColor(ink(MapColours.WHITE)),
+                PropertyFactory.circleStrokeWidth(MapColours.PLACED_DOT_RING),
+            ).withFilter(partIs(PLACED_DOT)),
+    )
+    addLayer(
+        SymbolLayer("$id-labels", id)
+            .withProperties(
+                PropertyFactory.textField(Expression.get(RING_LABEL)),
+                PropertyFactory.textFont(arrayOf("NotoSans-Regular")),
+                PropertyFactory.textSize(MapColours.POINT_RING_TEXT_SIZE),
+                PropertyFactory.textColor(ink(MapColours.PLACED)),
+                PropertyFactory.textHaloColor(ink(MapColours.WHITE)),
+                PropertyFactory.textHaloWidth(MapColours.GRID_NUMBER_HALO),
+                PropertyFactory.textAnchor(Property.TEXT_ANCHOR_BOTTOM),
+                PropertyFactory.textAllowOverlap(true),
+            ).withFilter(partIs(PLACED_LABEL)),
+    )
+}
+
 private fun shapeFeature(
     points: List<LatLon>,
     area: Boolean,
@@ -400,19 +517,58 @@ fun shapeFeatures(shapes: List<MapObject>): FeatureCollection =
         },
     )
 
-/** The shape being drawn, with a dot on each of its points so that the first one shows too. */
+private fun draftDot(
+    p: LatLon,
+    colour: String,
+    chosen: Boolean = false,
+) = Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply {
+    addStringProperty(COLOUR, ink(colourHex(colour)))
+    addStringProperty(HALO, ink(MapColours.WHITE))
+    if (chosen) addBooleanProperty(CHOSEN, true)
+}
+
+/**
+ * The shape being drawn, with a dot on each of its points so that the first one shows too. F9, edited: drawn
+ * again only when the edit changes, so that a long shape costs nothing as the map moves; without the point held
+ * and its two sides, which [editLiveFeatures] draws with the crosshair. An area has no fill while a point is held.
+ */
 fun draftFeatures(d: Drawing?): FeatureCollection {
     if (d == null) return FeatureCollection.fromFeatures(emptyList())
+    val points = d.edit?.points ?: d.points
+    val held = d.edit?.held?.takeIf { it in points.indices }
     // F4: the edges set so far are dots; the sector itself is drawn by [sectorFeatures].
-    val line = if (d.sector) null else shapeFeature(d.points, d.area, d.colour)
-    val dots =
-        d.points.map { p ->
-            Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply {
-                addStringProperty(COLOUR, ink(colourHex(d.colour)))
-                addStringProperty(HALO, ink(MapColours.WHITE))
-            }
+    val lines =
+        when {
+            d.sector -> emptyList()
+            held == null -> listOf(shapeFeature(points, d.area, d.colour))
+            // The rest of an area, an open chain from the point after the one held round to the one before it.
+            d.area -> listOf(shapeFeature(points.drop(held + 1) + points.take(held), false, d.colour))
+            else -> listOf(points.take(held), points.drop(held + 1)).map { shapeFeature(it, false, d.colour) }
         }
-    return FeatureCollection.fromFeatures(listOfNotNull(line) + dots)
+    val dots = points.filterIndexed { i, _ -> i != held }.map { draftDot(it, d.colour) }
+    return FeatureCollection.fromFeatures(lines.filterNotNull() + dots)
+}
+
+/** F9: what moves with the crosshair, small: the point held there with its two sides, else the ring of the point chosen. */
+fun editLiveFeatures(
+    d: Drawing?,
+    crosshair: LatLon?,
+): FeatureCollection {
+    val e = d?.edit ?: return FeatureCollection.fromFeatures(emptyList())
+    val held = e.held?.takeIf { it in e.points.indices }
+    val features =
+        if (held != null && crosshair != null) {
+            val before = e.points.getOrNull(held - 1) ?: e.points.last().takeIf { e.area }
+            val after = e.points.getOrNull(held + 1) ?: e.points.first().takeIf { e.area }
+            listOfNotNull(
+                before?.let { shapeFeature(listOf(it, crosshair), false, d.colour) },
+                after?.let { shapeFeature(listOf(crosshair, it), false, d.colour) },
+                draftDot(crosshair, d.colour, chosen = true),
+            )
+        } else {
+            listOfNotNull(d.chosen?.let { e.points.getOrNull(it) }?.let { draftDot(it, d.colour, chosen = true) })
+        }
+    return FeatureCollection.fromFeatures(features)
 }
 
 /**
@@ -551,6 +707,21 @@ fun Style.addShapes(
                 PropertyFactory.textHaloWidth(MapColours.GRID_NUMBER_HALO),
             ).withFilter(polygon),
     )
+    // F9: the point chosen, a wide ring round its dot in the shape's colour, over a white casing.
+    for ((layer, width, colour) in listOf(
+        Triple("$id-chosen-casing", MapColours.EDIT_CHOSEN_RING + 2 * MapColours.DOT_RING, HALO),
+        Triple("$id-chosen", MapColours.EDIT_CHOSEN_RING, COLOUR),
+    )) {
+        addLayer(
+            CircleLayer(layer, id)
+                .withProperties(
+                    PropertyFactory.circleRadius(MapColours.EDIT_CHOSEN_RADIUS),
+                    PropertyFactory.circleOpacity(0f),
+                    PropertyFactory.circleStrokeWidth(width),
+                    PropertyFactory.circleStrokeColor(Expression.get(colour)),
+                ).withFilter(Expression.has(CHOSEN)),
+        )
+    }
     addLayer(
         CircleLayer("$id-dots", id)
             .withProperties(
