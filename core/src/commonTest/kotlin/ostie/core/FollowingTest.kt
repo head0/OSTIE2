@@ -33,7 +33,7 @@ class FollowingTest {
     }
 
     @Test
-    fun `off the way begins beyond 100 m, not before`() {
+    fun `off the way begins beyond 100 m and not before`() {
         assertFalse(Following.offTheWay(assertNotNull(Following.locate(path, at(0.005, 90.0)))))
         assertTrue(Following.offTheWay(assertNotNull(Following.locate(path, at(0.005, 110.0)))))
     }
@@ -63,7 +63,7 @@ class FollowingTest {
     }
 
     @Test
-    fun `at the start of a loop one is at its start, not at its end`() {
+    fun `at the start of a loop one is at its start and not at its end`() {
         // About 1.1 km north, 0.9 km east, back south, back west: ends where it starts.
         val loop =
             path +
@@ -83,7 +83,7 @@ class FollowingTest {
     }
 
     @Test
-    fun `the point 100 m ahead follows the bends, and stops at the end`() {
+    fun `the point 100 m ahead follows the bends and stops at the end`() {
         val p = Following.locate(path, at(0.002))!!
         val ahead = Following.ahead(path, p)
         assertTrue(abs(UtmProjection.distanceMeters(p.nearest, ahead) - Following.AHEAD_METRES) < 2.0)
@@ -100,7 +100,7 @@ class FollowingTest {
     }
 
     @Test
-    fun `the end is reached within 30 m of it, on the way`() {
+    fun `the end is reached within 30 m of it on the way`() {
         assertTrue(Following.arrived(path, Following.locate(path, at(0.0098))!!))
         assertFalse(Following.arrived(path, Following.locate(path, at(0.008))!!))
         assertFalse(Following.arrived(path, Following.locate(path, at(0.0099, 500.0))!!))
@@ -131,7 +131,7 @@ class FollowingTest {
     }
 
     @Test
-    fun `the time left is the walking of what is left, at the pace`() {
+    fun `the time left is the walking of what is left at the pace`() {
         val d = (0..44).map { it * 25.0 }
         val flat = PathRelief.Along(d.map { 0.0 }, d, Terrain.Climb(0.0, 0.0), 1100.0)
         val all = Following.minutesLeft(flat, 0.0, Pace.NORMAL)
@@ -152,7 +152,7 @@ class FollowingTest {
     }
 
     @Test
-    fun `the state of following is written and read as a line, and refuses the rest`() {
+    fun `the state of following is written and read as a line and refuses the rest`() {
         val s = Following.State(ObjectId("m1"), ObjectId("l1"), reversed = true, startedAt = 1_797_724_800_000L)
         assertEquals(s, Following.State.read(s.write()))
         assertNull(Following.State.read(""))
