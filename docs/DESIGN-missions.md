@@ -51,6 +51,20 @@ What the app does differently from the drawings, and why:
 - The kind of a line changes at each press, and never takes a line out of the mission: a line that becomes the main trades places with the old main, which takes the kind and the place the line had (`Missions.setKind`), and a short message says so. *Add an itinerary* still replaces the main, since its line says so (*there is one already: replace it*).
 - The leaving day and time change by − and + (a day, a quarter of an hour), the keys left and right doing the same on the line selected. With no time set, *Before you go* takes the next quarter hour.
 
+## As built in F6a
+
+What the app does differently from the drawings, and why:
+
+- **Off the way at 100 m, the latest time to turn back and the banner that tucks** are as D-113 says. The tab is a small arrow on the right of the banner (pointing left to tuck, right to bring back); tucked, only the tab stays, at the left edge. While tucked, the tab turns red (the colour of errors) while you are off the way, and once the latest time to turn back or to leave the end is past, so that a tucked banner never hides the alarm; nothing else about it changes.
+
+- **The banner's lines** are the kind and the bearing of the way about 100 m ahead (the arrow turns with it), a *Turned back* line after a turn back, the next point and its distance along the way, what is left and its walking time, *Back* and the end of daylight, then the latest time (shown only on the main, forward, worked out from the time *Start* was touched): *Turn back by …* when the whole main does not fit, *Leave the end by …* when it does (the same words as *Before you go*: the time to leave the end of the main, by the return when there is one); both turn red once past.
+ *Back* is now plus what is left plus the first return when following the main, and now plus what is left alone on any other way. Everything that needs the relief (times, *Back*, the latest time to turn back) is missing where the relief does not cover the way; the distances stay.
+- **The mission panel while following** has one line for each itinerary (✓ on the one followed, how far it is from you), then *Turn back* and *End the mission*. Following the *Alternative* or the *Return* is the same thing as following any way: off it, the banner points to its nearest point and a dashed line joins you to it (no routing). *Turn back* toggles: the same itinerary the other way from where you are, the progress counted from the new start of the way; touched again it goes back to the planned way. In landscape the last two lines are under a scroll.
+- **The end:** within 30 m of the end of the itinerary followed the banner says so and does nothing else; *End the mission* stops the track and shows what was walked (the length of the track), the time since *Start*, the time, and the track kept as *mission · date*. A track already recording at *Start* is renamed, not started again, and its whole length counts; *End the mission* stops it.
+- **Go there** hides the mission banner while it runs (pick 10) and brings it back.
+- **After a kill of the process**, the mission is followed again when the app opens: the phone keeps the mission, the itinerary, the direction and the start time in the small file `files/following`, next to the track's `files/recording`. It is not in the session and not in any format shared between phones. Following does not depend on the track: stopping the track by hand leaves the mission followed. While the app is not on screen nothing is shown; the track goes on in the service.
+- **Where you are on a way** is the nearest point of it. A way that passes twice by the same ground (out and back) keeps the progress made: among the places within 10 m of the nearest, the one closest to the distance already done is taken.
+
 ## What is reused as it is
 
 | Need | Already in the app |

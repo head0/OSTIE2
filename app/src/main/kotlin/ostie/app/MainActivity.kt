@@ -59,6 +59,7 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.FeatureCollection
 import ostie.core.Colours
 import ostie.core.Fields
+import ostie.core.Following
 import ostie.core.ItineraryKind
 import ostie.core.Kinds
 import ostie.core.LinePath
@@ -104,6 +105,8 @@ import ostie.core.search.Place
 import ostie.core.search.Search
 import ostie.core.sky.DEFAULT_HUNTING_OFFSET
 import java.io.File
+import java.text.DateFormat
+import java.util.Date
 import kotlin.math.hypot
 import kotlin.math.round
 import kotlin.math.roundToInt
@@ -134,6 +137,13 @@ class MainActivity : ComponentActivity() {
     // Where the sun and moon are computed, to about a kilometre so as not to compute at every movement.
     private var skyPlace by mutableStateOf<SkyPlace?>(null)
     private var navTarget by mutableStateOf<LatLon?>(null)
+
+    /** The mission being followed (F6a); its file keeps it across a kill of the process. */
+    private val follower by lazy {
+        Follower(File(filesDir, "following"), {
+            session
+        }, ::alongPath, { at, day -> library.missions.dark(at, day) }, ::magneticBearing)
+    }
 
     /** Where the top of the screen points, in degrees from magnetic north; `null` without a compass. */
     private var heading by mutableStateOf<Int?>(null)
@@ -220,6 +230,13 @@ class MainActivity : ComponentActivity() {
         // The map narrows beside a side panel (block I3): the grid numbers follow its new edges.
         mapView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateGrid() }
 
+        // Following goes on after the process was killed (F6a): the banner comes back with the first fix.
+        follower.onGone = {
+            toast(getString(R.string.follow_gone), Toast.LENGTH_LONG)
+            followChanged()
+        }
+        follower.restore()
+        followUpdate()
         setContent {
             CompositionLocalProvider(LocalGamepad provides gamepad) {
                 MapScreen(
@@ -233,6 +250,11 @@ class MainActivity : ComponentActivity() {
                     onGoToHit = ::goToHit,
                     onCloseSearch = { search = null },
                     nav = navInfo(),
+                    follow = follower.info,
+                    followArrow = follower.info?.bearing?.let { b -> heading?.let { h -> (b - h).toFloat() } },
+                    followTucked = follower.tucked,
+                    onTuckFollow = { follower.tucked = !follower.tucked },
+                    onOpenFollow = { library.show(MissionScreen.Following, 0) },
                     onRecenter = ::recenter,
                     onOpenFormats = ::openFormats,
                     measure = measure,
@@ -425,7 +447,7 @@ class MainActivity : ComponentActivity() {
             updateGrid()
             // Tracks, then the lines and areas drawn by hand, then the points on top (block L1).
             it.addTracks(TRACKS_SOURCE, trackFeatures())
-            it.addShapes(SHAPES_SOURCE, shapeFeatures(shapes(), ways()))
+            it.addShapes(SHAPES_SOURCE, shapeFeatures(shapes(), ways(), follower.info?.line))
             it.addShapes(DRAFT_SOURCE, draftFeatures(draw.state))
             it.addShapes(EDIT_LIVE_SOURCE, editLiveFeatures(draw.state, crosshair()))
             it.addSectors(SECTORS_SOURCE, sectorsNow(), resources.displayMetrics.density)
@@ -441,6 +463,13 @@ class MainActivity : ComponentActivity() {
             )
             it.addMeasure(MEASURE_SOURCE)
             updateMeasure()
+            it.addLine(
+                FOLLOW_SOURCE,
+                MapColours.FOLLOW_GUIDE,
+                MapColours.FOLLOW_GUIDE_WIDTH,
+                lineFeatures(listOfNotNull(follower.info?.guide?.takeIf { g -> g.size > 1 })),
+                arrayOf(MapColours.WAY_DASH, MapColours.WAY_GAP),
+            )
             it.addTarget(TARGET_SOURCE, navTarget)
             it.addMe(ME_SOURCE, resources.displayMetrics.density)
             moveMe()
@@ -737,6 +766,8 @@ class MainActivity : ComponentActivity() {
     private val askLocation =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) startLocation()
+            // Refused: the mission's track name must not stay for the next track started by hand.
+            if (!granted) trackName = null
             // A track waiting for the position goes on off screen too.
             if (granted) {
                 if (trackWhenAllowed) {
@@ -756,6 +787,7 @@ class MainActivity : ComponentActivity() {
             if (first) updateCompass()
             updateFromMe()
             myLocation?.let(track::record)
+            followUpdate()
         }
 
     private val compass by lazy {
@@ -837,17 +869,28 @@ class MainActivity : ComponentActivity() {
     /** The last paths read, by their path rounded to about 10 m: a path is read once, not each frame. */
     private val walks = LinkedHashMap<List<Pair<Int, Int>>, PathRelief.Along?>()
 
+    /** When a path found outside the relief was read: such a `null` is read again after [NO_RELIEF_RETRY_MS], the files may not have been ready. */
+    private val noRelief = HashMap<List<Pair<Int, Int>>, Long>()
+
     /**
      * Climb, descent and profile along [path], read on the path itself (F7, `PathRelief`); `null` where the relief does not cover
      * the whole way. May run off the main thread (a track's sheet).
      */
     private fun alongPath(path: List<LatLon>): PathRelief.Along? {
         val key = path.map { (it.lat * 10_000).roundToInt() to (it.lon * 10_000).roundToInt() }
-        synchronized(walks) { if (key in walks) return walks[key] }
+        val now = System.currentTimeMillis()
+        synchronized(walks) {
+            if (key in walks &&
+                (walks[key] != null || now - (noRelief[key] ?: 0L) < NO_RELIEF_RETRY_MS)
+            ) {
+                return walks[key]
+            }
+        }
         val read = PathRelief.along(path, stack::elevation)
         synchronized(walks) {
             if (walks.size >= WALKS_KEPT) walks.remove(walks.keys.first())
             walks[key] = read
+            if (read == null) noRelief[key] = now else noRelief.remove(key)
         }
         return read
     }
@@ -977,6 +1020,69 @@ class MainActivity : ComponentActivity() {
     /** The track starts once the position is allowed, without a second press. */
     private var trackWhenAllowed = false
 
+    /** The name the next track takes: the mission's, when *Start* began it (F6a). */
+    private var trackName: String? = null
+
+    // --- Following a mission (F6a) ---
+
+    /** Works the banner out from the last fix and draws the line to the way again. */
+    private fun followUpdate() {
+        if (follower.state == null) return
+        val before = follower.info?.guide
+        follower.update(myLocation, System.currentTimeMillis())
+        if (follower.info?.guide != before) {
+            map
+                ?.style
+                ?.getSourceAs<GeoJsonSource>(FOLLOW_SOURCE)
+                ?.setGeoJson(lineFeatures(listOfNotNull(follower.info?.guide?.takeIf { g -> g.size > 1 })))
+        }
+    }
+
+    private fun followChanged() {
+        followUpdate()
+        refreshShapes()
+    }
+
+    /** *Start*: follows the main itinerary, and records the track under the mission's name and the date. */
+    private fun startMission(id: ObjectId) {
+        val name = library.missions.mission(id)?.name ?: return
+        if (!follower.start(id, System.currentTimeMillis())) return
+        val named =
+            getString(R.string.follow_track_name, name, DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date()))
+        if (track.recording) {
+            track.id?.let { session.update(it, mapOf(Fields.NAME to named)) }
+        } else {
+            trackName = named
+            toggleTrack()
+        }
+        library.close()
+        follower.tucked = false
+        updateCompass()
+        followChanged()
+        toast(getString(R.string.follow_started, name))
+    }
+
+    /** Ends the mission: the track is kept, and the summary shown. */
+    private fun endMission() {
+        val s = follower.state ?: return
+        val name =
+            follower
+                .way()
+                ?.first
+                ?.name
+                .orEmpty()
+        val now = System.currentTimeMillis()
+        val walked = track.recordingLine()?.let { Following.length(it) }
+        val saved = track.current?.let { session.state().objects[it]?.name }
+        if (track.recording) {
+            keeper.stop()
+            stopService(Intent(this, TrackService::class.java))
+        }
+        follower.end()
+        followChanged()
+        library.show(MissionScreen.Done(name, walked, ((now - s.startedAt) / MINUTE_MS).toInt(), now, saved), 0)
+    }
+
     /** Starts recording where I go, as a new track of the session, or stops. */
     private fun toggleTrack() {
         if (track.recording) {
@@ -996,7 +1102,8 @@ class MainActivity : ComponentActivity() {
                 .state()
                 .objects.values
                 .count { it.kind == Kinds.TRACK } + 1
-        keeper.start(getString(R.string.track_name, count), myLocation)
+        keeper.start(trackName ?: getString(R.string.track_name, count), myLocation)
+        trackName = null
         // Toasts wait for each other: while asking, only the reason, shown with the question.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -1298,6 +1405,14 @@ class MainActivity : ComponentActivity() {
                     mission: ObjectId,
                     line: MapObject,
                 ) = startEdit(line) { reopen { library.missions.openWay(mission, line.id) } }
+
+                override val follower: Follower get() = this@MainActivity.follower
+
+                override fun startMission(mission: ObjectId) = this@MainActivity.startMission(mission)
+
+                override fun endMission() = this@MainActivity.endMission()
+
+                override fun followChanged() = this@MainActivity.followChanged()
 
                 override fun mapsCover(place: LatLon) = stack.covers(place)
 
@@ -2022,7 +2137,20 @@ class MainActivity : ComponentActivity() {
 
     private fun refreshShapes() {
         val style = map?.style ?: return
-        style.getSourceAs<GeoJsonSource>(SHAPES_SOURCE)?.setGeoJson(shapeFeatures(shapes(), ways()))
+        style
+            .getSourceAs<GeoJsonSource>(
+                SHAPES_SOURCE,
+            )?.setGeoJson(shapeFeatures(shapes(), ways(), follower.info?.line))
+        style.getSourceAs<GeoJsonSource>(FOLLOW_SOURCE)?.setGeoJson(
+            lineFeatures(
+                listOfNotNull(
+                    follower.info?.guide?.takeIf { g ->
+                        g.size >
+                            1
+                    },
+                ),
+            ),
+        )
         style.getSourceAs<GeoJsonSource>(DRAFT_SOURCE)?.setGeoJson(draftFeatures(draw.state))
         style.getSourceAs<GeoJsonSource>(EDIT_LIVE_SOURCE)?.setGeoJson(editLiveFeatures(draw.state, crosshair()))
         style.getSourceAs<GeoJsonSource>(SECTORS_SOURCE)?.setGeoJson(sectorsNow())
@@ -2251,6 +2379,7 @@ class MainActivity : ComponentActivity() {
         const val SECTORS_SOURCE = "ostie-point-sectors"
 
         const val WALKS_KEPT = 16
+        private const val NO_RELIEF_RETRY_MS = 10_000L
         const val POINT_REACH_DP = 24
 
         // See on the map: a track shorter than this is shown like a point; the margin around a longer one.
@@ -2278,6 +2407,8 @@ class MainActivity : ComponentActivity() {
         const val DEFAULT_RING_STEP_M = 100.0
         const val METERS_PER_DEGREE = 111_320.0
         const val TARGET_SOURCE = "ostie-target"
+        const val FOLLOW_SOURCE = "ostie-follow"
+        private const val MINUTE_MS = 60_000L
         const val FRAME_PADDING_PX = 32
         const val MAX_HITS = 20
         const val COMPASS_DP = 44

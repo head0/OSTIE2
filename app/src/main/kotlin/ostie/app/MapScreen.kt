@@ -100,6 +100,11 @@ fun MapScreen(
     onGoToHit: (Int) -> Unit,
     onCloseSearch: () -> Unit,
     nav: NavInfo?,
+    follow: FollowInfo?,
+    followArrow: Float?,
+    followTucked: Boolean,
+    onTuckFollow: () -> Unit,
+    onOpenFollow: () -> Unit,
     onRecenter: () -> Unit,
     onOpenFormats: () -> Unit,
     measure: MeasureInfo?,
@@ -220,9 +225,13 @@ fun MapScreen(
                 // In portrait the readout takes the width of the top: the pills go under it.
                 if (!panelOpen && !landscape) SkyPills(sky, skyPlace, Alignment.Start)
                 // The activity lines side by side.
-                if (!panelOpen && (nav != null || measure != null)) {
+                if (!panelOpen && (nav != null || follow != null || measure != null)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (nav != null) NavPanel(nav, readout.angles)
+                        // Go there pauses the mission's guiding: one banner at a time (design, pick 10).
+                        if (nav == null && follow != null) {
+                            FollowBanner(follow, followArrow, readout.angles, followTucked, onTuckFollow, onOpenFollow)
+                        }
                         // In landscape the measure panel stands at the right of the crosshair, below.
                         if (measure != null && !landscape) MeasurePanel(measure, terrain, readout.angles)
                     }

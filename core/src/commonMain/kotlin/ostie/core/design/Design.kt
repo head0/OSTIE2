@@ -316,6 +316,12 @@ object MapColours {
     const val WAY_GAP = 1.5f
     const val WAY_DOT = 0.5f
     const val CASING_WIDTH = 8f
+
+    /** F6a: the way followed is drawn thicker; the line from me to its nearest point, dashed, in red like the notice. */
+    const val FOLLOWED_WIDTH = 6f
+    const val FOLLOW_GUIDE = "#C0392B"
+    const val FOLLOW_GUIDE_WIDTH = 3f
+
     const val CASING_OPACITY = 0.9f
     const val AREA_FILL = 0.18f
     const val DRAFT_DOT_RADIUS = 5f

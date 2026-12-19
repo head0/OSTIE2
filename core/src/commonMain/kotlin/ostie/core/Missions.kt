@@ -336,7 +336,7 @@ object Missions {
     ) = session.update(mission, lists.entries.associate { (k, ids) -> k.field to ids.joinToString(" ") { it.value } })
 
     /** Where [p] falls on the side a-b (0 to 1) and how far from it, in metres, on a flat piece of map round [p]. */
-    private fun onSide(
+    internal fun onSide(
         p: LatLon,
         a: LatLon,
         b: LatLon,

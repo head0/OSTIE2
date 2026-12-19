@@ -312,6 +312,7 @@ private const val CHOSEN = "chosen"
 private const val RING_LABEL = "label"
 private const val SHAPE_NAME = "name"
 private const val WAY = "way"
+private const val FOLLOWED = "followed"
 
 /** The rings kept on the points (F3, D-91 point 6): each circle, and its distance at its top. */
 fun ringFeatures(points: List<MapObject>): FeatureCollection =
@@ -493,6 +494,7 @@ private fun shapeFeature(
     colour: String,
     name: String? = null,
     way: ItineraryKind? = null,
+    followed: Boolean = false,
 ): Feature? {
     val lngLats = points.map { Point.fromLngLat(it.lon, it.lat) }
     val geometry =
@@ -504,6 +506,7 @@ private fun shapeFeature(
     return Feature.fromGeometry(geometry).apply {
         if (area && name != null) addStringProperty(SHAPE_NAME, name)
         if (way != null && way != ItineraryKind.MAIN) addStringProperty(WAY, way.field)
+        if (followed) addBooleanProperty(FOLLOWED, true)
         addStringProperty(COLOUR, ink(colourHex(colour)))
         // A pale edge under a dark line, a dark one under a pale line: readable over the map and over a photo.
         addStringProperty(
@@ -517,6 +520,7 @@ private fun shapeFeature(
 fun shapeFeatures(
     shapes: List<MapObject>,
     ways: Map<ObjectId, ItineraryKind>,
+    followed: ObjectId? = null,
 ): FeatureCollection =
     FeatureCollection.fromFeatures(
         shapes.mapNotNull {
@@ -526,6 +530,7 @@ fun shapeFeatures(
                 it.colour,
                 it.fields[Fields.NAME],
                 ways[it.id],
+                it.id == followed,
             )
         },
     )
@@ -698,17 +703,30 @@ fun Style.addShapes(
     addLayer(
         LineLayer("$id-halo", id).withProperties(
             PropertyFactory.lineColor(Expression.get(HALO)),
-            PropertyFactory.lineWidth(MapColours.CASING_WIDTH),
+            PropertyFactory.lineWidth(
+                Expression.switchCase(
+                    Expression.has(FOLLOWED),
+                    Expression.literal(MapColours.CASING_WIDTH + MapColours.FOLLOWED_WIDTH - MapColours.SHAPE_WIDTH),
+                    Expression.literal(MapColours.CASING_WIDTH),
+                ),
+            ),
             PropertyFactory.lineOpacity(MapColours.CASING_OPACITY),
         ),
     )
+    // The itinerary being followed is drawn thicker (F6a).
+    val shapeWidth =
+        Expression.switchCase(
+            Expression.has(FOLLOWED),
+            Expression.literal(MapColours.FOLLOWED_WIDTH),
+            Expression.literal(MapColours.SHAPE_WIDTH),
+        )
     // One layer per kind of itinerary: the dashes of a line cannot change from one feature to the next.
     val way = { kind: ItineraryKind -> Expression.eq(Expression.get(WAY), Expression.literal(kind.field)) }
     addLayer(
         LineLayer("$id-layer", id)
             .withProperties(
                 PropertyFactory.lineColor(Expression.get(COLOUR)),
-                PropertyFactory.lineWidth(MapColours.SHAPE_WIDTH),
+                PropertyFactory.lineWidth(shapeWidth),
             ).withFilter(Expression.not(Expression.has(WAY))),
     )
     for ((kind, dashes) in listOf(
@@ -725,7 +743,7 @@ fun Style.addShapes(
             LineLayer("$id-${kind.field}", id)
                 .withProperties(
                     PropertyFactory.lineColor(Expression.get(COLOUR)),
-                    PropertyFactory.lineWidth(MapColours.SHAPE_WIDTH),
+                    PropertyFactory.lineWidth(shapeWidth),
                     PropertyFactory.lineDasharray(dashes),
                 ).withFilter(way(kind)),
         )
