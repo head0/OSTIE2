@@ -17,7 +17,7 @@
 
 **Not checked:** a real phone; whether fixes keep coming for hours with the screen off and no wake lock, which only an hour in a pocket on a real phone settles; real Doze after an hour in a pocket; a maker's battery killer (Samsung, Xiaomi); the S7 on Android 12; the service refused by Android.
 
-## Missions: F5a done in code on Android (D-110, D-113, 19/12/2026)
+## Missions: F5a done in code on Android, F5b on the iPhone (D-110, D-113, 19/12/2026)
 
 Hugo took the design as drawn (D-113), with the latest time to turn back, the banner that tucks to the side (F6a) and off the way at 100 m (F6a); order F5a, F5b, block 2 on Android, F6a, F6b, F6c. The design page [`DESIGN-missions.md`](DESIGN-missions.md) says so, and what F5a builds differently (*As built in F5a*).
 
@@ -29,7 +29,11 @@ Hugo took the design as drawn (D-113), with the latest time to turn back, the ba
 
 **Not checked:** on a real phone; a gamepad. A line drawn for a mission keeps the mission's old name after a rename (*Mission 1 – Main*). Seen once, not reproduced: in French, after turning the phone, distances showed `4.4 km` instead of `4,4 km` (see the pull request).
 
-**Next:** F5b, the same on the iPhone.
+**F5b, the iPhone (19/12/2026):** the same screens from the core, no core change (`ios/OSTIE/Missions.swift`; a panel per screen: the list, a mission, *Add an itinerary*, *Take one of my lines*, an itinerary's sheet, *Before you go*, rename, delete). *Missions* is the first line of the short menu (six lines, they fit in landscape on the iPhone 16e, the smallest simulator here). *Draw it at the crosshair* is the drawing panel with its own title (*Draw the return*), the line named after the mission and its kind, the mission opens again after; *Edit the points* (F9) comes back to the itinerary's sheet. The map draws a line after its kind (`way` on the feature: main solid, alternative dashes, return dash and dot, `MapColours.WAY_*`). The profile hatches the steep parts and marks the points on the way (`WayProfile`). *Start* is there, dimmed, and says following comes later (F6).
+- **Each control draws the screen again** (the lesson of #127): `MissionTests` (`tools/ios-tap-probe/MissionTests.swift.txt`, not built by CI) taps day, time, pace, kind, reverse, take out, new, rename, delete, add, and reads the screen after each.
+- **Checked on the simulator:** a mission made by touch, a main and a return drawn at the crosshair (the map swiped between points), *Before you go* says *Back before dark* with *Leave the end by 16:33 at the latest, by the return*, both itineraries still there after a real restart; landscape and portrait, day and red night, English and French: [`screenshots-f5b-ios/`](../screenshots-f5b-ios/README.md). `ktlintCheck`, `:core:jvmTest` (with `IphoneWordsTest`), `:core:iosX64Test`, the simulator build.
+- **Left as on Android:** a line drawn for a mission keeps its old name after a rename; changing the main's kind can leave a mission with no main (the answer then says *Add a main itinerary first*).
+- **Not checked:** a real finger, the iPhone, VoiceOver, a smaller iPhone than the 16e (the short menu in landscape), a line of hundreds of points in the profile.
 
 ## A public download of the Android app (D-107, 15/12/2026)
 
