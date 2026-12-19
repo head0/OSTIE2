@@ -436,7 +436,9 @@ Les mesures posées s'appellent *Mesure 1*, *Mesure 2*… et sont dans **Menu** 
 
 **Menu** → **Enregistrer ma trace**. Ton trajet se dessine en bleu et reste dans l'appli après fermeture. Pour arrêter : même menu → **Arrêter la trace**.
 
-**Android : la trace ne s'enregistre que quand OSTIE est à l'écran.** Téléphone verrouillé ou dans la poche, rien n'est enregistré pour l'instant.
+**Android :** la trace continue écran éteint, téléphone verrouillé ou OSTIE derrière une autre appli, jusqu'à ce que tu l'arrêtes. Pendant l'enregistrement, une notification *Ta trace s'enregistre* reste dans le volet des notifications ; touche-la pour revenir dans OSTIE. À la première trace, OSTIE demande la position (*Lorsque l'appli est active* suffit, OSTIE ne demande jamais *Toujours*) et, depuis Android 13, les notifications. Notifications refusées : la trace continue quand même écran éteint, simplement sans notification. Si Android ferme OSTIE en cours de route, la même trace continue ; au plus les 20 derniers points, environ 200 m, peuvent être perdus.
+
+**Batterie (Android) :** le GPS reste allumé pendant l'enregistrement, comme à l'écran. Certains téléphones (Samsung, Xiaomi, Huawei et d'autres) ferment quand même les applis en arrière-plan : dans les réglages du téléphone, **Applications** → **OSTIE** → **Batterie**, choisis **Sans restriction**, et sur un Samsung ne mets pas OSTIE dans les *Applications en veille*.
 
 **iPhone :** la trace continue téléphone verrouillé ou OSTIE derrière une autre appli ; iOS montre son indicateur bleu de localisation. Autorise la position *Lorsque l'app est active* (OSTIE ne demande jamais *Toujours*). Si OSTIE est fermé d'un glissement ou par iOS, l'enregistrement s'arrête ; ce qui a été enregistré reste.
 

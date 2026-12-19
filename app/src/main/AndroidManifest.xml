@@ -4,6 +4,11 @@
     <!-- V0.1: position. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- B2: the track goes on with the screen off, in a foreground service with its notification. No background
+         location "all the time": the service is started from the screen, which the while-in-use permission covers. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Only to download a region map, when the user asks for it (D-23). -->
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -46,5 +51,10 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".TrackService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
     </application>
 </manifest>

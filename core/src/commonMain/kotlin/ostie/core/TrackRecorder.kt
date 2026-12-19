@@ -9,9 +9,8 @@ import ostie.core.grid.UtmProjection
  * time the line to draw has changed.
  * The same on both phones; each gives it the fixes of its GPS.
  *
- * shortcut (Android): a track is recorded only while the app is on screen (the GPS stops in
- * onPause); recording with the phone in a pocket needs a foreground service. The iPhone records
- * in the background (iP7).
+ * Android records with the screen off in a foreground service (B2, `TrackService`); the iPhone
+ * records in the background (iP7).
  */
 class TrackRecorder(
     private val session: () -> Session,
@@ -42,7 +41,7 @@ class TrackRecorder(
         here?.let(::record)
     }
 
-    /** Goes on with a track that was being recorded before Android rebuilt the screen. */
+    /** Goes on with a track that was being recorded before Android rebuilt the screen or killed the app. */
     fun resume(track: ObjectId) {
         val found = session().state().objects[track]?.takeIf { it.kind == Kinds.TRACK } ?: return
         id = found.id
