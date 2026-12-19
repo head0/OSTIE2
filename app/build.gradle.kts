@@ -49,6 +49,27 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // D-107: the public APK is signed with Hugo's own key, kept outside the repository. Its file and passwords
+        // come from the environment only (the release workflow's secrets); never from a file in the repository.
+        create("release") {
+            System.getenv("OSTIE_KEYSTORE")?.let { storeFile = file(it) }
+            storePassword = System.getenv("OSTIE_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("OSTIE_KEY_ALIAS")
+            keyPassword = System.getenv("OSTIE_KEY_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.getByName("release")
+            isDebuggable = false
+            isMinifyEnabled = false
+            // Phones only, to keep the download light. `-Postie.abis=x86_64` builds one for an emulator.
+            ndk {
+                abiFilters +=
+                    (project.findProperty("ostie.abis") as String? ?: "arm64-v8a,armeabi-v7a").split(",")
+            }
+        }
     }
 
     buildFeatures {
@@ -133,7 +154,33 @@ val drawables =
 
 androidComponents {
     onVariants { variant -> variant.sources.res?.addGeneratedSourceDirectory(drawables, Drawables::res) }
+    // D-107: each public APK must install over the previous one, so its versionCode goes up with every commit of
+    // main (squash merges, one commit each; the release workflow checks out the whole history). The name says the day.
+    onVariants(selector().withBuildType("release")) { variant ->
+        val commits = git("rev-list", "--count", "HEAD")?.toIntOrNull() ?: 1
+        variant.outputs.forEach {
+            it.versionCode.set(commits)
+            it.versionName.set("0.1.$commits-${LocalDate.now().toString().replace("-", "")}")
+        }
+    }
 }
+
+/** D-107: no release without Hugo's key, and never the test key of the repository in its place. */
+val releaseKey =
+    tasks.register("releaseKey") {
+        val missing =
+            listOf("OSTIE_KEYSTORE", "OSTIE_KEYSTORE_PASSWORD", "OSTIE_KEY_ALIAS", "OSTIE_KEY_PASSWORD")
+                .filter { System.getenv(it).isNullOrEmpty() }
+        doFirst {
+            if (missing.isNotEmpty()) {
+                throw GradleException(
+                    "The release APK is signed with the release key only (D-107): set ${missing.joinToString()}. " +
+                        "The test key of the repository is never used for it.",
+                )
+            }
+        }
+    }
+tasks.configureEach { if (name == "preReleaseBuild") dependsOn(releaseKey) }
 
 dependencies {
     implementation(project(":core"))

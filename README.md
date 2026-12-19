@@ -2,6 +2,8 @@
 
 # OSTIE
 
+**[⬇ Download for Android](https://github.com/head0/OSTIE2/releases/latest/download/OSTIE.apk)** · Android 12 or later · *[how to install](#download-for-android)*
+
 **Open Source Terrain & Information Engine**
 
 *An offline topographic map app for the field, hunting first: the most detail the open data allows, your own maps,<br>no account, no server, no network needed, usable with gloves.*
@@ -17,6 +19,18 @@
 *The map screen in landscape (Android): MGRS grid, the position under the crosshair with its altitude, distance and bearing from you, and the round buttons.*
 
 </div>
+
+## Download for Android
+
+**[Download OSTIE.apk](https://github.com/head0/OSTIE2/releases/latest/download/OSTIE.apk)** · Android 12 or later · no account
+
+1. Open that link **on the phone**. The browser downloads `OSTIE.apk`: open it (from the notification, or from *Downloads*).
+2. The first time, Android says the browser may not install apps: tap **Settings**, turn on **Allow from this source**, go back, then tap **Install**.
+3. Open OSTIE. It opens **My maps** on **Download**: pick a country, then a region, preferably on Wi-Fi. There is no map file to fetch by hand. Later, the same place is **Menu** → **My maps** → **Download**.
+
+On GitHub, **Code** → **Download ZIP** is the source code, with hundreds of pictures, not the app: do not use it to install OSTIE.
+For a newer version, download the same link again and install it over the old one: maps, points and tracks stay.
+Had a test version of OSTIE before (from GitHub *Actions*, or installed by cable)? It is signed with another key: follow *Moving from a test version* in the [guide](docs/guide.md#moving-from-a-test-version) first.
 
 ## What OSTIE is
 
@@ -87,11 +101,7 @@ Screens from the Android emulator at the Galaxy S7's size, and the iPhone 16e si
 
 There is no store version yet, on either phone.
 
-**Android (12 or later).** GitHub Actions builds a test APK on every change.
-
-1. Open the *Actions* tab → the latest green [*Build and test*](https://github.com/head0/OSTIE2/actions/workflows/build.yml) run on `main` → *Artifacts* → `ostie-debug-apk` (you need to be signed in to GitHub).
-2. Unzip it, copy the `.apk` to the phone and open it. Android asks once to allow installing apps from that source.
-3. At first launch OSTIE opens *My maps* on the regions. Pick one and download it, on Wi-Fi. It never expires.
+**Android (12 or later).** See *[Download for Android](#download-for-android)* at the top. GitHub Actions also builds a test APK on every change (*Actions* → *Build and test* → *Artifacts*, signed in to GitHub): it is signed with the repository's test key, so it does not install over the download, nor the download over it.
 
 **iPhone (iOS 18 or later).** The app is built and installed from Xcode on a Mac, signed with your own Apple account.
 

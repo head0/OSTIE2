@@ -15,6 +15,24 @@ Hugo took the design as drawn (D-113), with the latest time to turn back, the ba
 
 **Next:** F5b, the same on the iPhone.
 
+## A public download of the Android app (D-107, 15/12/2026)
+
+**Merged (#108), not published yet.** Hugo made his key with the script on 16/12/2026; the four secrets are set on `head0/OSTIE2`, and the key and its password are in his password manager. The first run failed in *Tests* on 19/12/2026, before any secret was used: the app tests ran before the world map was in place. Order fixed (app tests after the *World map* step, as in `build.yml`). Until the first release, the link `https://github.com/head0/OSTIE2/releases/latest/download/OSTIE.apk` (README and both guides) leads nowhere.
+- **Release build** (`app/build.gradle.kts`): signed with the key named by `OSTIE_KEYSTORE`, `OSTIE_KEYSTORE_PASSWORD`, `OSTIE_KEY_ALIAS` and `OSTIE_KEY_PASSWORD`. Without them, `assembleRelease` stops with a message; it never falls back to `app/debug.keystore`. Not debuggable, no shrinking, ARM only (`-Postie.abis=x86_64` builds one for an emulator). versionCode = number of commits of `main`, versionName `0.1.<that>-<yyyymmdd>`. The debug build is unchanged.
+- **Workflow** `.github/workflows/release.yml`: *Run workflow* by hand, `main` only. It runs the tests, builds the release (the secrets reach that step only), removes the key file, then checks the signature with apksigner and refuses the test key. It publishes the release `v<versionName>` with the one file `OSTIE.apk`, its SHA-256 and the signing certificate's.
+- **Key script** `tools/release/set-up-release-key.ps1`: makes `~\OSTIE-release\ostie-release.p12` (refuses an existing one). The password is typed by Hugo and given to keytool and gh through the environment and standard input. The script sets the four secrets and ends by saying to keep a copy of the key and the password.
+- **`.nomedia`** at the root of the repository.
+- **Guides and README:** *Download for Android* at the top; *Moving from a test version* (send everything to oneself, uninstall, install, paste) in both guides.
+
+**Checked on the PC and the emulator:**
+- the script, with a throwaway key in a temp folder and `-DryRun` (key made and read back, a second run refused, no secret set);
+- the release build without the variables (refused with the message), and with the throwaway key: signer `CN=OSTIE`, not debuggable, versionCode 252, `0.1.252-20261215`;
+- on the emulator (x86_64 build): the release refused over the debug build ("signatures do not match"); then the save path for real: *Send everything* in the debug build (29 elements), uninstall, release installed, *Paste a text* → *Added: 29*.
+
+**Not checked:** the workflow itself (not run yet), the secrets as `gh secret set` stored them, an ARM phone, the S7.
+
+**Next:** merge the order fix, then *Actions* → *Android release* → *Run workflow* on `main`.
+
 ## Next blocks: F7, F8, then F9 (D-108, D-109, 16/12/2026)
 
 F7: climb, descent and profile along a line or a track, and the north lock. F8: measures that stay on the map, *Stand* out of the short menu. F9: a drawn line can be edited. All on both phones, in `PLAN-phase2.md`. F8 and F7 are done in code on both phones (below); F9 is done in code on both phones (below).

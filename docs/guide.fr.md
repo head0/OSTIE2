@@ -6,7 +6,32 @@ OSTIE est une carte qui marche sans réseau. Tu télécharges une région une fo
 
 ## 1. Démarrer
 
-1. Installe l'appli (le fichier `.apk`) et ouvre-la.
+### Télécharger pour Android
+
+**[Télécharger OSTIE.apk](https://github.com/head0/OSTIE2/releases/latest/download/OSTIE.apk)** · Android 12 ou plus récent · sans compte
+
+1. Ouvre ce lien **sur le téléphone**. Le navigateur télécharge `OSTIE.apk` : ouvre-le (depuis la notification, ou depuis *Téléchargements*).
+2. La première fois, Android dit que le navigateur n'a pas le droit d'installer des applis : touche **Paramètres**, active **Autoriser cette source**, reviens, puis touche **Installer**.
+3. Ouvre OSTIE. Elle s'ouvre sur **Mes cartes**, onglet **Télécharger** : choisis un pays, puis une région, en Wi-Fi de préférence. Aucun fichier carte à aller chercher à la main. Plus tard, c'est au même endroit : **Menu** → **Mes cartes** → **Télécharger**.
+
+Sur GitHub, **Code** → **Download ZIP** est le code source, avec des centaines d'images, pas l'appli : ne t'en sers pas pour installer OSTIE.
+Pour une version plus récente, télécharge le même lien et installe par-dessus l'ancienne : cartes, points et traces restent.
+Tu avais déjà une version de test d'OSTIE (depuis les *Actions* de GitHub, ou installée par câble) ? Elle est signée avec une autre clé : suis d'abord *Passer d'une version de test* juste en dessous.
+
+### Passer d'une version de test
+
+Une version de test d'OSTIE (depuis les *Actions* de GitHub, ou installée par câble) est signée avec une autre clé que le téléchargement : Android refuse d'installer l'une par-dessus l'autre (*Application non installée*). Il faut d'abord la désinstaller, et **désinstaller efface tout ce qu'OSTIE gardait** : cartes, points, lignes, traces, sources, réglages. Sauve d'abord ce qui peut l'être :
+
+1. Dans l'ancienne appli : **Menu** → **Envoyer ou coller** → **Tout envoyer**, puis **Partager dans un message**, et envoie-toi le texte (un e-mail à toi-même, ou une appli de notes). Tous les points, lignes, zones et traces y sont. Pas dedans : les notes et les photos des points ; les traces reviennent allégées (chaque virage de plus de 10 m est gardé).
+2. Dans **Mes cartes**, note ce que tu avais : les régions, et l'adresse de chaque source ajoutée à la main. Garde l'original de chaque fichier carte importé. Un découpage d'une source est à refaire.
+3. Désinstalle OSTIE : appui long sur son icône → **Infos sur l'appli** → **Désinstaller**.
+4. Installe le téléchargement (*Télécharger pour Android*, en haut de ce guide).
+5. Dans la nouvelle appli : copie tout le texte que tu t'es envoyé, puis **Menu** → **Envoyer ou coller** → **Coller un texte** → **Ajouter**.
+6. Retélécharge tes régions (**Menu** → **Mes cartes** → **Télécharger**), rajoute tes sources, réimporte tes fichiers carte.
+
+### Premier lancement
+
+1. Installe l'appli (voir plus haut ; sur iPhone, *Getting it* dans le README) et ouvre-la.
 2. Au premier lancement, elle ouvre **Mes cartes** sur les régions, rangées par pays : France, Benelux… Rien n'est encore téléchargé, à part la carte du monde légère livrée avec l'appli. Appuie sur un pays (**A · Ouvrir**) pour voir ses régions, et sur **B · Retour** pour remonter d'un niveau. Choisis une région et télécharge-la, en Wi-Fi de préférence : une région pèse entre 70 et 400 Mo.
 3. C'est tout. La carte reste sur le téléphone et n'expire jamais.
 

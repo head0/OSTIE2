@@ -706,6 +706,17 @@ Hugo asked on 15/12/2026 to send the iPhone app to TestFlight, for himself as an
 
 Replaces point 1 of D-105. The icon is the one Hugo chose on 15/12/2026: contour lines round a summit with its triangle, a dashed trail, a faint grid, on cream paper. It is the same on both phones. On the iPhone in dark mode it is the same drawing in inverted colours (iOS 18 dark appearance), at Hugo's request; Android has the light one only. `tools/icon/icon.py` draws all of them, one drawing with two palettes. On Android, an adaptive icon shrinks the drawing so that the dark contour, the summit and the triangle stay inside the safe circle of any launcher's mask.
 
+### D-107 — A public download of the Android app, signed with Hugo's own key · accepted · 15/12/2026
+
+Agreed by Hugo on 15/12/2026. A tester could not find how to install the app and probably took GitHub's *Download ZIP* of the source: its pictures went into his phone's gallery. So:
+
+1. One link, no account: `https://github.com/head0/OSTIE2/releases/latest/download/OSTIE.apk`, at the top of the README and of both guides. A GitHub release, made by a workflow started by hand from `main` only (`.github/workflows/release.yml`), whose one file is always `OSTIE.apk`.
+2. It is signed with a key only Hugo holds, made once by `tools/release/set-up-release-key.ps1` outside the repository and given to the workflow as secrets. The build refuses to make a release without it and never signs one with the test key of the repository, which is public. Losing the key or its password means no update can ever install over the app again.
+3. versionCode is the number of commits of `main`, so each release installs over the one before; versionName is `0.1.<that number>-<date>`. Only ARM phones (arm64-v8a, armeabi-v7a), no shrinking yet.
+4. The test builds of *Actions* keep the test key. The two do not install over each other: whoever has a test build saves their points with *Send everything*, uninstalls, installs the download and pastes them back (the guides give the steps). Notes, photos of points, the full detail of tracks, maps, sources and settings are not carried over.
+5. An empty `.nomedia` at the root of the repository keeps the pictures of an unzipped source out of Android galleries.
+6. Google's developer verification of apps installed outside the Play Store is to cover every install source from 2027; no date was given for France or Luxembourg on 15/12/2026. It is not built for now; a free *limited distribution* account (up to 50 devices, no identity paper) exists if it comes to that.
+
 ### D-108 — Climb and profile along a line, north lock, measures that stay; *Stand* leaves the menu · accepted · 16/12/2026
 
 **Context:** only the straight measure shows the climb and the profile; a measure is lost, or kept as a plain line with no circles, when the next one starts. D-107 is taken by the Android download (#108).
@@ -755,3 +766,20 @@ Replaces point 1 of D-105. The icon is the one Hugo chose on 15/12/2026: contour
 **Choice (Hugo, on a screenshot of his iPhone):** from top to bottom, the column of round buttons is **Map** (the stacked sheets), **Menu**, **Search**, then the orange **Actions** button, which stays at the bottom. Before: Menu, Search, Map, Actions. The same on both phones, portrait and landscape.
 
 **What it changes:** the order only; what each button does, its size and its gamepad letter stay.
+
+### D-113 — The mission design is accepted, with two additions · accepted · 19/12/2026
+
+**Context:** D-110 asked for a design before any code. It is drawn ([`DESIGN-missions.md`](DESIGN-missions.md), 30 pictures); Hugo saw it and said to build it ("oui fait le bloc").
+**Choice (Hugo):**
+
+1. The design as drawn, with its twelve picks: an itinerary is one of the user's lines; the words *Principal*, *Variante*, *Repli*; *Missions* first in the short menu.
+2. Added: **the latest time to turn back**, so as to be back before dark, shown before leaving and while following ("rajoute l'heure limite").
+3. Added: **the mission banner can be tucked to the side** by a small arrow, and comes back by the same arrow ("une petite flèche et ça se range, tu recliques sur la flèche ça ressort").
+
+**Proposed by the orchestrator, not objected to:** *off the way* at 100 m, not 50, since the Galaxy S7's position wanders under trees; the track recorded with the screen off on Android (block 2) before the block that follows a mission (F6a), since a mission of several hours cannot be followed with the screen on.
+**What it changes:** F5 and F6 are built in the order F5a, F5b, block 2, F6a, F6b, F6c.
+
+### D-114 — A screen that explains the app, at first start and in the settings · accepted · 19/12/2026
+
+**Choice (Hugo):** a screen shown the first time the app starts, and readable again from the settings, which explains everything: the tools and the menus. Both phones. It is built last, after the missions, in a session of its own.
+**What it changes:** one more block at the end of the plan (G1).
