@@ -91,6 +91,13 @@ enum ReliefFiles {
         }
     }
 
+    /// Whether an installed map covers `place` (F5: the maps of a mission).
+    static func mapCovers(_ place: LatLon) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return coverage().contains { $0.1.covers(p: place) }
+    }
+
     private static var covered: [(String, MapCoverage)]?
     private static let watching = NotificationCenter.default.addObserver(forName: .mapsChanged, object: nil, queue: .main) { _ in
         lock.lock()

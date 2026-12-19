@@ -20,6 +20,10 @@ enum Panel: Equatable {
     case maps(MapTab?, [String]), deleteMap(String)
     /// Cutting the view out of a source (F-25), and typing a source in (F-24).
     case cut(TileSource, TileArea), addSource, renameSource(TileSource)
+    /// Menu › Missions (F5, D-110): the list, a mission (its id), *Add an itinerary* (mission, kind), *Take one of my lines*
+    /// (mission, kind), an itinerary's sheet (mission, line), *Before you go*, rename, the question before deleting.
+    case missions, mission(String), addWay(String, String), takeLine(String, String), way(String, String)
+    case beforeYouGo(String), renameMission(String), deleteMission(String)
 }
 
 /// The panel of the mock-up, as Android's `LibraryPanel.kt`: a side panel in landscape, from the bottom in portrait;
@@ -69,6 +73,8 @@ struct PanelView: View {
     @State private var picked = 0
     @State var name = ""
     @State var pick = 0
+    /// F5: the relief along the itineraries of the mission on screen, by line and shape (`missionReads`).
+    @State var reads: [String: PathRelief.Along?] = [:]
     @State var glyph = ""
     @FocusState var typing: Bool
 
@@ -141,6 +147,7 @@ struct PanelView: View {
         case .deleteMap: tr("ios_delete_map_title")
         case let .cut(source, _): tr("cut_title", source.plainName)
         case .addSource: tr("ios_add_source_title")
+        case .missions, .mission, .addWay, .takeLine, .way, .beforeYouGo, .renameMission, .deleteMission: missionTitle
         case let .renameSource(source): tr("source_rename_title", source.name)
         default: "OSTIE"
         }
@@ -157,6 +164,10 @@ struct PanelView: View {
         case let .maps(_, path) where !path.isEmpty: .maps(MapTab.download, Array(path.dropLast()))
         case .deleteMap: .maps(MapTab.mine, [])
         case .cut, .addSource, .renameSource: .maps(MapTab.download, [])
+        case .missions: .menu
+        case .mission: .missions
+        case let .addWay(m, _), let .way(m, _), let .beforeYouGo(m), let .renameMission(m), let .deleteMission(m): .mission(m)
+        case let .takeLine(m, kind): .addWay(m, kind)
         default: nil
         }
     }
@@ -192,8 +203,10 @@ struct PanelView: View {
         case let .deleteMap(stem): deleteMap(stem, p)
         case let .cut(source, area): cut(source, area, p)
         case .addSource: addSource(p)
+        case .missions, .mission, .addWay, .takeLine, .way, .beforeYouGo, .renameMission, .deleteMission: missionContent(p)
         case let .renameSource(source): renameSource(source, p)
         default:
+            line(tr("missions"), value: "›") { panel = .missions }
             line(tr("my_things"), value: "›") { panel = .things(.points) }
             line(tr("send_paste"), value: "›") {
                 exchangeFrom = nil
@@ -524,7 +537,7 @@ struct PanelView: View {
         }
     }
 
-    private func button(_ label: String, _ p: Palette, _ action: @escaping () -> Void) -> some View {
+    func button(_ label: String, _ p: Palette, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label).font(.system(size: Look.text, weight: .bold)).frame(minWidth: Look.header, minHeight: short ? Look.shortMenuHeader : Look.header)
                 .background(p.raised, in: RoundedRectangle(cornerRadius: Look.corner))

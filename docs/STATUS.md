@@ -3,7 +3,7 @@
 *Updated 11/12/2026 (night), the interface split into blocks I1 to I4 and L1 (`PLAN-phase2.md`) block I1 merged (#102, the map screen of the mock-up) and block I2 merged (#103, the short menu, my points and tracks) block I3 merged (#104, the Map panel, no expert mode) and block I4 merged (#105, Settings, search, position formats) and block L1a merged (#106, lines and areas drawn and stored) and block L1b done in code (lines and areas in the lists, their sheet, a measure kept as a line); before that, brief, specification and plan rewritten for the course of D-67 (D-68, D-69), blocks C4 (map style) and M3 (its copy in `OSTIE-Maps`) merged, C2a, C2b, C6, C6b, C2c, 1b, 1c and 1d done in code and waiting for Hugo's check, the code audit (A1) done, its fix blocks A2 to A7 all done in code (D-63), block 1e (D-62) done in code, M4 merged in `OSTIE-Maps` (#10) and its relief files published on 10/12/2026 in `maps-20261210-1055`, the maps-from-outside chapter done in code (C7a a map source from a file, C7b an MBTiles file converted on the phone, C8 the how-to for one's own maps), block 2 next: [`AUDIT-2026-12.md`](AUDIT-2026-12.md); block 1 of phase 2 merged on 08/12/2026. The history up to 24/11/2026 is in [`../NEXT.md`](../NEXT.md), which is left as it is. Decisions and their reasons: [`DECISIONS.md`](DECISIONS.md). Parked ideas: [`BACKLOG.md`](BACKLOG.md).*
 
 
-## Missions: F5a done in code on Android (D-110, D-113, 19/12/2026)
+## Missions: F5a done in code on Android, F5b on the iPhone (D-110, D-113, 19/12/2026)
 
 Hugo took the design as drawn (D-113), with the latest time to turn back, the banner that tucks to the side (F6a) and off the way at 100 m (F6a); order F5a, F5b, block 2 on Android, F6a, F6b, F6c. The design page [`DESIGN-missions.md`](DESIGN-missions.md) says so, and what F5a builds differently (*As built in F5a*).
 
@@ -15,7 +15,11 @@ Hugo took the design as drawn (D-113), with the latest time to turn back, the ba
 
 **Not checked:** on a real phone; a gamepad. A line drawn for a mission keeps the mission's old name after a rename (*Mission 1 – Main*). Seen once, not reproduced: in French, after turning the phone, distances showed `4.4 km` instead of `4,4 km` (see the pull request).
 
-**Next:** F5b, the same on the iPhone.
+**F5b, the iPhone (19/12/2026):** the same screens from the core, no core change (`ios/OSTIE/Missions.swift`; a panel per screen: the list, a mission, *Add an itinerary*, *Take one of my lines*, an itinerary's sheet, *Before you go*, rename, delete). *Missions* is the first line of the short menu (six lines, they fit in landscape on the iPhone 16e, the smallest simulator here). *Draw it at the crosshair* is the drawing panel with its own title (*Draw the return*), the line named after the mission and its kind, the mission opens again after; *Edit the points* (F9) comes back to the itinerary's sheet. The map draws a line after its kind (`way` on the feature: main solid, alternative dashes, return dash and dot, `MapColours.WAY_*`). The profile hatches the steep parts and marks the points on the way (`WayProfile`). *Start* is there, dimmed, and says following comes later (F6).
+- **Each control draws the screen again** (the lesson of #127): `MissionTests` (`tools/ios-tap-probe/MissionTests.swift.txt`, not built by CI) taps day, time, pace, kind, reverse, take out, new, rename, delete, add, and reads the screen after each.
+- **Checked on the simulator:** a mission made by touch, a main and a return drawn at the crosshair (the map swiped between points), *Before you go* says *Back before dark* with *Leave the end by 16:33 at the latest, by the return*, both itineraries still there after a real restart; landscape and portrait, day and red night, English and French: [`screenshots-f5b-ios/`](../screenshots-f5b-ios/README.md). `ktlintCheck`, `:core:jvmTest` (with `IphoneWordsTest`), `:core:iosX64Test`, the simulator build.
+- **Left as on Android:** a line drawn for a mission keeps its old name after a rename; changing the main's kind can leave a mission with no main (the answer then says *Add a main itinerary first*).
+- **Not checked:** a real finger, the iPhone, VoiceOver, a smaller iPhone than the 16e (the short menu in landscape), a line of hundreds of points in the profile.
 
 ## A public download of the Android app (D-107, 15/12/2026)
 

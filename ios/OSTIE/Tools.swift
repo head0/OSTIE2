@@ -54,6 +54,11 @@ final class Tools: ObservableObject {
         /// F9: the line or area whose points are edited, and the edit so far (`LineEdit`); nothing is written before *Done*.
         var edit: LineEdit?
         var editObject: MapObject?
+        /// F5: a mission's itinerary is drawn or edited: the panel's title and the new line's name, then what follows with the
+        /// id of the line (`nil`: nothing was kept).
+        var title: String?
+        var name: String?
+        var then: ((String?) -> Void)?
         var area: Bool { kind == Kinds.shared.AREA }
         var enough: Bool { points.count >= (sector ? 2 : Int(Shapes.shared.minPoints(kind: kind))) }
         var length: Double { Shapes.shared.length(points: points, closed: area) }
@@ -88,20 +93,24 @@ final class Tools: ObservableObject {
         guard let d = draft else { return }
         if d.edit != nil { return leaveEdit() }
         draft = nil
-        guard d.moveOf == nil, d.enough else { return } // a sector half set is dropped, the point keeps the one it had
+        guard d.moveOf == nil, d.enough else { // a sector half set is dropped
+            d.then?(nil)
+            return
+        }
         if let id = d.sectorOf, let stand = d.stand {
             if let sector = PointSector.shared.of(stand: stand, first: d.points[0], second: d.points[1], wide: d.wide) { Self.keep(sector, on: id) }
         } else {
-            save(d.kind, d.colour, d.points)
+            let saved = save(d.kind, d.colour, d.points, name: d.name)
+            d.then?("\(saved.id)")
         }
     }
 
     // MARK: editing the points of a line or an area (F9, D-109), the logic is the core's `LineEdit`
 
     /// The map goes to the shape; its points are then changed at the crosshair. A recorded track is not offered.
-    func startEdit(_ o: MapObject, _ here: Here) {
+    func startEdit(_ o: MapObject, _ here: Here, then: ((String?) -> Void)? = nil) {
         guard let e = LineEdit.companion.of(o: o) else { return }
-        draft = Draft(kind: o.kind, colour: Colours.shared.from(code: o.fields[Fields.shared.COLOUR]), edit: e, editObject: o)
+        draft = Draft(kind: o.kind, colour: Colours.shared.from(code: o.fields[Fields.shared.COLOUR]), edit: e, editObject: o, then: then)
         aim = EditAim()
         editHere = here
         frame(figures(e).points, here)
@@ -192,17 +201,20 @@ final class Tools: ObservableObject {
         draft = nil
         aim = EditAim()
         let kept = e.kept(crosshair: here.place)
-        guard kept.changed else { return }
-        kept.save(session: Notebook.shared.session, id: o.id)
-        Notebook.shared.save()
+        if kept.changed {
+            kept.save(session: Notebook.shared.session, id: o.id)
+            Notebook.shared.save()
+        }
+        d.then?("\(o.id)")
     }
 
     /// The cross: the shape stays as it was, and says so when something was changed.
     private func leaveEdit() {
-        guard let e = draft?.edit else { return }
+        guard let d = draft, let e = d.edit else { return }
         draft = nil
         aim = EditAim()
         if e.kept(crosshair: editHere?.place).changed { editHere?.show(tr("edit_not_kept")) }
+        d.then?(d.editObject.map { "\($0.id)" })
     }
 
     // MARK: moving a point
@@ -256,7 +268,7 @@ final class Tools: ObservableObject {
     func keepMeasure(to place: LatLon) -> String {
         guard let from = measureFrom else { return "" }
         guard UtmProjection.shared.distanceMeters(a: from, b: place) >= 1 else { return tr("draw_line_needs") }
-        let name = save(Kinds.shared.LINE, Colours.shared.DEFAULT, [from, place])
+        let name = save(Kinds.shared.LINE, Colours.shared.DEFAULT, [from, place]).name
         measureFrom = nil
         measureTie = nil
         return tr("kept_as_line", name)
@@ -292,12 +304,17 @@ final class Tools: ObservableObject {
         here.show(tr("measure_placed", name))
     }
 
-    @discardableResult private func save(_ kind: String, _ colour: String, _ points: [LatLon]) -> String {
+    @discardableResult private func save(_ kind: String, _ colour: String, _ points: [LatLon], name: String? = nil) -> (name: String, id: Any) {
         let notebook = Notebook.shared
-        let name = Self.newName(kind)
-        _ = Shapes.shared.save(session: notebook.session, kind: kind, name: name, colour: colour, points: points)
+        let name = name ?? Self.newName(kind)
+        let id = Shapes.shared.save(session: notebook.session, kind: kind, name: name, colour: colour, points: points)
         notebook.save()
-        return name
+        return (name, id)
+    }
+
+    /// F5: a line drawn at the crosshair for a mission; the panel says what it draws, the line is named after the mission.
+    func startDraw(kind: String, title: String, name: String, _ then: @escaping (String?) -> Void) {
+        draft = Draft(kind: kind, title: title, name: name, then: then)
     }
 }
 
@@ -343,7 +360,21 @@ final class ToolLayers {
             let line = MLNLineStyleLayer(identifier: "\(id)-layer", source: source)
             line.lineColor = NSExpression(forKeyPath: "colour")
             line.lineWidth = NSExpression(forConstantValue: MapColours.shared.SHAPE_WIDTH)
+            // F5: a line that is an itinerary is drawn after its kind: the main solid, an alternative in dashes, a return in dash
+            // and dot (one layer per kind: the dashes of a layer cannot change from one feature to the next).
+            if id == "ostie-shapes" { line.predicate = NSPredicate(format: "way != 'alt' AND way != 'return'") }
             style.addLayer(line)
+            if id == "ostie-shapes" {
+                let core = MapColours.shared
+                for (kind, dashes) in [("alt", [core.WAY_DASH, core.WAY_GAP]), ("return", [core.WAY_DASH, core.WAY_GAP, core.WAY_DOT, core.WAY_GAP])] {
+                    let way = MLNLineStyleLayer(identifier: "\(id)-\(kind)", source: source)
+                    way.lineColor = NSExpression(forKeyPath: "colour")
+                    way.lineWidth = NSExpression(forConstantValue: core.SHAPE_WIDTH)
+                    way.lineDashPattern = NSExpression(forConstantValue: dashes)
+                    way.predicate = NSPredicate(format: "way == %@", kind)
+                    style.addLayer(way)
+                }
+            }
             // An area's name, inside it, in its colour.
             let names = MLNSymbolStyleLayer(identifier: "\(id)-names", source: source)
             names.text = NSExpression(forKeyPath: "name")
@@ -596,6 +627,14 @@ final class ToolLayers {
         return source
     }
 
+    /// The kind each line has in the missions (`main`, `alt`, `return`); a line that is a main somewhere is drawn as a main.
+    private static func ways() -> [String: String] {
+        let kinds = Missions.shared.all(objects: Notebook.shared.session.state().objects)
+            .flatMap { m in m.itineraries.map { ("\($0.line)", $0.kind) } }
+            .sorted { $0.1.ordinal > $1.1.ordinal }
+        return Dictionary(kinds.map { ($0.0, $0.1.field) }, uniquingKeysWith: { _, last in last })
+    }
+
     /// The saved shapes, the drawing and the target: at each change of the session, an eye or a tool.
     func drawShapes() {
         let notebook = Notebook.shared
@@ -605,9 +644,12 @@ final class ToolLayers {
             ($0.kind == Kinds.shared.LINE || $0.kind == Kinds.shared.AREA) && !notebook.hidden.contains($0.id as! AnyHashable)
                 && "\($0.id)" != tools.draft?.editObject.map({ "\($0.id)" })
         }
-        sources["ostie-shapes"]?.shape = MLNShapeCollectionFeature(shapes: shapes.compactMap {
-            shape(Notebook.shared.places($0), area: $0.kind == Kinds.shared.AREA, colour: Colours.shared.from(code: $0.fields[Fields.shared.COLOUR]),
-                  name: $0.name)
+        let ways = Self.ways()
+        sources["ostie-shapes"]?.shape = MLNShapeCollectionFeature(shapes: shapes.compactMap { o in
+            let feature = shape(Notebook.shared.places(o), area: o.kind == Kinds.shared.AREA, colour: Colours.shared.from(code: o.fields[Fields.shared.COLOUR]),
+                                name: o.name)
+            if let way = ways["\(o.id)"] { feature?.attributes["way"] = way }
+            return feature
         })
         drawDraft()
         sources["ostie-tracks"]?.shape = MLNShapeCollectionFeature(shapes: Track.shared.lines(hidden: notebook.hidden).map { track in
@@ -875,7 +917,7 @@ struct DrawPanel: View {
         if let d = tools.draft {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    panelTitle(d.edit != nil ? tr("edit_points") : d.moveOf != nil ? tr("move_point") : d.sector ? tr("sector") : d.area ? tr("wheel_area") : tr("wheel_line"))
+                    panelTitle(d.title ?? (d.edit != nil ? tr("edit_points") : d.moveOf != nil ? tr("move_point") : d.sector ? tr("sector") : d.area ? tr("wheel_area") : tr("wheel_line")))
                     Spacer()
                     Button { tools.finish() } label: {
                         Text("✕").font(.system(size: Look.text, weight: .bold)).frame(width: Look.header, height: Look.header).contentShape(Rectangle())

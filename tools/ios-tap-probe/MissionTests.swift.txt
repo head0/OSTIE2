@@ -1,0 +1,148 @@
+import XCTest
+
+/// F5b: every control of Menu › Missions that changes something must draw the screen again (#127 found a panel that did the
+/// action and showed nothing). Each test taps, then reads what the screen says.
+final class MissionTests: XCTestCase {
+    private func launch(_ panel: String, extra: [String] = [], tool: Bool = true) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-lat", "49.61", "-lon", "6.13", "-zoom", "14"]
+            + (tool ? ["-tool", "mission"] : []) + ["-missionPanel", panel] + extra
+        app.launch()
+        return app
+    }
+    private func has(_ app: XCUIApplication, _ text: String, timeout: TimeInterval = 15) -> Bool {
+        let p = NSPredicate(format: "label CONTAINS %@", text)
+        return app.staticTexts.matching(p).firstMatch.waitForExistence(timeout: timeout)
+            || app.buttons.matching(p).firstMatch.waitForExistence(timeout: 1)
+    }
+    private func tap(_ app: XCUIApplication, _ text: String) {
+        let b = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        XCTAssertTrue(b.waitForExistence(timeout: 10), "button \(text): \(app.debugDescription)")
+        b.tap()
+    }
+    private func value(_ app: XCUIApplication, of text: String) -> String {
+        let b = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        _ = b.waitForExistence(timeout: 10)
+        return b.label
+    }
+    private func fresh() { XCUIApplication().terminate() }
+
+    func testOpenMissionControls() {
+        let app = launch("open", extra: ["-reset", "YES"])
+        XCTAssertTrue(has(app, "Itineraries"))
+        // Day and time of leaving: − and + change what is read.
+        let day = value(app, of: "Day"), time = value(app, of: "Time")
+        app.buttons.matching(identifier: "+").element(boundBy: 0).tap(); Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertNotEqual(value(app, of: "Day"), day, "day + changed nothing on screen")
+        app.buttons.matching(identifier: "+").element(boundBy: 1).tap(); Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertNotEqual(value(app, of: "Time"), time, "time + changed nothing on screen")
+        app.buttons.matching(identifier: "−").element(boundBy: 1).tap(); Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertEqual(value(app, of: "Time"), time)
+        // Pace: each press, the next.
+        let pace = value(app, of: "Pace")
+        tap(app, "Pace"); Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertNotEqual(value(app, of: "Pace"), pace, "pace changed nothing on screen")
+        print("RESULT open: day, time, pace redrawn")
+    }
+
+    func testBeforeYouGoAndRestart() {
+        let app = launch("before", extra: ["-reset", "YES"])
+        XCTAssertTrue(has(app, "Back before dark") || has(app, "Back after dark"), "the answer: \(app.debugDescription)")
+        XCTAssertTrue(has(app, "to spare") || has(app, "too late"))
+        XCTAssertTrue(has(app, "Leave the end by") || has(app, "Turn back by"), "the latest time")
+        XCTAssertTrue(has(app, "by the return"), "by the return")
+        print("RESULT before: \(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'dark' OR label CONTAINS 'Leave the end' OR label CONTAINS 'spare'")).allElementsBoundByIndex.map { $0.label })")
+        // A real restart: nothing is created again (no -reset).
+        app.terminate()
+        let again = launch("open")
+        XCTAssertTrue(has(again, "Itineraries"), "the mission is still there after a restart")
+        XCTAssertTrue(has(again, "Return"), "its return too")
+        print("RESULT restart: mission and return found again")
+    }
+
+    func testWayControls() {
+        let app = launch("way", extra: ["-reset", "YES"])
+        XCTAssertTrue(has(app, "Reverse it"))
+        let kind = value(app, of: "Kind")
+        tap(app, "Kind"); Thread.sleep(forTimeInterval: 0.7)
+        XCTAssertNotEqual(value(app, of: "Kind"), kind, "kind changed nothing on screen")
+        tap(app, "Reverse it")
+        XCTAssertTrue(has(app, "Reversed"), "reverse says so")
+        tap(app, "Take out of the mission")
+        XCTAssertTrue(has(app, "Itineraries"))
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Alternative'")).firstMatch.exists
+                       && app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Main'")).firstMatch.exists
+                       && app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Return'")).firstMatch.exists, "one itinerary less")
+        print("RESULT way: kind, reverse, take out redrawn")
+    }
+
+    func testNewRenameDelete() {
+        let app = launch("list", extra: ["-reset", "YES"])
+        XCTAssertTrue(has(app, "Mission 1"))
+        tap(app, "New mission")
+        XCTAssertTrue(has(app, "Mission 2"), "a new mission opens")
+        tap(app, "Rename")
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap(); field.clearAndType("Col du Test\n")
+        XCTAssertTrue(has(app, "Col du Test"), "the new name shows")
+        tap(app, "Delete")
+        XCTAssertTrue(has(app, "Its lines stay"))
+        app.buttons.matching(NSPredicate(format: "label == 'Delete'")).element(boundBy: 0).tap()
+        XCTAssertTrue(has(app, "Mission 1"))
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Col du Test'")).firstMatch.exists, "the mission is gone from the list")
+        print("RESULT list: new, rename, delete redrawn")
+    }
+
+    /// A mission made only by touch: a main and a return drawn at the crosshair (the map is swiped between the points), then
+    /// *Before you go* says when to leave, all still there after a restart.
+    func testDrawMainAndReturn() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-lat", "49.61", "-lon", "6.13", "-zoom", "14", "-tool", "missionsEmpty", "-panel", "missions"]
+        app.launch()
+        tap(app, "New mission")
+        XCTAssertTrue(has(app, "Itineraries"))
+        for (add, title, then) in [("Main", "Draw the main", "Return"), ("Return", "Draw the return", "")] {
+            tap(app, "Add an itinerary")
+            tap(app, add)
+            tap(app, "Draw it at the crosshair")
+            XCTAssertTrue(has(app, title), "the drawing panel says \(title)")
+            let map = app.windows.firstMatch
+            for _ in 0..<3 {
+                tap(app, "Add a point here")
+                let a = map.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5)), b = map.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.4))
+                a.press(forDuration: 0.1, thenDragTo: b)
+                Thread.sleep(forTimeInterval: 0.5)
+            }
+            tap(app, "Done")
+            XCTAssertTrue(has(app, "Itineraries"), "the mission opens again after the drawing")
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", add)).firstMatch.waitForExistence(timeout: 5), "\(add) is listed")
+        }
+        tap(app, "Before you go")
+        XCTAssertTrue(has(app, "Back before dark") || has(app, "Back after dark"), "the answer")
+        XCTAssertTrue(has(app, "Leave the end by") || has(app, "Turn back by"), "the latest time")
+        print("RESULT drawn: \(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'dark' OR label CONTAINS 'Leave the end' OR label CONTAINS 'Turn back'")).allElementsBoundByIndex.map { $0.label })")
+        app.terminate()
+        let again = launch("open")
+        XCTAssertTrue(has(again, "Main") && has(again, "Return"), "both itineraries are there after a restart")
+    }
+
+    func testAddItinerary() {
+        let app = launch("open", extra: ["-reset", "YES"])
+        tap(app, "Add an itinerary")
+        XCTAssertTrue(has(app, "The way"))
+        tap(app, "Return")
+        Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Return' AND label CONTAINS 'the way to a fallback'")).firstMatch.exists)
+        tap(app, "Take one of my lines")
+        XCTAssertTrue(has(app, "No line to take") || has(app, "Mission 1"))
+        print("RESULT add: kind and take-a-line screens drawn")
+    }
+}
+
+private extension XCUIElement {
+    func clearAndType(_ text: String) {
+        guard let current = value as? String else { return typeText(text) }
+        typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + text)
+    }
+}

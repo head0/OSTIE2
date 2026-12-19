@@ -17,7 +17,7 @@ struct MapScreen: View {
     // The launch argument `-panel settings` (or `shown`, `menu`, `about`, `formats`, `things`, `lines`, `tracks`, `measures`, `actions`, `layers`) opens that panel, `-sheet <object id>` the sheet of an object; `-maps YES`
     // opens the maps screen, `-maps download` on *Download* (screenshots on the simulator).
     @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "shown": .shown, "about": .about, "actions": .actions, "layers": .layers, "things": .things(.points), "exchange": .exchange,
-                                                    "lines": .things(.shapes), "tracks": .things(.tracks), "measures": .things(.measures)][
+                                                    "lines": .things(.shapes), "missions": .missions, "tracks": .things(.tracks), "measures": .things(.measures)][
         UserDefaults.standard.string(forKey: "panel") ?? ""] ?? UserDefaults.standard.string(forKey: "sheet").map { .sheet($0) } ?? UserDefaults.standard.string(forKey: "maps").map { $0 == "download" ? .maps(MapTab.download, []) : .maps(nil, []) }
     @AppStorage("grid") private var grid = true
     @AppStorage(NorthLock.key) private var northLock = false
@@ -523,6 +523,67 @@ extension MapScreen {
                           }
                         }
                     }
+                }
+            }
+        // F5b, screenshots and tests on the simulator: `mission` makes a mission (once: a restart finds it again) with a main of six
+        // points, a return of three and an alternative, three points on the way, leaving tomorrow at 08:00; `-missionPanel` then opens
+        // `list`, `open`, `way` (the main's sheet), `before`, `add`, `delete`. `-missionNoReturn YES` leaves the return out.
+        // `missionsEmpty` (tests): the session is emptied, `-panel missions` then opens the list.
+        case "missionsEmpty":
+            for o in Array(Notebook.shared.session.state().objects.values) { Notebook.shared.session.delete(id: o.id) }
+            Notebook.shared.save()
+        case "mission":
+            let notebook = Notebook.shared
+            // `-reset YES` (tests): the session's objects are emptied first.
+            if UserDefaults.standard.bool(forKey: "reset") {
+                for o in Array(notebook.session.state().objects.values) { notebook.session.delete(id: o.id) }
+            }
+            if Missions.shared.all(objects: notebook.session.state().objects).isEmpty {
+                let k: CGFloat = map.bounds.width < map.bounds.height ? 0.5 : 1
+                func at(_ x: CGFloat, _ y: CGFloat) -> LatLon {
+                    let c = map.convert(CGPoint(x: map.bounds.midX + x * k, y: map.bounds.midY + y * k), toCoordinateFrom: map)
+                    return LatLon(lat: c.latitude, lon: c.longitude)
+                }
+                func line(_ name: String, _ points: [LatLon]) -> Any {
+                    let id = Shapes.shared.save(session: notebook.session, kind: Kinds.shared.LINE, name: name, colour: Colours.shared.DEFAULT, points: points)
+                    return id
+                }
+                let main = line("mission 1 – main".capitalized, [at(-260, 120), at(-150, 20), at(-60, 70), at(40, -40), at(150, -90), at(250, -20)])
+                let back = line("mission 1 – return".capitalized, [at(250, -20), at(180, 90), at(60, 130)])
+                let other = line("mission 1 – alternative".capitalized, [at(-260, 120), at(-120, 140), at(0, 100), at(250, -20)])
+                for (name, place) in [("spring".capitalized, at(-150, 25)), ("pass".capitalized, at(40, -35)), ("cabin".capitalized, at(150, -85))] {
+                    notebook.drop(at: place, fields: [Fields.shared.NAME: name, Fields.shared.SYMBOL: "water"], readout: nil)
+                }
+                let id = Missions.shared.create(session: notebook.session, name: "mission 1".capitalized)
+                Missions.shared.add(session: notebook.session, mission: id, kind: .main, line: main)
+                if !UserDefaults.standard.bool(forKey: "missionNoReturn") {
+                    Missions.shared.add(session: notebook.session, mission: id, kind: .return_, line: back)
+                }
+                Missions.shared.add(session: notebook.session, mission: id, kind: .alt, line: other)
+                let tomorrow = Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: Calendar.current.date(byAdding: .day, value: 1, to: Date())!)!
+                Missions.shared.setLeave(session: notebook.session, mission: id, at: Int64(tomorrow.timeIntervalSince1970 * 1000))
+                notebook.save()
+            }
+            let all = Missions.shared.all(objects: notebook.session.state().objects)
+            if let m = all.first {
+                let id = "\(m.id)"
+                switch UserDefaults.standard.string(forKey: "missionPanel") {
+                case "list": panel = .missions
+                case "open": panel = .mission(id)
+                case "way": panel = m.main.map { .way(id, "\($0.line)") }
+                case "before": panel = .beforeYouGo(id)
+                case "add": panel = .addWay(id, "alt")
+                case "delete": panel = .deleteMission(id)
+                // The drawing panel of a return, two points taken.
+                case "draw":
+                    tools.startDraw(kind: Kinds.shared.LINE, title: tr("draw_return"), name: "mission 1 – return".capitalized) { _ in }
+                    move(-60, 40)
+                    if let place = here.place { tools.draft?.points.append(place) }
+                    move(90, -30)
+                    if let place = here.place { tools.draft?.points.append(place) }
+                    move(40, 60)
+                case "none": break
+                default: break
                 }
             }
         case "keep": choose(.keepMap)
