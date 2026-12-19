@@ -42,12 +42,10 @@ import ostie.core.Shapes
 import ostie.core.Stretch
 import ostie.core.app.PathRelief
 import ostie.core.app.Walking
-import ostie.core.sky.clockText
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import java.util.TimeZone
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import ostie.core.design.Size as Dimension
@@ -77,6 +75,13 @@ internal fun missionTitle(
         is MissionScreen.BeforeYouGo -> stringResource(R.string.before_you_go)
         is MissionScreen.Rename -> stringResource(R.string.rename)
         is MissionScreen.Delete -> stringResource(R.string.delete)
+        MissionScreen.Following ->
+            lib.missions.follower
+                ?.way()
+                ?.first
+                ?.name
+                .orEmpty()
+        is MissionScreen.Done -> stringResource(R.string.follow_ended)
     }
 
 /** Menu › Missions (F5a, `docs/DESIGN-missions.md`, pictures 2 to 15), inside the short menu's panel. */
@@ -125,6 +130,8 @@ internal fun ColumnScope.MissionContent(
         is MissionScreen.Sheet -> missions.mission(s.mission)?.let { SheetScreen(lib, s, it, along) }
         is MissionScreen.BeforeYouGo -> missions.mission(s.mission)?.let { BeforeYouGoScreen(lib, it, along) }
         is MissionScreen.Rename -> RenameScreen(lib, s.text)
+        MissionScreen.Following -> FollowingScreen(lib)
+        is MissionScreen.Done -> DoneScreen(s)
         is MissionScreen.Delete -> {
             Column(Modifier.padding(Dimension.PANEL_PADDING.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 BasicText(
@@ -245,17 +252,17 @@ private fun ColumnScope.OpenScreen(
             }
         }
     }
-    Buttons(lib, lib.selected == lines.lastIndex) { lib.choose(lines.lastIndex) }
+    Buttons(lib, m, lib.selected == lines.lastIndex) { lib.choose(lines.lastIndex) }
 }
 
-/** *Before you go* and *Start*, under the list: Start is there but cannot act yet (F6a follows it). */
+/** *Before you go* and *Start*, under the list; Start follows the main itinerary and records the track (F6a). */
 @Composable
 private fun Buttons(
     lib: LibraryController,
+    mission: Mission,
     beforeSelected: Boolean?,
     beforeYouGo: () -> Unit,
 ) {
-    val later = stringResource(R.string.start_later)
     Row(
         Modifier.fillMaxWidth().padding(Dimension.PANEL_PADDING.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -271,8 +278,8 @@ private fun Buttons(
         PanelButton(
             stringResource(R.string.start_mission),
             primary = true,
-            { lib.missions.say(later) },
-            Modifier.weight(1f).canAct(false),
+            { lib.missions.start(mission) },
+            Modifier.weight(1f).canAct(mission.main != null),
         )
     }
 }
@@ -512,7 +519,7 @@ private fun ColumnScope.BeforeYouGoScreen(
             }
         }
     }
-    Buttons(lib, null) {}
+    Buttons(lib, m, null) {}
 }
 
 @Composable
@@ -718,7 +725,7 @@ private fun paceOf(pace: Pace): Int =
         Pace.FAST -> R.string.pace_fast
     }
 
-private fun clock(at: Long) = clockText(at, TimeZone.getDefault().getOffset(at) / 1000)
+private fun clock(at: Long) = clockOf(at)
 
 /** *Sat 20 Dec*, in the phone's language. */
 private fun dayText(at: Long): String =
@@ -735,5 +742,84 @@ private fun span(minutes: Int): String {
         m < 60 -> "$m min"
         m % 60 == 0 -> "${m / 60} h"
         else -> "${m / 60} h ${(m % 60).toString().padStart(2, '0')}"
+    }
+}
+
+/** The mission being followed (F6a, design 8): the itineraries as a choice, turn back, end it. */
+@Composable
+private fun ColumnScope.FollowingScreen(lib: LibraryController) {
+    val missions = lib.missions
+    val f = missions.follower ?: return
+    val state = f.state ?: return
+    val ways = missions.followWays()
+    Lines(lib.selected) {
+        ways.forEachIndexed { i, way ->
+            item {
+                if (i == 0) Section(stringResource(R.string.follow_which_way), first = true)
+                val here = way.line == state.line
+                val off = f.distanceTo(way.line)
+                val sub =
+                    when {
+                        off == null -> way.shape?.name
+                        here -> stringResource(R.string.follow_here_on)
+                        else -> stringResource(R.string.follow_here, formatDistance(off))
+                    }
+                Line(
+                    i == lib.selected,
+                    { lib.choose(i) },
+                    stringResource(kindOf(way.kind)),
+                    sub = sub,
+                    value = if (here) "✓" else null,
+                )
+            }
+        }
+        item {
+            Section(stringResource(R.string.mission))
+            Line(
+                ways.size == lib.selected,
+                { lib.choose(ways.size) },
+                stringResource(if (state.reversed) R.string.follow_turn_again else R.string.follow_turn_back),
+                sub = stringResource(R.string.follow_turn_back_sub),
+            )
+        }
+        item {
+            Line(
+                ways.size + 1 == lib.selected,
+                { lib.choose(ways.size + 1) },
+                stringResource(R.string.follow_end),
+                sub = stringResource(R.string.follow_end_sub),
+                colour = Look.ERROR,
+            )
+        }
+    }
+}
+
+/** The end of a mission (design 9): what was walked, in how long, when, and the track kept. */
+@Composable
+private fun DoneScreen(s: MissionScreen.Done) {
+    val lines =
+        listOfNotNull(
+            s.name,
+            s.metres?.let { stringResource(R.string.follow_walked, formatDistance(it), span(s.minutes)) },
+            stringResource(R.string.follow_back_home, clock(s.at)),
+            s.track?.let { stringResource(R.string.follow_saved, it) } ?: stringResource(R.string.follow_no_track),
+        )
+    Column(Modifier.padding(Dimension.PANEL_PADDING.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        lines.forEachIndexed { i, t ->
+            BasicText(
+                t,
+                style =
+                    lineStyle().copy(
+                        fontWeight =
+                            if (i ==
+                                0
+                            ) {
+                                FontWeight.Bold
+                            } else {
+                                FontWeight.Normal
+                            },
+                    ),
+            )
+        }
     }
 }

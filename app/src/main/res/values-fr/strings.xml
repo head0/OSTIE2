@@ -550,4 +550,33 @@
     <string name="leave_and_arrive">Départ %1$s · arrivée %2$s</string>
     <string name="maps_and_relief">Cartes %1$s · relief %2$s</string>
     <string name="mission">Mission</string>
+    <!-- F6a : suivre une mission -->
+    <string name="follow_reversed">Demi-tour fait</string>
+    <string name="follow_off">Hors du chemin · %1$s</string>
+    <string name="follow_next">%1$s dans %2$s</string>
+    <string name="follow_next_point">Point</string>
+    <string name="follow_left">Fin %1$s · %2$s</string>
+    <string name="follow_left_no_time">Fin %1$s</string>
+    <string name="follow_back">Retour %1$s · nuit %2$s</string>
+    <string name="follow_turn_back_late">Demi-tour dû à %1$s</string>
+    <string name="follow_turn_back_by">Demi-tour avant %1$s</string>
+    <string name="follow_arrived">Tu es au bout. Touche pour finir la mission.</string>
+    <string name="follow_tuck">Ranger le bandeau de la mission</string>
+    <string name="follow_untuck">Montrer le bandeau de la mission</string>
+    <string name="follow_started">Mission démarrée : %1$s</string>
+    <string name="follow_track_name">%1$s · %2$s</string>
+    <string name="follow_which_way">Quel chemin</string>
+    <string name="follow_here">à %1$s d\'ici</string>
+    <string name="follow_here_on">ici</string>
+    <string name="follow_turn_back">Faire demi-tour</string>
+    <string name="follow_turn_back_sub">Le même chemin, à l\'envers, d\'ici</string>
+    <string name="follow_turn_again">Reprendre dans le sens prévu</string>
+    <string name="follow_end">Finir la mission</string>
+    <string name="follow_end_sub">Garde la trace</string>
+    <string name="follow_ended">Mission finie</string>
+    <string name="follow_walked">%1$s en %2$s</string>
+    <string name="follow_back_home">Fini à %1$s</string>
+    <string name="follow_saved">Trace gardée : %1$s</string>
+    <string name="follow_no_track">Aucune trace n\'a été enregistrée</string>
+    <string name="follow_gone">Le chemin n\'est plus là : la mission se termine.</string>
 </resources>

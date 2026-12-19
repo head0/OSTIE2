@@ -128,6 +128,18 @@ class LibraryController(
 
         fun openMaps()
 
+        /** The mission being followed, when this host follows missions (F6a). */
+        val follower: Follower? get() = null
+
+        /** *Start* on a mission: following it, with the track recording. */
+        fun startMission(mission: ObjectId) {}
+
+        /** The mission ends: the track is kept and the summary shown. */
+        fun endMission() {}
+
+        /** The itinerary or the way changed: the banner and the map are drawn again. */
+        fun followChanged() {}
+
         fun openAllActions()
 
         fun goThere(place: LatLon)
@@ -459,7 +471,7 @@ class LibraryController(
             null -> Unit
             LibraryScreen.Menu ->
                 when (ShortMenuLine.entries.getOrNull(selected)) {
-                    ShortMenuLine.MISSIONS -> show(MissionScreen.All)
+                    ShortMenuLine.MISSIONS -> show(missions.entry())
                     ShortMenuLine.MY_THINGS -> show(LibraryScreen.Lists(LibraryTab.POINTS))
                     ShortMenuLine.SEND_PASTE -> show(LibraryScreen.Exchange(LibraryScreen.Menu))
                     ShortMenuLine.MY_MAPS -> host.openMaps()

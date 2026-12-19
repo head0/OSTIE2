@@ -519,6 +519,7 @@
     <string name="cover_relief">Relief for every itinerary</string>
     <string name="before_you_go">Before you go</string>
     <string name="start_mission">Start</string>
+    <!-- Used by the iPhone until F6b (IphoneWordsTest): Android follows now. -->
     <string name="start_later">Following a mission comes in the next version.</string>
     <string name="reverse_it">Reverse it</string>
     <string name="main_swapped">New main. The old one, %1$s, is now: %2$s.</string>
@@ -554,4 +555,33 @@
     <string name="leave_and_arrive">Leave %1$s · arrive %2$s</string>
     <string name="maps_and_relief">Maps %1$s · relief %2$s</string>
     <string name="mission">Mission</string>
+    <!-- F6a: following a mission -->
+    <string name="follow_reversed">Turned back</string>
+    <string name="follow_off">Off the way · %1$s</string>
+    <string name="follow_next">%1$s in %2$s</string>
+    <string name="follow_next_point">Point</string>
+    <string name="follow_left">End %1$s · %2$s</string>
+    <string name="follow_left_no_time">End %1$s</string>
+    <string name="follow_back">Back %1$s · dark %2$s</string>
+    <string name="follow_turn_back_late">Turn back was due %1$s</string>
+    <string name="follow_turn_back_by">Turn back by %1$s</string>
+    <string name="follow_arrived">You are at the end. Touch to end the mission.</string>
+    <string name="follow_tuck">Tuck the mission banner</string>
+    <string name="follow_untuck">Show the mission banner</string>
+    <string name="follow_started">Mission started: %1$s</string>
+    <string name="follow_track_name">%1$s · %2$s</string>
+    <string name="follow_which_way">Which way</string>
+    <string name="follow_here">%1$s from here</string>
+    <string name="follow_here_on">here</string>
+    <string name="follow_turn_back">Turn back</string>
+    <string name="follow_turn_back_sub">The same way, in reverse, from here</string>
+    <string name="follow_turn_again">Go the first way again</string>
+    <string name="follow_end">End the mission</string>
+    <string name="follow_end_sub">Keeps the track</string>
+    <string name="follow_ended">Mission ended</string>
+    <string name="follow_walked">Walked %1$s in %2$s</string>
+    <string name="follow_back_home">Ended at %1$s</string>
+    <string name="follow_saved">Track saved: %1$s</string>
+    <string name="follow_no_track">No track was recorded</string>
+    <string name="follow_gone">The itinerary is no longer there: the mission ends.</string>
 </resources>

@@ -3,6 +3,7 @@ package ostie.app
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import ostie.core.Itinerary
 import ostie.core.ItineraryKind
 import ostie.core.Kinds
 import ostie.core.Mission
@@ -52,6 +53,18 @@ sealed interface MissionScreen : LibraryScreen {
     /** The question before deleting: line 0 is Cancel, line 1 Delete. */
     data class Delete(
         val mission: ObjectId,
+    ) : MissionScreen
+
+    /** The mission being followed (F6a): which way, turn back, end it. */
+    data object Following : MissionScreen
+
+    /** The end of a mission: what was walked, in how long, when, and the track kept. */
+    data class Done(
+        val name: String,
+        val metres: Double?,
+        val minutes: Int,
+        val at: Long,
+        val track: String?,
     ) : MissionScreen
 }
 
@@ -123,6 +136,27 @@ class MissionController(
         }
 
     fun open(id: ObjectId) = lib.show(MissionScreen.Open(id), 0)
+
+    /** The mission being followed (F6a), when there is one. */
+    val follower: Follower? get() = host.follower
+
+    /** Menu › Missions: the mission being followed first, else the list. */
+    fun entry(): MissionScreen = if (follower?.state != null) MissionScreen.Following else MissionScreen.All
+
+    /** The itineraries of the mission followed that are still lines. */
+    fun followWays(): List<Itinerary> =
+        follower
+            ?.way()
+            ?.first
+            ?.itineraries
+            ?.filter { !it.missing }
+            .orEmpty()
+
+    /** *Start*: follows the main itinerary and records the track (F6a). */
+    fun start(m: Mission) {
+        if (m.main == null) return host.say(host.text(R.string.no_main_yet))
+        host.startMission(m.id)
+    }
 
     /** The sheet of an itinerary, after its points were edited. */
     fun openWay(
@@ -202,6 +236,8 @@ class MissionController(
             is MissionScreen.BeforeYouGo -> BEFORE_YOU_GO_BLOCKS
             is MissionScreen.Rename -> 0
             is MissionScreen.Delete -> 2
+            MissionScreen.Following -> followWays().size + 2
+            is MissionScreen.Done -> 0
         }
 
     fun back(s: MissionScreen) {
@@ -217,6 +253,7 @@ class MissionController(
             is MissionScreen.BeforeYouGo -> backTo(s.mission, MissionLine.BeforeYouGo)
             is MissionScreen.Rename -> backTo(s.mission, MissionLine.Rename)
             is MissionScreen.Delete -> backTo(s.mission, MissionLine.Delete)
+            MissionScreen.Following, is MissionScreen.Done -> lib.close()
         }
     }
 
@@ -277,6 +314,17 @@ class MissionController(
                 changed()
                 back(s)
             }
+            MissionScreen.Following -> {
+                val f = follower ?: return back(s)
+                val ways = followWays()
+                when {
+                    selected < ways.size -> f.switchTo(ways[selected].line)
+                    selected == ways.size -> f.turnBack()
+                    else -> return host.endMission()
+                }
+                host.followChanged()
+            }
+            is MissionScreen.Done -> back(s)
             is MissionScreen.Delete -> {
                 if (selected == 0) return back(s)
                 val name = mission(s.mission)?.name.orEmpty()
