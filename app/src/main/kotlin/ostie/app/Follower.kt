@@ -20,7 +20,7 @@ import java.io.File
 data class FollowInfo(
     val kind: ItineraryKind,
     val reversed: Boolean,
-    /** `null` until the first fix. */
+    /** There is a fix: `false` until the first one, the banner then waits for the GPS. */
     val fix: Boolean,
     /** Over 100 m from the way: the arrow then points at its nearest point. */
     val off: Boolean = false,
@@ -37,6 +37,8 @@ data class FollowInfo(
     val backAt: Long? = null,
     val darkAt: Long? = null,
     val turnBackAt: Long? = null,
+    /** The time is the latest to leave the end of the main (the whole main fits), not a place to turn back at. */
+    val turnBackAtEnd: Boolean = false,
     /** Me to the nearest point of the way, for the dashed line; empty when on the way. */
     val guide: List<LatLon> = emptyList(),
     /** The line followed, drawn thicker. */
@@ -91,6 +93,9 @@ class Follower(
             objects[mission]?.takeIf { it.kind == Kinds.MISSION }?.let { Missions.read(it, objects) } ?: return false
         val main = m.main ?: return false
         set(Following.State(mission, main.line, false, now))
+        // Starting on a loop one stands at its start: the end of it is not where one is (switching or turning back
+        // joins the way from where one is, so `done` stays unknown there).
+        done = 0.0
         return true
     }
 
@@ -99,7 +104,15 @@ class Follower(
         val read = file.takeIf { it.exists() }?.readText()?.let(Following.State::read)
         if (read == null) return file.delete().let { }
         state = read
-        if (way() == null) end() else refreshPlan()
+        if (way() == null) gone() else refreshPlan()
+    }
+
+    /** Runs when following ended by itself: the itinerary or the mission is no longer there (the screen says so). */
+    var onGone: () -> Unit = {}
+
+    private fun gone() {
+        end()
+        onGone()
     }
 
     fun end() {
@@ -169,7 +182,7 @@ class Follower(
     ) {
         val s = state ?: return
         lastMe = me
-        val (m, it, path) = way() ?: return end()
+        val (m, it, path) = way() ?: return gone()
         if (me == null) {
             info = FollowInfo(it.kind, s.reversed, false, line = it.line)
             return
@@ -201,6 +214,7 @@ class Follower(
                 back,
                 plan?.dark,
                 plan?.takeIf { _ -> it.kind == ItineraryKind.MAIN && !s.reversed }?.turnBack?.at,
+                plan?.turnBack?.atTheEnd == true,
                 if (off) listOf(me, p.nearest) else emptyList(),
                 it.line,
             )

@@ -14,6 +14,8 @@ Emulator `emulator-5554` only, API 37, airplane mode, the Corsica map and relief
 | `12-turned-back-landscape` | After *Turn back* (title wrapped in this build; shortened since) |
 | `13-after-screen-off-landscape` | Screen off, five fixes sent, screen on: the banner is right |
 | `14-after-process-killed-landscape` | `kill -9` of the process: the app opens on the same mission, same direction |
+| `23` | After `kill -9`: the times are back within 10 s |
+| `24` | Banner tucked while off the way: the tab is red |
 | `15` to `19` | Portrait: off the way, banner, tucked, the panel, the end |
 | `20` to `22` | French |
 

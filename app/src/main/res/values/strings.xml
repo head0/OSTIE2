@@ -565,6 +565,8 @@
     <string name="follow_back">Back %1$s · dark %2$s</string>
     <string name="follow_turn_back_late">Turn back was due %1$s</string>
     <string name="follow_turn_back_by">Turn back by %1$s</string>
+    <string name="follow_leave_end_by">Leave the end by %1$s</string>
+    <string name="follow_leave_end_late">Leaving the end was due %1$s</string>
     <string name="follow_arrived">You are at the end. Touch to end the mission.</string>
     <string name="follow_tuck">Tuck the mission banner</string>
     <string name="follow_untuck">Show the mission banner</string>

@@ -63,6 +63,26 @@ class FollowingTest {
     }
 
     @Test
+    fun `at the start of a loop one is at its start, not at its end`() {
+        // About 1.1 km north, 0.9 km east, back south, back west: ends where it starts.
+        val loop =
+            path +
+                (1..8).map { LatLon(49.010, 6.0 + it * 0.0015) } +
+                path.reversed().map { LatLon(it.lat, 6.012) }.drop(1) +
+                (7 downTo 0).map { LatLon(49.0, 6.0 + it * 0.0015) }
+        assertEquals(loop.first(), loop.last())
+        val noisy = LatLon(49.0 + 0.00005, 6.0 + 0.00005)
+        for (near in listOf(0.0, null)) {
+            val p = assertNotNull(Following.locate(loop, noisy, near))
+            assertTrue(p.along < 20.0, "near $near along ${p.along}")
+            assertFalse(Following.arrived(loop, p))
+        }
+        // Known from where one stood, the end is the end.
+        val end = assertNotNull(Following.locate(loop, noisy, Following.length(loop) - 5.0))
+        assertTrue(Following.arrived(loop, end))
+    }
+
+    @Test
     fun `the point 100 m ahead follows the bends, and stops at the end`() {
         val p = Following.locate(path, at(0.002))!!
         val ahead = Following.ahead(path, p)

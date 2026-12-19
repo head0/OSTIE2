@@ -560,6 +560,8 @@
     <string name="follow_back">Retour %1$s · nuit %2$s</string>
     <string name="follow_turn_back_late">Demi-tour dû à %1$s</string>
     <string name="follow_turn_back_by">Demi-tour avant %1$s</string>
+    <string name="follow_leave_end_by">Quitter la fin avant %1$s</string>
+    <string name="follow_leave_end_late">Départ de la fin dû à %1$s</string>
     <string name="follow_arrived">Tu es au bout. Touche pour finir la mission.</string>
     <string name="follow_tuck">Ranger le bandeau de la mission</string>
     <string name="follow_untuck">Montrer le bandeau de la mission</string>

@@ -231,6 +231,10 @@ class MainActivity : ComponentActivity() {
         mapView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateGrid() }
 
         // Following goes on after the process was killed (F6a): the banner comes back with the first fix.
+        follower.onGone = {
+            toast(getString(R.string.follow_gone), Toast.LENGTH_LONG)
+            followChanged()
+        }
         follower.restore()
         followUpdate()
         setContent {
@@ -762,6 +766,8 @@ class MainActivity : ComponentActivity() {
     private val askLocation =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) startLocation()
+            // Refused: the mission's track name must not stay for the next track started by hand.
+            if (!granted) trackName = null
             // A track waiting for the position goes on off screen too.
             if (granted) {
                 if (trackWhenAllowed) {
@@ -863,17 +869,28 @@ class MainActivity : ComponentActivity() {
     /** The last paths read, by their path rounded to about 10 m: a path is read once, not each frame. */
     private val walks = LinkedHashMap<List<Pair<Int, Int>>, PathRelief.Along?>()
 
+    /** When a path found outside the relief was read: such a `null` is read again after [NO_RELIEF_RETRY_MS], the files may not have been ready. */
+    private val noRelief = HashMap<List<Pair<Int, Int>>, Long>()
+
     /**
      * Climb, descent and profile along [path], read on the path itself (F7, `PathRelief`); `null` where the relief does not cover
      * the whole way. May run off the main thread (a track's sheet).
      */
     private fun alongPath(path: List<LatLon>): PathRelief.Along? {
         val key = path.map { (it.lat * 10_000).roundToInt() to (it.lon * 10_000).roundToInt() }
-        synchronized(walks) { if (key in walks) return walks[key] }
+        val now = System.currentTimeMillis()
+        synchronized(walks) {
+            if (key in walks &&
+                (walks[key] != null || now - (noRelief[key] ?: 0L) < NO_RELIEF_RETRY_MS)
+            ) {
+                return walks[key]
+            }
+        }
         val read = PathRelief.along(path, stack::elevation)
         synchronized(walks) {
             if (walks.size >= WALKS_KEPT) walks.remove(walks.keys.first())
             walks[key] = read
+            if (read == null) noRelief[key] = now else noRelief.remove(key)
         }
         return read
     }
@@ -2362,6 +2379,7 @@ class MainActivity : ComponentActivity() {
         const val SECTORS_SOURCE = "ostie-point-sectors"
 
         const val WALKS_KEPT = 16
+        private const val NO_RELIEF_RETRY_MS = 10_000L
         const val POINT_REACH_DP = 24
 
         // See on the map: a track shorter than this is shown like a point; the margin around a longer one.

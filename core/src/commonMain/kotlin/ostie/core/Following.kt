@@ -38,7 +38,7 @@ object Following {
 
     /**
      * Where [me] is on [path]; `null` for less than two places. [near] is the distance already done: when the way
-     * passes twice by the same place (out and back), the one nearest to it is taken, else the first.
+     * passes twice by the same place (out and back, or a loop ending at its start), the one nearest to it is taken, else the first.
      */
     fun locate(
         path: List<LatLon>,
@@ -60,7 +60,7 @@ object Following {
             }
         val best = all.minOf { it.off }
         val ties = all.filter { it.off <= best + TIE_METRES }
-        return if (near == null) all.minBy { it.off } else ties.minBy { kotlin.math.abs(it.along - near) }
+        return if (near == null) ties.first() else ties.minBy { kotlin.math.abs(it.along - near) }
     }
 
     fun offTheWay(p: Place): Boolean = p.off > OFF_THE_WAY_METRES

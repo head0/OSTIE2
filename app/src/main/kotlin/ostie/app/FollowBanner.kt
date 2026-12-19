@@ -43,6 +43,8 @@ fun FollowBanner(
 ) {
     val style = TextStyle(color = Look.TEXT, fontSize = Look.READOUT, fontFeatureSettings = Look.DIGITS)
     val tab = stringResource(if (tucked) R.string.follow_untuck else R.string.follow_tuck)
+    // The one alarm of the block must show even tucked: the tab turns red while off the way or past the time limit.
+    val alarm = info.off || (info.turnBackAt?.let { System.currentTimeMillis() > it } == true)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         if (!tucked) {
             Row(
@@ -104,7 +106,7 @@ fun FollowBanner(
                         }
                         close()
                     }
-                drawPath(path, Look.TEXT)
+                drawPath(path, if (alarm) Look.ERROR else Look.TEXT)
             }
         }
     }
@@ -130,15 +132,15 @@ private fun Details(
     }
     info.turnBackAt?.let {
         val late = System.currentTimeMillis() > it
+        val words =
+            when {
+                info.turnBackAtEnd && late -> R.string.follow_leave_end_late
+                info.turnBackAtEnd -> R.string.follow_leave_end_by
+                late -> R.string.follow_turn_back_late
+                else -> R.string.follow_turn_back_by
+            }
         BasicText(
-            if (late) {
-                stringResource(
-                    R.string.follow_turn_back_late,
-                    clockOf(it),
-                )
-            } else {
-                stringResource(R.string.follow_turn_back_by, clockOf(it))
-            },
+            stringResource(words, clockOf(it)),
             style = if (late) style.copy(color = Look.ERROR) else style,
         )
     }
