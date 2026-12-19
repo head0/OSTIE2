@@ -1,0 +1,66 @@
+import XCTest
+
+/// A real finger drifts a few points between touch-down and touch-up; a simulator click does not. Each control must still act.
+final class DriftTests: XCTestCase {
+    private func counts(_ app: XCUIApplication) -> [String: Double] {
+        var out: [String: Double] = [:]
+        for part in app.staticTexts["probe"].label.split(separator: " ") {
+            let kv = part.split(separator: "="); if kv.count == 2 { out[String(kv[0])] = Double(kv[1]) }
+        }
+        return out
+    }
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-probe", "YES", "-probeMe", "YES", "-lat", "49.61", "-lon", "6.13", "-zoom", "13"] + extra
+        app.launch()
+        XCTAssertTrue(app.buttons["Zoom in"].waitForExistence(timeout: 20) || app.buttons["Close"].waitForExistence(timeout: 5) || app.staticTexts["Map"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 2)
+        return app
+    }
+    /// A press of `hold` seconds that ends `d` points away from where it began.
+    private func drift(_ e: XCUIElement, _ d: CGFloat, hold: TimeInterval = 0.1) {
+        let a = e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        if d == 0 { return e.tap() }
+        a.withOffset(CGVector(dx: 0, dy: 0)).press(forDuration: hold, thenDragTo: a.withOffset(CGVector(dx: d, dy: d / 2)))
+    }
+
+    func testRoundButtonDrift() {
+        let app = launch()
+        let z = app.buttons["Zoom in"]
+        for d in [0, 3, 6, 10] as [CGFloat] {
+            let b = counts(app)["zooms"] ?? 0
+            for _ in 0..<5 { drift(z, d); Thread.sleep(forTimeInterval: 0.3) }
+            let run = (counts(app)["zooms"] ?? 0) - b
+            print("RESULT round drift=\(d) sent=5 run=\(run)")
+            XCTAssertEqual(run, 5, "round button, drift \(d)")
+        }
+    }
+
+    private func percent(_ app: XCUIApplication) -> Int {
+        Int(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' %'")).firstMatch.label.dropLast(2)) ?? -1
+    }
+
+    /// The Map panel: a box of a layer that is not the last one shown, and the − of the first layer, with a plain tap (0) and
+    /// with drifts. Each must change what the screen shows (the first version of the panel did the action and drew nothing).
+    func testMapPanelDrift() {
+        let app = launch(["-panel", "layers"])
+        let boxes = app.buttons.matching(NSPredicate(format: "value == 'yes' OR value == 'no'"))
+        XCTAssertTrue(boxes.firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        let box = boxes.element(boundBy: 1) // "Map lines": the first line (Map) stays shown
+        let minus = app.buttons.matching(identifier: "−").firstMatch, plus = app.buttons.matching(identifier: "+").firstMatch
+        for d in [0, 3, 6, 10] as [CGFloat] {
+            var toggled = 0, stepped = 0
+            for _ in 0..<4 {
+                let before = box.value as? String
+                drift(box, d); Thread.sleep(forTimeInterval: 0.5)
+                if (box.value as? String) != before { toggled += 1 }
+                let p = percent(app)
+                drift(p > 50 ? minus : plus, d); Thread.sleep(forTimeInterval: 0.5)
+                if percent(app) != p { stepped += 1 }
+            }
+            print("RESULT drift=\(d) box toggled=\(toggled)/4 percent changed=\(stepped)/4")
+            XCTAssertEqual(toggled, 4, "box, drift \(d)")
+            XCTAssertEqual(stepped, 4, "percent, drift \(d)")
+        }
+    }
+}

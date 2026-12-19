@@ -9,6 +9,7 @@ From the repository root, on a clean tree:
 git apply tools/ios-tap-probe/hooks.patch            # counters in MapScreen, a UI test target in the project
 cp tools/ios-tap-probe/Probe.swift.txt ios/OSTIE/Probe.swift
 mkdir ios/OSTIEUITests && cp tools/ios-tap-probe/TapTests.swift.txt ios/OSTIEUITests/TapTests.swift
+cp tools/ios-tap-probe/DriftTests.swift.txt ios/OSTIEUITests/DriftTests.swift   # presses that drift, round buttons and the Map panel
 cp tools/ios-tap-probe/CompassTests.swift.txt ios/OSTIEUITests/CompassTests.swift   # F7: short and long press on the compass
 cp tools/ios-tap-probe/MeasureTests.swift.txt ios/OSTIEUITests/MeasureTests.swift   # F8: frames of the measure panel and bar
 cd ios && xcodebuild test -project OSTIE.xcodeproj -scheme OSTIEUITests \
