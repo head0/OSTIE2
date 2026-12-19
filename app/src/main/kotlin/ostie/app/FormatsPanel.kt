@@ -18,10 +18,11 @@ internal fun PanelButton(
     label: String,
     primary: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     // The main button of a panel: `accent` ground, `accentInk` text (`docs/DESIGN.md`, *States*).
     Box(
-        Modifier
+        modifier
             .touchable()
             .background(if (primary) Look.ACCENT else Look.RAISED, Look.CORNERS)
             .clickable(onClick = onClick)

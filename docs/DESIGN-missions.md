@@ -20,17 +20,19 @@ A mission is a walk prepared in advance, then followed out there.
 Numbers are the pictures.
 
 1. **Menu › Missions** (1): the list (2, 3), each with its main length and its number of itineraries.
-2. **A mission** (4 to 6): its itineraries first, then the day and time of leaving, the pace, whether the maps and the relief cover every itinerary; at the bottom *Before you go* and **Start**. *Send the mission*, *Rename*, *Delete* lower in the list.
+2. **A mission** (4 to 6): its itineraries first, then the day and time of leaving, the pace, whether the maps and the relief cover every itinerary; at the bottom *Before you go* and **Start**. *Send the mission*, *Rename*, *Delete* lower in the list. In F5a **Start** is there but greyed (*Cannot act now*, DESIGN.md); touched, a short message says following comes in the next version. *Send the mission* waits for F6c.
 3. **Add an itinerary** (7): its kind, then *Draw it at the crosshair* (8, 9: the drawing panel the app already has) or *Take one of my lines*.
 4. **An itinerary** (10, 11): length, climb, walking time, profile with the steep parts hatched and the points marked, *Edit the points* (F9), its kind, *Reverse it*, the points on the way, *Take out of the mission*.
 5. **Before you go** (12 to 15): the answer first, in words: *Back before dark, 4 h 15 to spare*, or *Back after dark, 1 h 15 too late* (14). Then the main itinerary (length, walking time, climb, leaving and arriving), the return, the maps, the alternative.
+   Under the answer, **the latest time to turn back** on the main (D-113). When the whole main is in time: *Leave the end by 15:58 at the latest*, then *by the return* (the end of daylight less the first return's walking time) or *by the same way* (the main walked back) with no return. When it is not: *Turn back by 15:45 at the latest*, then *2.4 km out on the main*, walking the main back the same way. It holds for someone at the planned pace or slower, not for someone ahead of it. *Plan* in the core defines it and its tests hold the cases (no return, already dark when leaving, no end of daylight).
 6. **Following** (16 to 19): the map follows you; the readout as always; under it **the mission banner**, which is the *Go there* banner with two more lines:
    - the kind (*Main*), the arrow and the bearing of the way about 100 m ahead, so that it turns with the bends;
    - the next point and its distance along the way (*Source in 830 m*);
    - what is left to the end, with its walking time (*End 5.3 km · ≈ 2 h 25*);
-   - *Back 13:03 · dark 17:02*, worked out again as you go.
+   - *Back 13:03 · dark 17:02*, worked out again as you go, and the latest time to turn back (D-113).
+   A small arrow on its side tucks the banner to the edge of the screen, and brings it back (D-113, F6a).
    The itinerary followed is drawn thicker; the others stay. Your track is the blue line of a track being recorded. The round buttons are those of the map, unchanged (D-112).
-7. **Off the way** (20): over 50 m from the itinerary the banner says *Off the way*, its arrow points to the nearest point of the way, a dashed line joins them.
+7. **Off the way** (20): over 100 m from the itinerary (D-113: quieter under trees where the GPS wanders) the banner says *Off the way*, its arrow points to the nearest point of the way, a dashed line joins them.
 8. **Touching the banner** (21 to 23) opens the mission: the itineraries as a choice (✓ on the one followed), *Turn back*, the track, **End the mission**.
    - *Alternative* (24): guided to it, then along it.
    - *Return* (25): a straight dashed line to the nearest point of the return, then along it to the fallback point. Straight, because there is no routing before R1.
@@ -38,6 +40,16 @@ Numbers are the pictures.
 9. **The end** (27, 28): what was walked, in how long, when you were back; the track saved under the mission's name and date.
 10. **Received** (29): a pasted text holding a mission shows it before *Add*, as for points and lines (ADR 0006).
 11. **Tablet** (30): the same parts, wider: the mission beside the map, the profile of the chosen itinerary under it. Drawn so that the phone design holds on a tablet (D-92); the tablet version itself stays a later study.
+
+## As built in F5a
+
+What the app does differently from the drawings, and why:
+
+- An itinerary drawn from a mission is named after it and its kind (*Mission 1 – Return*), so that it is found again in **My points and tracks** › **Lines**.
+- The kind of an itinerary changes at each press of its line (*Main*, *Alternative*, *Return*), as the settings lines do: no list screen for three words.
+- One line style per kind on the map, as pictures 4 and 5 draw it: the main solid, an alternative in dashes, a return in dash and dot (`MapColours.WAY_*`). A line that is the main of one mission and the return of another is drawn as a main. The thicker line of the itinerary followed waits for F6a.
+- The kind of a line changes at each press, and never takes a line out of the mission: a line that becomes the main trades places with the old main, which takes the kind and the place the line had (`Missions.setKind`), and a short message says so. *Add an itinerary* still replaces the main, since its line says so (*there is one already: replace it*).
+- The leaving day and time change by − and + (a day, a quarter of an hour), the keys left and right doing the same on the line selected. With no time set, *Before you go* takes the next quarter hour.
 
 ## What is reused as it is
 
@@ -82,19 +94,21 @@ A version that does not know the kind keeps it and passes it on, as the format s
 
 ## Blocks, each ending in something Hugo checks
 
-As every F block: the core and Android first, on the PC, then the iPhone on the Mac on top of the merged pull request.
+As every F block: the core and Android first, on the PC, then the iPhone on the Mac on top of the merged pull request. Order (D-113): F5a, F5b, block 2 on Android (the track with the screen off), F6a, F6b, F6c.
 
 | Block | What | Hugo checks |
 | --- | --- | --- |
-| **F5a** | Core (`Missions`, `Plan`), the format entry, Android: Menu › Missions, a mission, add an itinerary, an itinerary's sheet, *Before you go* | In airplane mode: a mission with a main and a return drawn at the crosshair, *Before you go* says back before dark; still there after a restart |
+| **F5a** | Core (`Missions`, `Plan`), the format entry, Android: Menu › Missions, a mission, add an itinerary, an itinerary's sheet, *Before you go* | In airplane mode: a mission with a main and a return drawn at the crosshair, *Before you go* says back before dark, with the latest time to turn back; still there after a restart |
 | **F5b** | The same on the iPhone | The same on the iPhone |
-| **F6a** | Core (`Following`), Android: *Start*, the banner, off the way, the mission panel (alternative, return, turn back), the end | In airplane mode, walking near home (or on the emulator with a played walk): started, followed to the end, then followed in reverse; the track saved |
+| **F6a** | Core (`Following`), Android: *Start*, the banner (tucks to the side), off the way at 100 m, the mission panel (alternative, return, turn back), the end | In airplane mode, walking near home (or on the emulator with a played walk): started, followed to the end, then followed in reverse; the track saved |
 | **F6b** | The same on the iPhone | The same on the iPhone |
 | **F6c** | A mission in the text to paste, both phones | Send a mission to yourself by SMS, paste it: its three itineraries come back |
 
 Size: F5a and F6a are large (each about a block of F7's size), F5b and F6b medium, F6c small.
 
 ## Questions for Hugo
+
+Answered by D-113: as drawn, every pick taken, with the three changes written above (the latest time to turn back, the banner that tucks to the side, off the way at 100 m) and block 2 before F6a. Kept as they were asked.
 
 Most important first. Each has my pick, drawn in the pictures, and its price.
 
@@ -109,7 +123,7 @@ Most important first. Each has my pick, drawn in the pictures, and its price.
 9. **The return is joined in a straight line** (pick, picture 25), the only way before R1. When it is far, *Turn back* is often shorter: the panel shows both distances.
 10. **Go there during a mission pauses the mission's guiding** (pick): one banner at a time; ending it brings the mission back. *Other:* two banners side by side, which fills the map in landscape.
 11. **A mission travels in the text to paste as a new kind and two new fields** (pick), older versions getting the lines and points without it. *Other:* send only the lines, and rebuild the mission by hand.
-12. **The order F5a, F5b, F6a, F6b, F6c** (pick). *Other:* the paste text before following (F6c after F5b), if planning on one phone and following on another comes first for you.
+12. **The order F5a, F5b, F6a, F6b, F6c** (pick; D-113 puts block 2, the track with the screen off, before F6a). *Other:* the paste text before following (F6c after F5b), if planning on one phone and following on another comes first for you.
 
 ## What these drawings do not show or prove
 

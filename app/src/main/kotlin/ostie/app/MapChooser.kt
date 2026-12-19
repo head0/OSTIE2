@@ -426,8 +426,8 @@ private fun Cutting(
             BasicText(cutDetail(R.string.cut_detail_from, state.area.minZoom, latitude), style = TEXT)
             BasicText(cutDetail(R.string.cut_detail_to, state.area.maxZoom, latitude), style = TEXT)
         }
-        PanelButton("▲", primary = false) { maps.detail(1) }
-        PanelButton("▼", primary = false) { maps.detail(-1) }
+        PanelButton("▲", primary = false, { maps.detail(1) })
+        PanelButton("▼", primary = false, { maps.detail(-1) })
     }
     val megabytes = state.tileBytes?.let { it * state.tiles / 1_000_000 }
     BasicText(

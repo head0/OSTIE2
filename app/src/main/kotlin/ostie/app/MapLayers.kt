@@ -19,6 +19,7 @@ import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 import ostie.core.Fields
+import ostie.core.ItineraryKind
 import ostie.core.Kinds
 import ostie.core.LinePath
 import ostie.core.MapObject
@@ -310,6 +311,7 @@ private const val HALO = "halo"
 private const val CHOSEN = "chosen"
 private const val RING_LABEL = "label"
 private const val SHAPE_NAME = "name"
+private const val WAY = "way"
 
 /** The rings kept on the points (F3, D-91 point 6): each circle, and its distance at its top. */
 fun ringFeatures(points: List<MapObject>): FeatureCollection =
@@ -490,6 +492,7 @@ private fun shapeFeature(
     area: Boolean,
     colour: String,
     name: String? = null,
+    way: ItineraryKind? = null,
 ): Feature? {
     val lngLats = points.map { Point.fromLngLat(it.lon, it.lat) }
     val geometry =
@@ -500,6 +503,7 @@ private fun shapeFeature(
         }
     return Feature.fromGeometry(geometry).apply {
         if (area && name != null) addStringProperty(SHAPE_NAME, name)
+        if (way != null && way != ItineraryKind.MAIN) addStringProperty(WAY, way.field)
         addStringProperty(COLOUR, ink(colourHex(colour)))
         // A pale edge under a dark line, a dark one under a pale line: readable over the map and over a photo.
         addStringProperty(
@@ -509,11 +513,20 @@ private fun shapeFeature(
     }
 }
 
-/** The lines and areas drawn by hand (F-20). */
-fun shapeFeatures(shapes: List<MapObject>): FeatureCollection =
+/** The lines and areas drawn by hand (F-20); a line that is an itinerary of a mission drawn after its kind ([ways]). */
+fun shapeFeatures(
+    shapes: List<MapObject>,
+    ways: Map<ObjectId, ItineraryKind>,
+): FeatureCollection =
     FeatureCollection.fromFeatures(
         shapes.mapNotNull {
-            shapeFeature(LinePath.decode(it.fields), it.kind == Kinds.AREA, it.colour, it.fields[Fields.NAME])
+            shapeFeature(
+                LinePath.decode(it.fields),
+                it.kind == Kinds.AREA,
+                it.colour,
+                it.fields[Fields.NAME],
+                ways[it.id],
+            )
         },
     )
 
@@ -689,12 +702,34 @@ fun Style.addShapes(
             PropertyFactory.lineOpacity(MapColours.CASING_OPACITY),
         ),
     )
+    // One layer per kind of itinerary: the dashes of a line cannot change from one feature to the next.
+    val way = { kind: ItineraryKind -> Expression.eq(Expression.get(WAY), Expression.literal(kind.field)) }
     addLayer(
-        LineLayer("$id-layer", id).withProperties(
-            PropertyFactory.lineColor(Expression.get(COLOUR)),
-            PropertyFactory.lineWidth(MapColours.SHAPE_WIDTH),
-        ),
+        LineLayer("$id-layer", id)
+            .withProperties(
+                PropertyFactory.lineColor(Expression.get(COLOUR)),
+                PropertyFactory.lineWidth(MapColours.SHAPE_WIDTH),
+            ).withFilter(Expression.not(Expression.has(WAY))),
     )
+    for ((kind, dashes) in listOf(
+        ItineraryKind.ALT to arrayOf(MapColours.WAY_DASH, MapColours.WAY_GAP),
+        ItineraryKind.RETURN to
+            arrayOf(
+                MapColours.WAY_DASH,
+                MapColours.WAY_GAP,
+                MapColours.WAY_DOT,
+                MapColours.WAY_GAP,
+            ),
+    )) {
+        addLayer(
+            LineLayer("$id-${kind.field}", id)
+                .withProperties(
+                    PropertyFactory.lineColor(Expression.get(COLOUR)),
+                    PropertyFactory.lineWidth(MapColours.SHAPE_WIDTH),
+                    PropertyFactory.lineDasharray(dashes),
+                ).withFilter(way(kind)),
+        )
+    }
     // An area's name, inside it, in its colour (Hugo, 13/12/2026: "il faut pouvoir nommer les zones").
     addLayer(
         SymbolLayer("$id-names", id)

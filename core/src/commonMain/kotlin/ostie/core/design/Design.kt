@@ -307,6 +307,14 @@ object MapColours {
 
     /** A line or an area drawn by hand: its line, its casing, its fill, the dots of a drawing. */
     const val SHAPE_WIDTH = 3f
+
+    /**
+     * The itineraries of a mission (D-110, pictures 4 and 5 of the missions design): the main solid, an alternative
+     * in dashes, a return in dash and dot; lengths in line widths, the casing showing in the gaps.
+     */
+    const val WAY_DASH = 3f
+    const val WAY_GAP = 1.5f
+    const val WAY_DOT = 0.5f
     const val CASING_WIDTH = 8f
     const val CASING_OPACITY = 0.9f
     const val AREA_FILL = 0.18f

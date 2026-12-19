@@ -54,6 +54,10 @@ data class Drawing(
     /** F9: the point chosen near the crosshair and else the side under it. */
     val chosen: Int? = null,
     val side: Int? = null,
+    /** F5: a mission's itinerary is drawn or edited: the panel's title and the new line's name, then what follows. */
+    @StringRes val title: Int? = null,
+    val name: String? = null,
+    val then: ((ObjectId?) -> Unit)? = null,
 ) {
     val sector: Boolean get() = sectorOf != null
     val area: Boolean get() = kind == Kinds.AREA
@@ -120,8 +124,13 @@ class DrawController(
     var state by mutableStateOf<Drawing?>(null)
         private set
 
-    fun start(kind: String) {
-        state = Drawing(kind)
+    fun start(
+        kind: String,
+        @StringRes title: Int? = null,
+        name: String? = null,
+        then: ((ObjectId?) -> Unit)? = null,
+    ) {
+        state = Drawing(kind, title = title, name = name, then = then)
         host.changed()
     }
 
@@ -142,9 +151,12 @@ class DrawController(
     }
 
     /** F9: the points of a line or an area, edited at the crosshair (D-109); a track gives nothing. */
-    fun startEdit(o: MapObject) {
+    fun startEdit(
+        o: MapObject,
+        then: ((ObjectId?) -> Unit)? = null,
+    ) {
         val edit = LineEdit.of(o) ?: return
-        state = Drawing(o.kind, edit.points, o.colour, editOf = o.id, edit = edit)
+        state = Drawing(o.kind, edit.points, o.colour, editOf = o.id, edit = edit, then = then)
         aim()
         host.changed()
     }
@@ -218,6 +230,7 @@ class DrawController(
                 val kept = e.kept(c)
                 if (kept.changed) d.editOf?.let { kept.save(session(), it) }
                 host.changed()
+                d.then?.invoke(d.editOf)
             }
             DrawButton.COLOUR, DrawButton.FLIP -> Unit
         }
@@ -283,7 +296,9 @@ class DrawController(
         // F9: leaving an edit keeps the shape as it was.
         if (d.edit != null) {
             if (d.edit.kept(host.crosshair()).changed) host.say(R.string.edit_not_kept)
-            return host.changed()
+            host.changed()
+            d.then?.invoke(d.editOf)
+            return
         }
         if (d.sector) {
             val sector =
@@ -293,8 +308,20 @@ class DrawController(
             if (sector != null) d.sectorOf?.let { host.setSector(it, sector) }
             return host.changed()
         }
-        if (d.enough) Shapes.save(session(), d.kind, host.newName(d.kind), d.colour, d.points)
+        val saved =
+            if (d.enough) {
+                Shapes.save(
+                    session(),
+                    d.kind,
+                    d.name ?: host.newName(d.kind),
+                    d.colour,
+                    d.points,
+                )
+            } else {
+                null
+            }
         host.changed()
+        d.then?.invoke(saved)
     }
 
     fun handleKey(keyCode: Int): Boolean {

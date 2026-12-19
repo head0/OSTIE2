@@ -5,12 +5,13 @@ import androidx.annotation.StringRes
 import ostie.core.app.LibraryTab
 
 /**
- * The short menu of the mock-up (block I2). *Missions* will come first (D-76, not in the plan); *All
- * actions* opens the menu of D-59, unchanged, so that nothing loses its way in.
+ * The short menu of the mock-up (block I2). *Missions* comes first (F5, D-113 pick 3); *All actions* opens the menu
+ * of D-59, unchanged, so that nothing loses its way in.
  */
 enum class ShortMenuLine(
     @StringRes val label: Int,
 ) {
+    MISSIONS(R.string.missions),
     MY_THINGS(R.string.my_things),
 
     /** Mission elements as a text to paste (F-30, block X1). */

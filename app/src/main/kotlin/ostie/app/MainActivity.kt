@@ -30,6 +30,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,9 +60,11 @@ import ostie.core.AuthorId
 import ostie.core.Colours
 import ostie.core.Fields
 import ostie.core.HybridClock
+import ostie.core.ItineraryKind
 import ostie.core.Kinds
 import ostie.core.LinePath
 import ostie.core.MapObject
+import ostie.core.Missions
 import ostie.core.ObjectId
 import ostie.core.PlacedMeasures
 import ostie.core.PointEdits
@@ -419,7 +422,7 @@ class MainActivity : ComponentActivity() {
             updateGrid()
             // Tracks, then the lines and areas drawn by hand, then the points on top (block L1).
             it.addTracks(TRACKS_SOURCE, trackFeatures())
-            it.addShapes(SHAPES_SOURCE, shapeFeatures(shapes()))
+            it.addShapes(SHAPES_SOURCE, shapeFeatures(shapes(), ways()))
             it.addShapes(DRAFT_SOURCE, draftFeatures(draw.state))
             it.addShapes(EDIT_LIVE_SOURCE, editLiveFeatures(draw.state, crosshair()))
             it.addSectors(SECTORS_SOURCE, sectorsNow(), resources.displayMetrics.density)
@@ -1055,7 +1058,7 @@ class MainActivity : ComponentActivity() {
 
     // --- My points and tracks (block I2) ---
 
-    private val library by lazy {
+    private val library: LibraryController by lazy {
         LibraryController(
             { session },
             object : LibraryController.Host {
@@ -1226,6 +1229,38 @@ class MainActivity : ComponentActivity() {
                     refreshTracks()
                     refreshShapes()
                 }
+
+                override fun drawItinerary(
+                    mission: ObjectId,
+                    kind: ItineraryKind,
+                ) {
+                    val name =
+                        library.missions
+                            .mission(mission)
+                            ?.name
+                            .orEmpty()
+                    startDrawing(Kinds.LINE, drawTitleOf(kind), "$name – ${getString(kindOf(kind))}") { line ->
+                        if (line != null) {
+                            Missions.add(session, mission, kind, line)
+                            saveSession()
+                        }
+                        reopen { library.missions.open(mission) }
+                    }
+                }
+
+                override fun editItinerary(
+                    mission: ObjectId,
+                    line: MapObject,
+                ) = startEdit(line) { reopen { library.missions.openWay(mission, line.id) } }
+
+                override fun mapsCover(place: LatLon) = stack.covers(place)
+
+                override fun text(
+                    id: Int,
+                    vararg args: Any,
+                ) = getString(id, *args)
+
+                override fun say(text: String) = toast(text)
             },
         )
     }
@@ -1891,11 +1926,34 @@ class MainActivity : ComponentActivity() {
         toast(getString(R.string.kept_as_line, name))
     }
 
-    private fun startDrawing(kind: String) {
+    private fun startDrawing(
+        kind: String,
+        @StringRes title: Int? = null,
+        name: String? = null,
+        then: ((ObjectId?) -> Unit)? = null,
+    ) {
         closePanels()
         keyCatcher.requestFocus()
-        draw.start(kind)
+        draw.start(kind, title, name, then)
     }
+
+    /**
+     * F5: the mission's screen comes back once a drawing or an edit started from it ends, unless that end came from
+     * opening another panel: one panel at a time.
+     */
+    private fun reopen(open: () -> Unit) =
+        mapView.post {
+            if (library.screen == null &&
+                draw.state == null &&
+                menu == null &&
+                search == null &&
+                symbols == null &&
+                wheel == null &&
+                mapsPanel.state == null
+            ) {
+                open()
+            }
+        }
 
     private fun shapes(): List<MapObject> =
         session
@@ -1908,9 +1966,17 @@ class MainActivity : ComponentActivity() {
                     it.id != draw.state?.editOf
             }
 
+    /** The kind each line has in the missions; a line that is a main somewhere is drawn as a main. */
+    private fun ways(): Map<ObjectId, ItineraryKind> =
+        Missions
+            .all(session.state().objects)
+            .flatMap { m -> m.itineraries.map { it.line to it.kind } }
+            .sortedByDescending { it.second.ordinal }
+            .toMap()
+
     private fun refreshShapes() {
         val style = map?.style ?: return
-        style.getSourceAs<GeoJsonSource>(SHAPES_SOURCE)?.setGeoJson(shapeFeatures(shapes()))
+        style.getSourceAs<GeoJsonSource>(SHAPES_SOURCE)?.setGeoJson(shapeFeatures(shapes(), ways()))
         style.getSourceAs<GeoJsonSource>(DRAFT_SOURCE)?.setGeoJson(draftFeatures(draw.state))
         style.getSourceAs<GeoJsonSource>(EDIT_LIVE_SOURCE)?.setGeoJson(editLiveFeatures(draw.state, crosshair()))
         style.getSourceAs<GeoJsonSource>(SECTORS_SOURCE)?.setGeoJson(sectorsNow())
@@ -1925,12 +1991,15 @@ class MainActivity : ComponentActivity() {
     }
 
     /** F9: the map goes to the line or area, its points edited at the crosshair (D-109). */
-    private fun startEdit(o: MapObject) {
+    private fun startEdit(
+        o: MapObject,
+        then: ((ObjectId?) -> Unit)? = null,
+    ) {
         closePanels()
         keyCatcher.requestFocus()
         val points = LinePath.decode(o.fields)
         showOnMap(points)
-        draw.startEdit(o)
+        draw.startEdit(o, then)
         // The panel narrows the map once it is drawn: frame the shape again in what is left of it.
         mapView.addOnLayoutChangeListener(
             object : View.OnLayoutChangeListener {

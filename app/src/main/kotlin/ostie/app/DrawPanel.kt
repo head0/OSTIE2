@@ -44,6 +44,7 @@ fun DrawPanel(
         Header(
             stringResource(
                 when {
+                    d.title != null -> d.title
                     d.moveOf != null -> R.string.move_point
                     d.edit != null -> R.string.edit_points
                     d.sector -> R.string.sector
