@@ -755,3 +755,20 @@ Replaces point 1 of D-105. The icon is the one Hugo chose on 15/12/2026: contour
 **Choice (Hugo, on a screenshot of his iPhone):** from top to bottom, the column of round buttons is **Map** (the stacked sheets), **Menu**, **Search**, then the orange **Actions** button, which stays at the bottom. Before: Menu, Search, Map, Actions. The same on both phones, portrait and landscape.
 
 **What it changes:** the order only; what each button does, its size and its gamepad letter stay.
+
+### D-113 — The mission design is accepted, with two additions · accepted · 19/12/2026
+
+**Context:** D-110 asked for a design before any code. It is drawn ([`DESIGN-missions.md`](DESIGN-missions.md), 30 pictures); Hugo saw it and said to build it ("oui fait le bloc").
+**Choice (Hugo):**
+
+1. The design as drawn, with its twelve picks: an itinerary is one of the user's lines; the words *Principal*, *Variante*, *Repli*; *Missions* first in the short menu.
+2. Added: **the latest time to turn back**, so as to be back before dark, shown before leaving and while following ("rajoute l'heure limite").
+3. Added: **the mission banner can be tucked to the side** by a small arrow, and comes back by the same arrow ("une petite flèche et ça se range, tu recliques sur la flèche ça ressort").
+
+**Proposed by the orchestrator, not objected to:** *off the way* at 100 m, not 50, since the Galaxy S7's position wanders under trees; the track recorded with the screen off on Android (block 2) before the block that follows a mission (F6a), since a mission of several hours cannot be followed with the screen on.
+**What it changes:** F5 and F6 are built in the order F5a, F5b, block 2, F6a, F6b, F6c.
+
+### D-114 — A screen that explains the app, at first start and in the settings · accepted · 19/12/2026
+
+**Choice (Hugo):** a screen shown the first time the app starts, and readable again from the settings, which explains everything: the tools and the menus. Both phones. It is built last, after the missions, in a session of its own.
+**What it changes:** one more block at the end of the plan (G1).
