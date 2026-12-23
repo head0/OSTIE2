@@ -241,10 +241,11 @@ private fun ColumnScope.OpenScreen(
                                 cover?.let { if (it) yes else no } ?: "–",
                         )
                     }
-                    MissionLine.Rename -> {
+                    MissionLine.Send -> {
                         Section(stringResource(R.string.mission))
-                        Line(on, choose, stringResource(R.string.rename), value = "›")
+                        Line(on, choose, stringResource(R.string.send_the_mission), value = "›")
                     }
+                    MissionLine.Rename -> Line(on, choose, stringResource(R.string.rename), value = "›")
                     MissionLine.Delete -> Line(on, choose, stringResource(R.string.delete), colour = Look.ERROR)
                     // The button under the list.
                     MissionLine.BeforeYouGo -> Unit

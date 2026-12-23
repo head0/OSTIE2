@@ -386,6 +386,10 @@
         <item quantity="one">%1$d trace</item>
         <item quantity="other">%1$d traces</item>
     </plurals>
+    <plurals name="n_missions">
+        <item quantity="one">%1$d mission</item>
+        <item quantity="other">%1$d missions</item>
+    </plurals>
     <plurals name="n_elements">
         <item quantity="one">%1$d élément</item>
         <item quantity="other">%1$d éléments</item>
@@ -549,6 +553,7 @@
     <string name="leave_and_arrive">Départ %1$s · arrivée %2$s</string>
     <string name="maps_and_relief">Cartes %1$s · relief %2$s</string>
     <string name="mission">Mission</string>
+    <string name="send_the_mission">Envoyer la mission</string>
     <!-- F6a : suivre une mission -->
     <string name="follow_reversed">Demi-tour fait</string>
     <string name="follow_off">Hors du chemin · %1$s</string>
