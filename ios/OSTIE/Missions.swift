@@ -203,6 +203,7 @@ extension PanelView {
             }
             line(tr("cover_relief"), value: relief.map { $0 ? tr("state_yes") : tr("state_no") } ?? "–") {}
             section(tr("mission"))
+            line(tr("send_the_mission"), value: "›") { sendMission(m) }
             line(tr("rename"), value: "›") {
                 name = m.name
                 panel = .renameMission(id)
@@ -356,6 +357,14 @@ extension PanelView {
                 panel = .mission(id)
             }
         }
+    }
+
+    /// *Send the mission* (F6c): its text (the mission, its lines, the user's points within 50 m of them), copied as *Send or paste* does,
+    /// then the same message screen; back returns to the mission.
+    func sendMission(_ m: Mission) {
+        let pieces = PasteObjects.shared.text(objects: PasteObjects.shared.forMission(mission: m, objects: Array(objects.values)))
+        if !pieces.isEmpty { UIPasteboard.general.string = pieces.joined(separator: "\n") }
+        panel = .sentMission("\(m.id)", pieces)
     }
 
     /// *Start*: follows the main itinerary and records the track under the mission's name and the date; a track already recording is

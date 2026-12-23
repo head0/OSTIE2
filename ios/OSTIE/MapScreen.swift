@@ -605,6 +605,11 @@ extension MapScreen {
                 case "before": panel = .beforeYouGo(id)
                 case "add": panel = .addWay(id, "alt")
                 case "delete": panel = .deleteMission(id)
+                // *Send the mission* (F6c): the text is made and copied, the message screen shown.
+                case "send":
+                    let pieces = PasteObjects.shared.text(objects: PasteObjects.shared.forMission(mission: m, objects: Array(Notebook.shared.session.state().objects.values)))
+                    UIPasteboard.general.string = pieces.joined(separator: "\n")
+                    panel = .sentMission(id, pieces)
                 // The drawing panel of a return, two points taken.
                 case "draw":
                     tools.startDraw(kind: Kinds.shared.LINE, title: tr("draw_return"), name: "mission 1 – return".capitalized) { _ in }

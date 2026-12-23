@@ -300,6 +300,8 @@
 "n_itineraries_other" = "%1$ld itinéraires";
 "n_lines_one" = "%1$ld ligne";
 "n_lines_other" = "%1$ld lignes";
+"n_missions_one" = "%1$ld mission";
+"n_missions_other" = "%1$ld missions";
 "n_points_one" = "%1$ld point";
 "n_points_other" = "%1$ld points";
 "n_tracks_one" = "%1$ld trace";
@@ -377,6 +379,7 @@
 "see_them_on_map" = "Les voir sur la carte";
 "send_everything" = "Tout envoyer";
 "send_paste" = "Envoyer ou coller";
+"send_the_mission" = "Envoyer la mission";
 "send_ticked" = "Envoyer les %1$ld cochés";
 "session_save_failed" = "La session n'a pas pu être enregistrée. Le stockage du téléphone est-il plein ?";
 "session_unreadable" = "La dernière session enregistrée est illisible. Elle reste sur le téléphone ; la plus récente lisible a été ouverte, s'il y en a une.";
@@ -487,6 +490,7 @@
 "to_spare" = "%1$@ de marge";
 "too_late" = "%1$@ trop tard : pars plus tôt ou prends moins";
 "too_long" = "Trop long pour 99 messages : choisis moins d'éléments";
+"too_long_mission" = "Trop long pour 99 messages : cette mission a trop de points";
 "track_name" = "Trace %1$ld";
 "track_started" = "Trace démarrée";
 "track_stopped" = "Trace enregistrée";

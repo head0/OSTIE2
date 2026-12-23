@@ -300,6 +300,8 @@
 "n_itineraries_other" = "%1$ld itineraries";
 "n_lines_one" = "%1$ld line";
 "n_lines_other" = "%1$ld lines";
+"n_missions_one" = "%1$ld mission";
+"n_missions_other" = "%1$ld missions";
 "n_points_one" = "%1$ld point";
 "n_points_other" = "%1$ld points";
 "n_tracks_one" = "%1$ld track";
@@ -377,6 +379,7 @@
 "see_them_on_map" = "See them on the map";
 "send_everything" = "Send everything";
 "send_paste" = "Send or paste";
+"send_the_mission" = "Send the mission";
 "send_ticked" = "Send the %1$ld ticked";
 "session_save_failed" = "The session could not be saved. Is the phone storage full?";
 "session_unreadable" = "The last saved session could not be read. It stays on the phone; the newest readable one was opened, if any.";
@@ -487,6 +490,7 @@
 "to_spare" = "%1$@ to spare";
 "too_late" = "%1$@ too late: leave earlier or take less";
 "too_long" = "Too long for 99 messages: choose fewer elements";
+"too_long_mission" = "Too long for 99 messages: this mission has too many points";
 "track_name" = "Track %1$ld";
 "track_started" = "Track started";
 "track_stopped" = "Track saved";
