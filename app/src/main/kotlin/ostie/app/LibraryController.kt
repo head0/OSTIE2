@@ -638,6 +638,11 @@ class LibraryController(
         ) {
             return true
         }
+        // A page of text has no line to select: up and down scroll it.
+        if (key is ListKey.Move && (s is LibraryScreen.Explain || s is LibraryScreen.Note)) {
+            textScroll += key.by
+            return true
+        }
         when (key) {
             is ListKey.Move -> selected = (selected + key.by).coerceIn(0, (rows(s) - 1).coerceAtLeast(0))
             is ListKey.Tab ->
@@ -746,7 +751,12 @@ class LibraryController(
     ) {
         screen = to
         selected = line
+        textScroll = 0
     }
+
+    /** Net steps that up and down made on a page of text (Explain, About): the page scrolls by that many. */
+    var textScroll by mutableStateOf(0)
+        private set
 
     /** How many lines the arrows walk on this screen. */
     private fun rows(s: LibraryScreen): Int =

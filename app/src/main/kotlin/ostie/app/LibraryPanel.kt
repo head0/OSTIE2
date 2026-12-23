@@ -8,6 +8,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,9 +37,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -189,7 +192,7 @@ fun LibraryPanel(
                     },
                     style = lineStyle(),
                     // The credits are longer than a landscape panel.
-                    modifier = Modifier.panelScroll(rememberScrollState()).padding(Dimension.PANEL_PADDING.dp),
+                    modifier = Modifier.panelScroll(keyScroll(lib)).padding(Dimension.PANEL_PADDING.dp),
                 )
             is LibraryScreen.Explain -> ExplainScreen(lib)
             is LibraryScreen.Formats -> FormatsScreen(lib, s.place)
@@ -1298,6 +1301,20 @@ private fun buildText(): String {
     return if (BuildConfig.CHANGED) "$text (${stringResource(R.string.build_changed)})" else text
 }
 
+/** The scroll of a page of text, moved by up and down too: each step of `lib.textScroll` is a third of the panel's height. */
+@Composable
+private fun keyScroll(lib: LibraryController): ScrollState {
+    val state = rememberScrollState()
+    val step = with(LocalDensity.current) { 120.dp.toPx() }
+    var seen by remember { mutableStateOf(lib.textScroll) }
+    LaunchedEffect(lib.textScroll) {
+        val by = lib.textScroll - seen
+        seen = lib.textScroll
+        state.animateScrollBy(by * step)
+    }
+    return state
+}
+
 /**
  * The screen that explains the app (D-114): the sections of the core, each a bold title and its lines, in a scroll,
  * and one button under it that closes it. The button is always in sight; the header's cross closes everything.
@@ -1313,7 +1330,7 @@ private fun ExplainScreen(lib: LibraryController) {
         Column(
             Modifier
                 .weight(1f, fill = false)
-                .panelScroll(rememberScrollState())
+                .panelScroll(keyScroll(lib))
                 .padding(Dimension.PANEL_PADDING.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

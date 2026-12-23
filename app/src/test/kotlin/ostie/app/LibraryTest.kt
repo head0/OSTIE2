@@ -994,6 +994,19 @@ class LibraryTest {
     }
 
     @Test
+    fun G1_upAndDownScrollAPageOfTextInsteadOfSelecting() {
+        lib.show(LibraryScreen.Explain(fromSettings = false), 0)
+        keys(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_UP)
+        assertEquals(1, lib.textScroll)
+        assertEquals(0, lib.selected)
+        lib.show(LibraryScreen.Note(SettingLine.About), 0)
+        assertEquals(0, lib.textScroll)
+        keys(KeyEvent.KEYCODE_VOLUME_DOWN)
+        assertEquals(1, lib.textScroll)
+        assertEquals(LibraryScreen.Note(SettingLine.About), lib.screen)
+    }
+
+    @Test
     fun G1_atFirstStartClosingTheScreenOffersTheFirstMapOnce() {
         var offered = 0
         lib.afterExplain = { offered++ }
