@@ -168,7 +168,7 @@ extension PanelView {
             if let bytes {
                 tileBytes = bytes
                 // The launch argument `-cutGo YES` then touches *Download* (the cut tested on the simulator).
-                if UserDefaults.standard.bool(forKey: "cutGo"), !CutPlan.shared.tooMany(area: area) { startCut(source, area) }
+                if Launch.bool("cutGo"), !CutPlan.shared.tooMany(area: area) { startCut(source, area) }
             } else {
                 panel = .maps(MapTab.download, [])
                 // After the panel's change, which clears the last message.
@@ -285,7 +285,7 @@ extension PanelView {
             .onAppear {
                 sourceName = source.name
                 // The launch argument `-renameTo <name>` then touches *Rename* (screenshots on the simulator).
-                if let new = UserDefaults.standard.string(forKey: "renameTo") {
+                if let new = Launch.string("renameTo") {
                     sourceName = new
                     DispatchQueue.main.async { rename(source) }
                 } else {

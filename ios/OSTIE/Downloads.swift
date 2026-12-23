@@ -53,7 +53,7 @@ final class Downloads: NSObject, ObservableObject, URLSessionDownloadDelegate {
                 self.catalogue = catalogue
                 self.offline = catalogue == nil
                 // The launch argument `-download <id>` starts that region once the catalogue is read (screenshots on the simulator).
-                if let id = UserDefaults.standard.string(forKey: "download"), let entry = catalogue?.regions.first(where: { $0.id == id }) {
+                if let id = Launch.string("download"), let entry = catalogue?.regions.first(where: { $0.id == id }) {
                     self.start(entry)
                 }
             }

@@ -18,7 +18,7 @@ final class Here: ObservableObject {
     /// True north minus magnetic north here, from the compass; `nil` until it knows (iOS has no offline model of the
     /// Earth's field as Android's `GeomagneticField`, so the bearings wait for the compass).
     /// The launch argument `-declination <degrees>` stands in for the compass the simulator has not (screenshots).
-    var declination = UserDefaults.standard.string(forKey: "declination").flatMap(Double.init)
+    var declination = Launch.string("declination").flatMap(Double.init)
     /// My position and where the top of the phone points (true north), for *Go there*; `nil` until known.
     @Published var me: LatLon?
     @Published var heading: Double?
@@ -283,7 +283,7 @@ final class Me: MLNUserLocationAnnotationView {
         // `trueHeading` is negative until the phone knows true north: the magnetic one then; none without a compass.
         // The launch argument `-heading 40` stands for a compass (screenshots on the simulator, which has none).
         let compass = userLocation?.heading.flatMap { $0.headingAccuracy >= 0 ? ($0.trueHeading >= 0 ? $0.trueHeading : $0.magneticHeading) : nil }
-        guard let degrees = compass ?? UserDefaults.standard.string(forKey: "heading").flatMap(Double.init) else {
+        guard let degrees = compass ?? Launch.string("heading").flatMap(Double.init) else {
             wedge.isHidden = true
             return
         }

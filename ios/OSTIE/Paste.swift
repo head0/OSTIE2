@@ -13,9 +13,9 @@ extension PanelView {
             .onAppear {
                 // The launch argument `-exchange send` (or `paste`, with `-pasteText <text>` put on the clipboard first)
                 // touches that line once (screenshots on the simulator, which this session cannot touch).
-                guard !Self.demoDone, let demo = UserDefaults.standard.string(forKey: "exchange") else { return }
+                guard !Self.demoDone, let demo = Launch.string("exchange") else { return }
                 Self.demoDone = true
-                if let text = UserDefaults.standard.string(forKey: "pasteText") { UIPasteboard.general.string = text }
+                if let text = Launch.string("pasteText") { UIPasteboard.general.string = text }
                 if demo == "send" { send(sendable) } else { paste() }
             }
         // A text has no place for a placed measure's circles or its tie (ADR 0006): say so rather than leave it out in silence.
@@ -144,7 +144,7 @@ extension PanelView {
         notebook.pasted = (result, preview)
         panel = .pasted
         // The launch argument `-pasteDo add` (or `undo`) then touches *Add* (and *Undo*) a moment later (screenshots on the simulator).
-        if let todo = UserDefaults.standard.string(forKey: "pasteDo"), let preview, !preview.toAdd.isEmpty, !Self.didPasteDo {
+        if let todo = Launch.string("pasteDo"), let preview, !preview.toAdd.isEmpty, !Self.didPasteDo {
             Self.didPasteDo = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                 let ids = PasteObjects.shared.add(session: notebook.session, elements: preview.toAdd)

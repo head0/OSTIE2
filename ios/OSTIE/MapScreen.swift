@@ -11,14 +11,14 @@ struct MapScreen: View {
     private let shown = ShownChoice()
     private let sky = SkyChoice()
     // The launch argument `-sky YES` opens the sheet of the pills (screenshots on the simulator).
-    @State private var skyOpen = UserDefaults.standard.bool(forKey: "sky")
+    @State private var skyOpen = Launch.bool("sky")
     @StateObject private var finder = Finder()
     @State private var searching = false
     // The launch argument `-panel settings` (or `shown`, `menu`, `about`, `formats`, `things`, `lines`, `tracks`, `measures`, `actions`, `layers`) opens that panel, `-sheet <object id>` the sheet of an object; `-maps YES`
     // opens the maps screen, `-maps download` on *Download* (screenshots on the simulator).
     @State private var panel: Panel? = ["menu": .menu, "settings": .settings, "shown": .shown, "about": .about, "actions": .actions, "layers": .layers, "things": .things(.points), "exchange": .exchange,
                                                     "lines": .things(.shapes), "missions": .missions, "tracks": .things(.tracks), "measures": .things(.measures)][
-        UserDefaults.standard.string(forKey: "panel") ?? ""] ?? UserDefaults.standard.string(forKey: "sheet").map { .sheet($0) } ?? UserDefaults.standard.string(forKey: "maps").map { $0 == "download" ? .maps(MapTab.download, []) : .maps(nil, []) }
+        Launch.string("panel") ?? ""] ?? Launch.string("sheet").map { .sheet($0) } ?? Launch.string("maps").map { $0 == "download" ? .maps(MapTab.download, []) : .maps(nil, []) }
     @AppStorage("grid") private var grid = true
     @AppStorage(NorthLock.key) private var northLock = false
     @State private var wheel = false
@@ -169,6 +169,10 @@ struct MapScreen: View {
         // F6: the banner is worked out again at each fix, and when the session changes (a mission or an itinerary deleted).
         .onChange(of: here.me) { follower.update(here.me, now: Date()) }
         .onReceive(Notebook.shared.$changes) { _ in follower.update(here.me, now: Date()) }
+        // G1: closed after the first start, the screen leaves the first map to be offered, as Android does (D-23, D-114).
+        .onChange(of: panel) { old, new in
+            if case .explain(false) = old, new != .explain(false), (MapFolder.index().maps.isEmpty || Launch.bool("explainOffer")) { panel = .maps(MapTab.download, []) }
+        }
         .onChange(of: panel) {
             if panel != nil { skyOpen = false }
             if case .maps = panel {} else { mapsNotice = nil }
@@ -179,6 +183,7 @@ struct MapScreen: View {
             openMaps()
         }
         .onAppear {
+            if PanelView.explainFirstStart() { panel = .explain(false) }
             here.longPress = { at in
                 guard panel == nil, !searching, tools.draft == nil, !wheel, let map = here.map else { return }
                 map.setCenter(at, animated: false) // the wheel acts at the crosshair (D-71)
@@ -209,29 +214,29 @@ struct MapScreen: View {
             // On a busy Mac the map may not be up after 3 s: wait for it, up to 30 s, rather than do nothing.
             func launchTools(_ waited: Int) {
                 if here.map == nil, waited < 30 { return DispatchQueue.main.asyncAfter(deadline: .now() + 1) { launchTools(waited + 1) } }
-                demo(UserDefaults.standard.string(forKey: "tool"))
-                if UserDefaults.standard.bool(forKey: "wheel") { openWheel() }
-                if UserDefaults.standard.bool(forKey: "point") { choose(.point) }
+                demo(Launch.string("tool"))
+                if Launch.bool("wheel") { openWheel() }
+                if Launch.bool("point") { choose(.point) }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { launchTools(0) }
             // The launch argument `-open <path>` opens that file as if sent to OSTIE (screenshots on the simulator).
-            if let path = UserDefaults.standard.string(forKey: "open") { Import.open(URL(fileURLWithPath: path)) }
+            if let path = Launch.string("open") { Import.open(URL(fileURLWithPath: path)) }
             // The launch argument `-search <text>` opens the search with that text typed (screenshots on the simulator),
             // `-searchGo YES` then goes to its first result.
-            if let text = UserDefaults.standard.string(forKey: "search") {
+            if let text = Launch.string("search") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                     openSearch()
                     finder.type(text, near: here.place)
-                    if UserDefaults.standard.bool(forKey: "searchGo"), let first = finder.hits.first {
+                    if Launch.bool("searchGo"), let first = finder.hits.first {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { go(first) }
                     }
                 }
             }
-            if UserDefaults.standard.string(forKey: "panel") == "formats" {
+            if Launch.string("panel") == "formats" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) { if let place = here.place { panel = .formats(place) } }
             }
             // The launch argument `-locate YES` presses *My position* once the map is up (screenshots on the simulator).
-            guard UserDefaults.standard.bool(forKey: "locate") else { return }
+            guard Launch.bool("locate") else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { here.recenter() }
         }
     }
@@ -371,11 +376,11 @@ extension MapScreen {
                 if let place = here.place { tools.draft?.points.append(place) }
             }
             move(-60, -80)
-            guard UserDefaults.standard.bool(forKey: "toolDone"), let kind = tools.draft?.kind else { break }
+            guard Launch.bool("toolDone"), let kind = tools.draft?.kind else { break }
             let name = Tools.newName(kind)
             tools.finish()
             // `-toolSheet YES` then opens its sheet.
-            if UserDefaults.standard.bool(forKey: "toolSheet"),
+            if Launch.bool("toolSheet"),
                let o = Notebook.shared.session.state().objects.values.first(where: { $0.name == name }) {
                 panel = .sheet("\(o.id)")
             }
@@ -419,7 +424,7 @@ extension MapScreen {
                     notebook.points.delete(id: point.id)
                 }
             }
-            if UserDefaults.standard.bool(forKey: "toolSheet"),
+            if Launch.bool("toolSheet"),
                let o = notebook.session.state().objects.values.first(where: { $0.kind == Kinds.shared.MEASURE }) { panel = .sheet("\(o.id)") }
         // F9, screenshots on the simulator: `editLine` (five points) or `editArea` (four) is drawn and its points edited; `-editOps` is
         // what is then done, one step every 0.7 s, through the same functions as the panel's keys: `at:i` (the crosshair on point i),
@@ -438,11 +443,11 @@ extension MapScreen {
             _ = Shapes.shared.save(session: Notebook.shared.session, kind: kind, name: name, colour: Colours.shared.DEFAULT, points: points)
             Notebook.shared.save()
             guard let o = Notebook.shared.session.state().objects.values.first(where: { $0.name == name }) else { break }
-            let start = UserDefaults.standard.string(forKey: "editStart")
+            let start = Launch.string("editStart")
             if start == "SHEET" { panel = .sheet("\(o.id)") }
             guard start == nil else { break }
             tools.startEdit(o, here)
-            let ops = (UserDefaults.standard.string(forKey: "editOps") ?? "").split(separator: ";").map(String.init)
+            let ops = (Launch.string("editOps") ?? "").split(separator: ";").map(String.init)
             func centre(_ at: LatLon) {
                 map.setCenter(CLLocationCoordinate2D(latitude: at.lat, longitude: at.lon), animated: false)
                 here.update(map)
@@ -565,7 +570,7 @@ extension MapScreen {
             let notebook = Notebook.shared
             // `-reset YES` (tests): the session's objects are emptied first.
             #if targetEnvironment(simulator)
-            if UserDefaults.standard.bool(forKey: "reset") {
+            if Launch.bool("reset") {
                 for o in Array(notebook.session.state().objects.values) { notebook.session.delete(id: o.id) }
             }
             #endif
@@ -587,7 +592,7 @@ extension MapScreen {
                 }
                 let id = Missions.shared.create(session: notebook.session, name: "mission 1".capitalized)
                 Missions.shared.add(session: notebook.session, mission: id, kind: .main, line: main)
-                if !UserDefaults.standard.bool(forKey: "missionNoReturn") {
+                if !Launch.bool("missionNoReturn") {
                     Missions.shared.add(session: notebook.session, mission: id, kind: .return_, line: back)
                 }
                 Missions.shared.add(session: notebook.session, mission: id, kind: .alt, line: other)
@@ -598,7 +603,7 @@ extension MapScreen {
             let all = Missions.shared.all(objects: notebook.session.state().objects)
             if let m = all.first {
                 let id = "\(m.id)"
-                switch UserDefaults.standard.string(forKey: "missionPanel") {
+                switch Launch.string("missionPanel") {
                 case "list": panel = .missions
                 case "open": panel = .mission(id)
                 case "way": panel = m.main.map { .way(id, "\($0.line)") }
@@ -631,14 +636,14 @@ extension MapScreen {
             let follower = Follower.shared
             if follower.state == nil, UserDefaults.standard.string(forKey: Follower.key) == nil,
                let m = Missions.shared.all(objects: Notebook.shared.session.state().objects).first {
-                let days = UserDefaults.standard.integer(forKey: "followDays")
+                let days = Launch.integer("followDays")
                 _ = follower.start(m.id, now: Date().addingTimeInterval(-Double(days) * 86_400))
                 let date = DateFormatter()
                 date.dateStyle = .medium
                 Track.shared.nextName = tr("follow_track_name", m.name, date.string(from: Date()))
                 Track.shared.toggle(nil)
             }
-            let ops = (UserDefaults.standard.string(forKey: "followOps") ?? "").split(separator: ";").map(String.init)
+            let ops = (Launch.string("followOps") ?? "").split(separator: ";").map(String.init)
             func place(_ f: Double) -> LatLon? {
                 guard let path = follower.way()?.path, path.count > 1 else { return nil }
                 let total = Following.shared.length(path: path)
@@ -726,7 +731,7 @@ extension MapScreen {
                     move(160, 0)
                 } else {
                     Notebook.shared.points.update(id: id.id, fields: [Fields.shared.SECTOR: PointSector.shared.write(sector: Sector(from: 300, to: 40, range: 250))])
-                    if UserDefaults.standard.bool(forKey: "toolSheet") { panel = .sheet("\(id.id)") }
+                    if Launch.bool("toolSheet") { panel = .sheet("\(id.id)") }
                 }
                 if tool == "sectorBeside" {
                     move(170, 0)
@@ -744,7 +749,7 @@ extension MapScreen {
             if let place = here.place {
                 Notebook.shared.drop(at: place, fields: [Fields.shared.SYMBOL: "high-seat",
                                                          Fields.shared.RINGS: PointRings.shared.write(rings: [100, 200])], readout: nil)
-                if UserDefaults.standard.bool(forKey: "toolSheet"),
+                if Launch.bool("toolSheet"),
                    let o = Notebook.shared.session.state().objects.values.first(where: { $0.fields[Fields.shared.RINGS] != nil }) {
                     panel = .sheet("\(o.id)")
                 }
