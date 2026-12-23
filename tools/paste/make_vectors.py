@@ -118,7 +118,7 @@ def encode(elements: list, scale: int = 100_000) -> bytes:
     return (field_packed(1, kinds) + names + field_packed(3, styles)
             + field_packed(4, counts, force=any(e["kind"] == "mission" for e in elements))
             + field_packed(5, coords) + glyphs + field_packed(7, rings) + field_packed(8, sectors)
-            + field_packed(9, routes) + field_packed(10, leaves))
+            + field_packed(9, routes, force=bool(routes)) + field_packed(10, leaves))
 
 
 def per_element(elements: list, scale: int = 100_000) -> bytes:

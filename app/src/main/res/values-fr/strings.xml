@@ -347,6 +347,7 @@
     <string name="paste_a_text_sub">Un message copié, ou partagé vers OSTIE</string>
     <string name="send_ticked">Envoyer les %1$d cochés</string>
     <string name="copied_messages">Copié · %1$s</string>
+    <string name="too_long_mission">Trop long pour 99 messages : cette mission a trop de points</string>
     <string name="too_long">Trop long pour 99 messages : choisis moins d\'éléments</string>
     <string name="share_in_a_message">Partager dans un message</string>
     <string name="copy_again">Copier à nouveau</string>

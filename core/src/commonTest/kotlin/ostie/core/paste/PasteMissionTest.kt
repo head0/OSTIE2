@@ -313,4 +313,94 @@ class PasteMissionTest {
         assertEquals(7, pieces.size)
         assertTrue(pieces.all { it.length <= 160 })
     }
+
+    private fun varint(v: Long): List<Byte> {
+        val out = mutableListOf<Byte>()
+        var n = v
+        do {
+            val low = (n and 0x7F).toInt()
+            n = n ushr 7
+            out += (if (n != 0L) low or 0x80 else low).toByte()
+        } while (n != 0L)
+        return out
+    }
+
+    private fun field(
+        number: Int,
+        vararg values: Long,
+    ): ByteArray {
+        val inner = values.flatMap { varint(it) }
+        return (varint((number shl 3 or 2).toLong()) + varint(inner.size.toLong()) + inner).toByteArray()
+    }
+
+    private fun named(
+        number: Int,
+        text: String,
+    ): ByteArray =
+        (
+            varint((number shl 3 or 2).toLong()) + varint(text.length.toLong()) +
+                text.encodeToByteArray().toList()
+        ).toByteArray()
+
+    @Test
+    fun F6c_aSlowMissionWithNoItineraryComesBackSlow() {
+        val m = PasteElement(Kinds.MISSION, "Slow", emptyList(), mission = PasteMission(Pace.SLOW, null, emptyList()))
+        assertEquals(
+            Pace.SLOW,
+            PasteFormat
+                .decode(PasteFormat.encode(listOf(m)))
+                .elements
+                .single()
+                .mission
+                ?.pace,
+        )
+    }
+
+    @Test
+    fun F6c_aHugeCountOfItinerariesReturnsAtOnce() {
+        val payload = field(1, 4) + named(2, "M") + field(9, 1, 2_000_000_000L, 0, 0)
+        val m =
+            PasteFormat
+                .decode(payload)
+                .elements
+                .single()
+                .mission!!
+        assertEquals(Pace.NORMAL, m.pace)
+        assertEquals(0, m.itineraries.size)
+    }
+
+    @Test
+    fun F6c_aHugeCountOfRingsReturnsAtOnce() {
+        val payload = named(2, "P") + field(5, 0, 0) + field(7, 2_000_000_000L, 100)
+        assertEquals(
+            listOf(100),
+            PasteFormat
+                .decode(payload)
+                .elements
+                .single()
+                .rings,
+        )
+    }
+
+    @Test
+    fun F6c_aHugeCountOfSectorsReturnsAtOnce() {
+        val payload = named(2, "P") + field(5, 0, 0) + field(8, 2_000_000_000L, 0, 900, 250)
+        PasteFormat.decode(payload).elements.single()
+    }
+
+    @Test
+    fun F6c_aLeavingTimeOutsideTheYears2000To2100IsNotSet() {
+        for (minutes in listOf(9_000_000_000_000L, 1L)) {
+            val payload = field(1, 4) + named(2, "M") + field(9, 1, 0) + field(10, minutes)
+            assertEquals(
+                null,
+                PasteFormat
+                    .decode(payload)
+                    .elements
+                    .single()
+                    .mission
+                    ?.leave,
+            )
+        }
+    }
 }

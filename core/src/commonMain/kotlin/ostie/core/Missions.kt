@@ -202,7 +202,10 @@ object Missions {
         session: Session,
         mission: ObjectId,
         at: Long,
-    ) = session.update(mission, mapOf(Fields.LEAVE to isoUtc(at.floorDiv(MINUTE) * MINUTE).take(16) + "Z"))
+    ) = session.update(mission, mapOf(Fields.LEAVE to leaveText(at)))
+
+    /** The field's text for [at]: `2026-12-20T07:30Z`. */
+    fun leaveText(at: Long): String = isoUtc(at.floorDiv(MINUTE) * MINUTE).take(16) + "Z"
 
     /** `2026-12-20T07:30Z`; `null` for anything else. */
     fun readLeave(text: String?): Long? {

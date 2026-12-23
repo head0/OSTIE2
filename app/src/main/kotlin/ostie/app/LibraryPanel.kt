@@ -816,7 +816,7 @@ private fun ColumnScope.SentScreen(
     s: LibraryScreen.Sent,
 ) {
     if (s.pieces.isEmpty()) {
-        Note(stringResource(R.string.too_long))
+        Note(stringResource(if (s.mission != null) R.string.too_long_mission else R.string.too_long))
         return
     }
     val n = s.pieces.size

@@ -14,7 +14,6 @@ import ostie.core.PointSymbols
 import ostie.core.Session
 import ostie.core.Shapes
 import ostie.core.grid.LatLon
-import ostie.core.log.isoUtc
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -223,7 +222,7 @@ object PasteObjects {
             }
         val fields =
             mutableMapOf(Fields.NAME to e.name, Fields.PACE to m.pace.code)
-        m.leave?.let { fields[Fields.LEAVE] = isoUtc(it).take(16) + "Z" }
+        m.leave?.let { fields[Fields.LEAVE] = Missions.leaveText(it) }
         for (kind in ItineraryKind.entries) {
             ids.filter { it.first == kind }.joinToString(" ") { it.second.value }.takeIf { it.isNotEmpty() }?.let {
                 fields[kind.field] =

@@ -65,6 +65,13 @@ object PasteFormat {
     private const val SCALE = 100_000.0
     private const val MINUTE_MS = 60_000L
 
+    /** A leaving time outside the years 2000 to 2100 reads as not set (a text is not trusted). */
+    private const val MIN_LEAVE_MINUTES = 15_778_080L
+    private const val MAX_LEAVE_MINUTES = 68_374_080L
+
+    /** At most [n] values, fewer when the column ends. */
+    private fun Iterator<Long>.take(n: Long): List<Long> = buildList { while (size < n && hasNext()) add(next()) }
+
     // ---------------------------------------------------------------- the text
 
     /** The whole text, cut in pieces, one per line when joined. */
@@ -183,7 +190,7 @@ object PasteFormat {
         // F4: likewise only when a point has a sector.
         if (elements.any { it.sector != null }) out.packed(8, sectors)
         // F6c: per mission, its pace, its number of itineraries, then each one's kind and the place of its line.
-        out.packed(9, missions)
+        out.packed(9, missions, force = missions.isNotEmpty())
         // F6c: per mission, when it leaves in minutes since 1970 (0: not set).
         out.packed(10, leaves)
         return out.toByteArray()
@@ -263,8 +270,7 @@ object PasteFormat {
             // F3: for every point, its number of rings then their radii; a short column gives no rings.
             val rings =
                 if (kind == Kinds.POI && radii.hasNext()) {
-                    val n = radii.next().toInt()
-                    (0 until n).mapNotNull { if (radii.hasNext()) radii.next().toInt() else null }
+                    radii.take(radii.next()).map { it.toInt() }
                 } else {
                     emptyList()
                 }
@@ -272,11 +278,17 @@ object PasteFormat {
             // the first that reads is kept (one per point today).
             val sector =
                 if (kind == Kinds.POI && arcs.hasNext()) {
-                    (0 until arcs.next().toInt())
-                        .map { (0 until 3).map { if (arcs.hasNext()) arcs.next() else -1L } }
-                        .firstNotNullOfOrNull { (from, to, range) ->
-                            PointSector.read("${from / 10.0} ${to / 10.0} $range".takeIf { from >= 0 && to >= 0 })
-                        }
+                    val n = arcs.next()
+                    // not a loop of the length the text says: a text is not trusted
+                    val read = mutableListOf<List<Long>>()
+                    while (read.size < n &&
+                        arcs.hasNext()
+                    ) {
+                        read += (0 until 3).map { if (arcs.hasNext()) arcs.next() else -1L }
+                    }
+                    read.firstNotNullOfOrNull { (from, to, range) ->
+                        PointSector.read("${from / 10.0} ${to / 10.0} $range".takeIf { from >= 0 && to >= 0 })
+                    }
                 } else {
                     null
                 }
@@ -288,17 +300,24 @@ object PasteFormat {
             }
             if (kind == Kinds.MISSION) {
                 val pace = Pace.entries.getOrElse(if (routes.hasNext()) routes.next().toInt() else 1) { Pace.NORMAL }
+                val n = if (routes.hasNext()) routes.next() else 0L
                 val ways =
-                    (0 until (if (routes.hasNext()) routes.next().toInt() else 0)).map {
-                        val k = if (routes.hasNext()) routes.next().toInt() else -1
-                        val at = if (routes.hasNext()) routes.next().toInt() else -1
-                        ItineraryKind.entries.getOrNull(k) to at
+                    buildList {
+                        while (size < n && routes.hasNext()) {
+                            val k = routes.next().toInt()
+                            val at = if (routes.hasNext()) routes.next().toInt() else -1
+                            add(ItineraryKind.entries.getOrNull(k) to at)
+                        }
                     }
                 val minutes = if (leaves.hasNext()) leaves.next() else 0L
                 // the lines are put in when every element is read
                 waiting +=
                     PasteElement(kind, name, emptyList()) to
-                    PasteMission(pace, minutes.takeIf { it > 0 }?.times(MINUTE_MS), emptyList())
+                    PasteMission(
+                        pace,
+                        minutes.takeIf { it in MIN_LEAVE_MINUTES..MAX_LEAVE_MINUTES }?.times(MINUTE_MS),
+                        emptyList(),
+                    )
                 pending += ways
                 return@forEachIndexed
             }
