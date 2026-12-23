@@ -68,6 +68,11 @@ sealed interface LibraryScreen {
     /** *What is shown on the map*, under Settings. */
     data object Shown : LibraryScreen
 
+    /** The screen that explains the app (D-114): at first start, or from Settings (`fromSettings`). */
+    data class Explain(
+        val fromSettings: Boolean,
+    ) : LibraryScreen
+
     /** A page of text opened from a line of Settings. */
     data class Note(
         val line: SettingLine,
@@ -382,8 +387,13 @@ class LibraryController(
     /** The sheet of a point, from the wheel: Back closes it. */
     fun openSheet(point: MapObject) = show(LibraryScreen.Sheet(point.id, LibraryTab.POINTS, back = null))
 
+    /** What to do once the explaining screen of the first start is closed: the first map is offered then. */
+    var afterExplain: (() -> Unit)? = null
+
     fun close() {
+        val explaining = screen is LibraryScreen.Explain
         screen = null
+        if (explaining) afterExplain?.also { afterExplain = null }?.invoke()
     }
 
     /** Read in a screen: a change made from the sheet (a colour) draws it again. */
@@ -448,6 +458,15 @@ class LibraryController(
             LibraryScreen.Layers -> close()
             LibraryScreen.Settings -> show(LibraryScreen.Menu, ShortMenuLine.SETTINGS.ordinal)
             is LibraryScreen.Note -> show(LibraryScreen.Settings, settingLines().indexOf(s.line))
+            is LibraryScreen.Explain ->
+                if (s.fromSettings) {
+                    show(
+                        LibraryScreen.Settings,
+                        settingLines().indexOf(SettingLine.Explain),
+                    )
+                } else {
+                    close()
+                }
             LibraryScreen.Shown -> show(LibraryScreen.Settings, settingLines().indexOf(SettingLine.Shown))
             is LibraryScreen.Formats -> close()
             is LibraryScreen.Exchange ->
@@ -524,10 +543,13 @@ class LibraryController(
                     SettingLine.Shown -> show(LibraryScreen.Shown)
                     SettingLine.OverLock -> setSettings(a.copy(overLock = !a.overLock))
                     SettingLine.VolumeKeys, SettingLine.About -> show(LibraryScreen.Note(line))
+                    SettingLine.Explain -> show(LibraryScreen.Explain(fromSettings = true))
                     null -> Unit
                 }
             }
             is LibraryScreen.Note -> Unit
+            // The one line is the button: confirm closes it.
+            is LibraryScreen.Explain -> back()
             LibraryScreen.Shown -> {
                 val a = host.settings()
                 val item = ReadoutItem.entries.getOrNull(selected)
@@ -614,6 +636,11 @@ class LibraryController(
             key !is ListKey.Back &&
             key !is ListKey.Close
         ) {
+            return true
+        }
+        // A page of text has no line to select: up and down scroll it.
+        if (key is ListKey.Move && (s is LibraryScreen.Explain || s is LibraryScreen.Note)) {
+            textScroll += key.by
             return true
         }
         when (key) {
@@ -724,7 +751,12 @@ class LibraryController(
     ) {
         screen = to
         selected = line
+        textScroll = 0
     }
+
+    /** Net steps that up and down made on a page of text (Explain, About): the page scrolls by that many. */
+    var textScroll by mutableStateOf(0)
+        private set
 
     /** How many lines the arrows walk on this screen. */
     private fun rows(s: LibraryScreen): Int =
@@ -737,6 +769,7 @@ class LibraryController(
             LibraryScreen.Layers -> panelLines().size
             LibraryScreen.Settings -> settingLines().size
             is LibraryScreen.Note -> 0
+            is LibraryScreen.Explain -> 1
             LibraryScreen.Shown -> ReadoutItem.entries.size + SkyPill.entries.size + 1
             is LibraryScreen.Formats -> CoordinateFormat.entries.size
             is LibraryScreen.Exchange -> ExchangeLine.entries.size

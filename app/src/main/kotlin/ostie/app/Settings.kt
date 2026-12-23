@@ -48,6 +48,9 @@ sealed interface SettingLine {
     data object VolumeKeys : SettingLine
 
     data object About : SettingLine
+
+    /** The screen that explains the app (D-114), shown again. */
+    data object Explain : SettingLine
 }
 
 fun settingLines(): List<SettingLine> =
@@ -60,6 +63,7 @@ fun settingLines(): List<SettingLine> =
             SettingLine.OverLock,
             SettingLine.VolumeKeys,
             SettingLine.About,
+            SettingLine.Explain,
         )
 
 @StringRes
@@ -107,4 +111,5 @@ fun settingLabel(line: SettingLine): Int =
         SettingLine.OverLock -> R.string.menu_lock_screen
         SettingLine.VolumeKeys -> R.string.volume_keys
         SettingLine.About -> R.string.about
+        SettingLine.Explain -> R.string.how_ostie_works
     }
