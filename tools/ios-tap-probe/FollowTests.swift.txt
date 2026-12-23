@@ -1,0 +1,99 @@
+import XCTest
+
+/// F6b: following a mission. Positions are given by `-followOps` (the simulator has no walk); everything else is a tap, and the screen
+/// is read after it (#127: a control that acts but draws nothing is a bug). The simulator needs the location allowed first:
+/// `xcrun simctl privacy booted grant location org.ostie.app`.
+final class FollowTests: XCTestCase {
+    private func launch(_ tool: String = "follow", ops: String = "", extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-lat", "49.61", "-lon", "6.13", "-zoom", "14", "-tool", tool, "-followOps", ops] + extra
+        app.launch()
+        return app
+    }
+    private func has(_ app: XCUIApplication, _ text: String, timeout: TimeInterval = 20) -> Bool {
+        let p = NSPredicate(format: "label CONTAINS %@", text)
+        return app.staticTexts.matching(p).firstMatch.waitForExistence(timeout: timeout) || app.buttons.matching(p).firstMatch.waitForExistence(timeout: 1)
+    }
+    private func gone(_ app: XCUIApplication, _ text: String, timeout: TimeInterval = 5) -> Bool {
+        let p = NSPredicate(format: "label CONTAINS %@", text)
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end {
+            if !app.staticTexts.matching(p).firstMatch.exists && !app.buttons.matching(p).firstMatch.exists { return true }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        return false
+    }
+    private func tap(_ app: XCUIApplication, _ text: String) {
+        let b = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        XCTAssertTrue(b.waitForExistence(timeout: 15), "button \(text): \(app.debugDescription)")
+        b.tap()
+    }
+
+    /// *Start* from the mission: the banner comes, the panel's *Turn back* toggles and is read, *End the mission* gives the summary
+    /// with the track named after the mission.
+    func testStartTurnBackEnd() {
+        let app = launch("mission", extra: ["-missionPanel", "open", "-reset", "YES"])
+        XCTAssertTrue(has(app, "Itineraries"))
+        tap(app, "Start")
+        XCTAssertTrue(has(app, "Mission started"), "Start says so")
+        // No walk on the simulator: a position far away (or none), the banner is there either way.
+        XCTAssertTrue(has(app, "Waiting for GPS") || has(app, "Off the way") || has(app, "Main"), "the banner: \(app.debugDescription)")
+        tap(app, "Tuck the mission banner")
+        XCTAssertTrue(has(app, "Show the mission banner"), "the small arrow now brings the banner back")
+        XCTAssertTrue(gone(app, "Off the way") && gone(app, "Waiting for GPS") && gone(app, "Main ·"), "tucked: no banner text")
+        tap(app, "Show the mission banner")
+        XCTAssertTrue(has(app, "Tuck the mission banner"), "brought back")
+        // The panel by Menu › Missions while following.
+        tap(app, "Menu")
+        tap(app, "Missions")
+        XCTAssertTrue(has(app, "Which way"), "Menu › Missions opens the mission followed")
+        tap(app, "Turn back")
+        XCTAssertTrue(has(app, "Go the first way again"), "Turn back toggles, read on the screen")
+        tap(app, "Go the first way again")
+        XCTAssertTrue(has(app, "The same way, in reverse"), "toggles back")
+        tap(app, "End the mission")
+        XCTAssertTrue(has(app, "Mission ended"), "the summary")
+        XCTAssertTrue(has(app, "Track saved: Mission 1 ·") || has(app, "No track was recorded"), "the track is named after the mission: \(app.debugDescription)")
+        // Following is over: Menu › Missions is the list again.
+        app.buttons["✕"].firstMatch.tap()
+        tap(app, "Menu")
+        tap(app, "Missions")
+        XCTAssertTrue(has(app, "New mission"))
+        print("RESULT start: banner, tuck, panel, turn back both ways, end summary")
+    }
+
+    func testBannerOnTheWayOffAndTucked() {
+        let app = launch(ops: "heading:20;at:0.35", extra: ["-reset", "YES"])
+        XCTAssertTrue(has(app, "Main ·"), "on the way: kind and bearing")
+        XCTAssertTrue(has(app, "End "), "what is left")
+        XCTAssertTrue(has(app, "Back ") && has(app, "dark"), "back and dark")
+        XCTAssertTrue(has(app, "Leave the end by") || has(app, "Turn back by"), "the latest time")
+        print("RESULT banner: \(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Main' OR label CONTAINS 'End ' OR label CONTAINS 'Back' OR label CONTAINS 'Leave' OR label CONTAINS 'Pass'")).allElementsBoundByIndex.map { $0.label })")
+        app.terminate()
+        let off = launch(ops: "heading:20;at:0.35;off:180", extra: ["-reset", "YES"])
+        XCTAssertTrue(has(off, "Off the way"), "180 m from the way: red banner")
+        off.terminate()
+        let late = launch(ops: "heading:20;at:0.35", extra: ["-followDays", "1", "-reset", "YES"])
+        XCTAssertTrue(has(late, "was due"), "the latest time is past: *Leaving the end was due* (or *Turn back was due*)")
+        print("RESULT off-the-way and late shown")
+    }
+
+    /// A kill of the app: the same mission, itinerary and direction come back, the way turned back included.
+    func testAfterAKill() {
+        let first = launch(ops: "heading:20;at:0.5;turn", extra: ["-reset", "YES"])
+        XCTAssertTrue(has(first, "Turned back"), "turned back before the kill")
+        first.terminate()
+        // No reset and no new start: only what the app kept.
+        let again = launch(ops: "heading:20;at:0.5")
+        XCTAssertTrue(has(again, "Main ·"), "the banner is back after a restart")
+        XCTAssertTrue(has(again, "Turned back"), "in the direction kept")
+        print("RESULT kill: banner and direction back")
+    }
+
+    /// The line followed is deleted while followed: following ends with its message.
+    func testItineraryGone() {
+        let app = launch(ops: "heading:20;at:0.35;delline")
+        XCTAssertTrue(has(app, "The itinerary is no longer there"), "the message")
+        XCTAssertTrue(gone(app, "Main ·"), "the banner is gone")
+    }
+}

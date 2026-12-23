@@ -12,6 +12,8 @@ final class Track: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published private(set) var recording = false
     /// Changes at each point drawn: the map draws the tracks again.
     @Published private(set) var changes = 0
+    /// The name the next track takes: a mission's, when *Start* began it (F6); cleared when the position is refused.
+    var nextName: String?
     /// What to say on the map (*Track started*).
     var say: (String) -> Void = { _ in }
 
@@ -50,11 +52,24 @@ final class Track: NSObject, ObservableObject, CLLocationManagerDelegate {
             waitingForPermission = .some(here)
             manager.requestWhenInUseAuthorization()
         case .denied, .restricted:
+            nextName = nil
             say(tr("ios_location_off"))
         default:
             start(here)
         }
     }
+
+    /// The track being recorded, by its id (`nil` when none).
+    var currentId: Any? { recorder.current }
+
+    /// The mission started on a track already recording: the track is renamed and goes on (F6).
+    func rename(_ name: String) {
+        guard let id = recorder.current else { return }
+        Notebook.shared.points.update(id: id, fields: [Fields.shared.NAME: name])
+    }
+
+    /// How far the track being recorded went, in metres.
+    func walked() -> Double? { recorder.recordingLine().map { Following.shared.length(path: $0) } }
 
     /// The track being recorded, if it is this one (a track deleted while recording stops it, as on Android).
     func isRecording(_ id: Any) -> Bool {
@@ -83,7 +98,8 @@ final class Track: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     private func start(_ here: LatLon?) {
         let count = Notebook.shared.session.state().objects.values.filter { $0.kind == Kinds.shared.TRACK }.count + 1
-        recorder.start(name: tr("track_name", count), here: here)
+        recorder.start(name: nextName ?? tr("track_name", count), here: here)
+        nextName = nil
         since = Date()
         // Goes on in the background: OSTIE keeps running and iOS shows the blue indicator (`location` background mode).
         manager.allowsBackgroundLocationUpdates = true
@@ -99,7 +115,9 @@ final class Track: NSObject, ObservableObject, CLLocationManagerDelegate {
         switch manager.authorizationStatus {
         case .notDetermined: return
         case .authorizedWhenInUse, .authorizedAlways: start(here)
-        default: say(tr("ios_location_off"))
+        default:
+            nextName = nil
+            say(tr("ios_location_off"))
         }
         waitingForPermission = nil
     }

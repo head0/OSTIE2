@@ -65,6 +65,16 @@ What the app does differently from the drawings, and why:
 - **After a kill of the process**, the mission is followed again when the app opens: the phone keeps the mission, the itinerary, the direction and the start time in the small file `files/following`, next to the track's `files/recording`. It is not in the session and not in any format shared between phones. Following does not depend on the track: stopping the track by hand leaves the mission followed. While the app is not on screen nothing is shown; the track goes on in the service.
 - **Where you are on a way** is the nearest point of it. A way that passes twice by the same ground (out and back) keeps the progress made: among the places within 10 m of the nearest, the one closest to the distance already done is taken.
 
+## As built in F6b (iPhone)
+
+The same screens and words as F6a. What differs on the iPhone:
+
+- **The banner is 290 pt wide** (Android 230 dp): the iPhone's readout font is larger and the lines would wrap. Its arrow is the true bearing of the way ahead less where the phone points; without a heading (the compass has not answered) there is no arrow, as on Android.
+- **The panel** is a panel of the short menu's kind (a side panel in landscape, from the bottom in portrait) with no ‹: its ✕ closes it; Menu › Missions while following opens it.
+- **The banner is worked out at each fix of the map's position and when the session changes** (not at a clock tick); where the relief could not be read at the start, it is tried again every 10 s even when no fix comes.
+- **Following state** is one line in the app's settings (`following`), not a file.
+- **With the app not on screen** (screen locked, another app in front) the track goes on and the banner is not worked out; see `STATUS.md`.
+
 ## What is reused as it is
 
 | Need | Already in the app |

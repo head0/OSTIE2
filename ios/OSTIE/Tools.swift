@@ -354,12 +354,18 @@ final class ToolLayers {
             // A pale edge under a dark line, a dark one under a pale line: readable over the map.
             let halo = MLNLineStyleLayer(identifier: "\(id)-halo", source: source)
             halo.lineColor = NSExpression(forKeyPath: "halo")
-            halo.lineWidth = NSExpression(forConstantValue: MapColours.shared.CASING_WIDTH)
+            // F6: the itinerary being followed is drawn thicker.
+            func width(_ followed: Float, _ plain: Float) -> NSExpression {
+                NSExpression(forConditional: NSPredicate(format: "followed == YES"), trueExpression: NSExpression(forConstantValue: followed),
+                             falseExpression: NSExpression(forConstantValue: plain))
+            }
+            let thick = MapColours.shared.FOLLOWED_WIDTH - MapColours.shared.SHAPE_WIDTH
+            halo.lineWidth = width(MapColours.shared.CASING_WIDTH + thick, MapColours.shared.CASING_WIDTH)
             halo.lineOpacity = NSExpression(forConstantValue: MapColours.shared.CASING_OPACITY)
             style.addLayer(halo)
             let line = MLNLineStyleLayer(identifier: "\(id)-layer", source: source)
             line.lineColor = NSExpression(forKeyPath: "colour")
-            line.lineWidth = NSExpression(forConstantValue: MapColours.shared.SHAPE_WIDTH)
+            line.lineWidth = width(MapColours.shared.FOLLOWED_WIDTH, MapColours.shared.SHAPE_WIDTH)
             // F5: a line that is an itinerary is drawn after its kind: the main solid, an alternative in dashes, a return in dash
             // and dot (one layer per kind: the dashes of a layer cannot change from one feature to the next).
             if id == "ostie-shapes" { line.predicate = NSPredicate(format: "way != 'alt' AND way != 'return'") }
@@ -369,7 +375,7 @@ final class ToolLayers {
                 for (kind, dashes) in [("alt", [core.WAY_DASH, core.WAY_GAP]), ("return", [core.WAY_DASH, core.WAY_GAP, core.WAY_DOT, core.WAY_GAP])] {
                     let way = MLNLineStyleLayer(identifier: "\(id)-\(kind)", source: source)
                     way.lineColor = NSExpression(forKeyPath: "colour")
-                    way.lineWidth = NSExpression(forConstantValue: core.SHAPE_WIDTH)
+                    way.lineWidth = width(core.FOLLOWED_WIDTH, core.SHAPE_WIDTH)
                     way.lineDashPattern = NSExpression(forConstantValue: dashes)
                     way.predicate = NSPredicate(format: "way == %@", kind)
                     style.addLayer(way)
@@ -406,6 +412,10 @@ final class ToolLayers {
         }
         addSectors(style)
         addPointRings(style)
+        // F6: the dashed red line from me to the way when off it.
+        let guide = add(style, "ostie-follow")
+        style.addLayer(line("ostie-follow-layer", guide, MapColours.shared.FOLLOW_GUIDE, MapColours.shared.FOLLOW_GUIDE_WIDTH,
+                            dashes: [MapColours.shared.WAY_DASH, MapColours.shared.WAY_GAP]))
         addPlaced(style)
     }
 
@@ -649,6 +659,7 @@ final class ToolLayers {
             let feature = shape(Notebook.shared.places(o), area: o.kind == Kinds.shared.AREA, colour: Colours.shared.from(code: o.fields[Fields.shared.COLOUR]),
                                 name: o.name)
             if let way = ways["\(o.id)"] { feature?.attributes["way"] = way }
+            if "\(o.id)" == Follower.shared.info?.line { feature?.attributes["followed"] = true }
             return feature
         })
         drawDraft()
@@ -667,6 +678,7 @@ final class ToolLayers {
         drawSectors()
         drawPointRings()
         drawPlaced()
+        sources["ostie-follow"]?.shape = Follower.shared.info?.guide.count == 2 ? polylines([Follower.shared.info!.guide]) : nil
     }
 
     /// The line or area being drawn or edited, a dot on each point. Edited (F9), two sources so that a long shape costs nothing
