@@ -75,6 +75,7 @@ import ostie.core.Sector
 import ostie.core.Session
 import ostie.core.Shapes
 import ostie.core.TrackRecorder
+import ostie.core.app.Explain
 import ostie.core.app.LastView
 import ostie.core.app.Numbers
 import ostie.core.app.PathRelief
@@ -1978,7 +1979,15 @@ class MainActivity : ComponentActivity() {
             loadStyle(moveToMap = last == null)
             leftOut?.let { toast(getString(R.string.map_left_out, it), Toast.LENGTH_LONG) }
             // First launch, or no region map yet: offer one right away (D-23).
-            if (stack.installed.isEmpty()) openChooser()
+            // The first start, and a phone that updates: the screen that explains the app once (D-114); the first
+            // map is offered when it is closed, so the download is one press further.
+            if (!prefs.getBoolean(Explain.SEEN_KEY, false)) {
+                prefs.edit().putBoolean(Explain.SEEN_KEY, true).apply()
+                library.afterExplain = { if (stack.installed.isEmpty()) openChooser() }
+                library.show(LibraryScreen.Explain(fromSettings = false), 0)
+            } else if (stack.installed.isEmpty()) {
+                openChooser()
+            }
         }
     }
 

@@ -313,6 +313,7 @@ La fiche d'un point, d'une ligne ou d'une zone donne aussi le **temps de marche*
 - **Ce téléphone** (Android) : Sur verrouillage, avec ce que cela laisse voir écrit dessous (*Garder OSTIE utilisable par-dessus l'écran de verrouillage*, plus haut). Sur iPhone, au même endroit, **Écran** : *S'éteint normalement*, ou *Reste allumé tant qu'OSTIE est devant* (au départ).
 - **Touches de volume ›** (Android) : ce que font Volume + et Volume −, en appui court et long. Il n'y a rien à choisir.
 - **À propos, licences ›** : la version d'OSTIE, sa licence, d'où viennent les données des cartes.
+- **Comment fonctionne OSTIE ›** : l'écran qui explique les outils et les menus en quelques lignes chacun (le même qu'OSTIE montre au tout premier lancement, et une fois après une mise à jour qui l'apporte).
 
 Le relief et les courbes de niveau sont dans le panneau Carte. Chaque choix est gardé après un redémarrage, là où il l'était avant.
 
