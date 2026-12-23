@@ -9,6 +9,7 @@ import ostie.core.Fields
 import ostie.core.ItineraryKind
 import ostie.core.Kinds
 import ostie.core.MapObject
+import ostie.core.Missions
 import ostie.core.ObjectId
 import ostie.core.PlacedMeasures
 import ostie.core.PointRings
@@ -91,7 +92,9 @@ sealed interface LibraryScreen {
     /** The text made and copied. Empty `pieces`: too long, choose fewer. */
     data class Sent(
         val pieces: List<String>,
-        val exchange: Exchange,
+        val exchange: Exchange?,
+        /** The mission sent by *Send the mission* (F6c): back goes to it, there being no exchange. */
+        val mission: ObjectId? = null,
     ) : LibraryScreen
 
     /** What a paste gave; `preview` once every piece is there. `exchange` is `null` for a text shared to OSTIE. */
@@ -459,7 +462,9 @@ class LibraryController(
                     },
                 )
             is LibraryScreen.Choose -> show(s.exchange, ExchangeLine.CHOOSE.ordinal)
-            is LibraryScreen.Sent -> show(s.exchange, ExchangeLine.SEND_EVERYTHING.ordinal)
+            is LibraryScreen.Sent ->
+                s.exchange?.let { show(it, ExchangeLine.SEND_EVERYTHING.ordinal) }
+                    ?: s.mission?.let(missions::backToSend) ?: close()
             is LibraryScreen.Paste -> s.exchange?.let { show(it, ExchangeLine.PASTE.ordinal) } ?: close()
             is LibraryScreen.Added -> close()
             is MissionScreen -> missions.back(s)
@@ -571,7 +576,16 @@ class LibraryController(
                         host.objectsChanged()
                         show(LibraryScreen.Added(ids))
                     }
-                    selected == 1 -> host.seeOnMap(preview.toAdd.flatMap { it.points })
+                    selected == 1 ->
+                        host.seeOnMap(
+                            preview.toAdd.flatMap { e ->
+                                e.points +
+                                    e.mission
+                                        ?.itineraries
+                                        .orEmpty()
+                                        .flatMap { it.second.points }
+                            },
+                        )
                 }
             }
             is LibraryScreen.Added -> {
@@ -760,6 +774,15 @@ class LibraryController(
     fun shareSelected() {
         val s = screen as? LibraryScreen.Sent ?: return
         s.pieces.getOrNull(selected - 2)?.let(host::shareText)
+    }
+
+    /** *Send the mission* (F6c): its text, copied as *Send or paste* does, with its lines and the points beside them. */
+    fun sendMission(id: ObjectId) {
+        val objects = session().state().objects
+        val mission = objects[id]?.let { Missions.read(it, objects) } ?: return
+        val pieces = PasteObjects.text(PasteObjects.forMission(mission, objects.values))
+        if (pieces.isNotEmpty()) host.copyMessages(pieces.joinToString("\n"))
+        show(LibraryScreen.Sent(pieces, null, id))
     }
 
     private fun send(

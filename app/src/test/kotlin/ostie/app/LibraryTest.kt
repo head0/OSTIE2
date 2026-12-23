@@ -5,9 +5,11 @@ import ostie.core.AuthorId
 import ostie.core.Colours
 import ostie.core.Fields
 import ostie.core.HybridClock
+import ostie.core.ItineraryKind
 import ostie.core.Kinds
 import ostie.core.LinePath
 import ostie.core.MapObject
+import ostie.core.Missions
 import ostie.core.Session
 import ostie.core.Shapes
 import ostie.core.app.LibraryTab
@@ -978,5 +980,29 @@ class LibraryTest {
         assertTrue(lib.missions.all().isEmpty())
         assertTrue(up in session.state().objects && farm in session.state().objects)
         assertEquals(MissionScreen.All, lib.screen)
+    }
+
+    @Test
+    fun F6c_sendTheMissionCopiesItsTextAndBackGoesToTheMission() {
+        val up = shape(Kinds.LINE, "Up", LatLon(49.80, 6.30), LatLon(49.81, 6.30))
+        val back = shape(Kinds.LINE, "Back", LatLon(49.81, 6.30), LatLon(49.80, 6.30))
+        val m = Missions.create(session, "Mission 1")
+        Missions.add(session, m, ItineraryKind.MAIN, up)
+        Missions.add(session, m, ItineraryKind.RETURN, back)
+        lib.sendMission(m)
+        val sent = lib.screen as LibraryScreen.Sent
+        assertEquals(sent.pieces.joinToString("\n"), copied())
+        val elements = (PasteReader().paste(copied()) as PasteResult.Complete).elements
+        assertEquals(setOf("Up", "Back", "Mission 1"), elements.map { it.name }.toSet())
+        assertEquals(
+            listOf(ItineraryKind.MAIN, ItineraryKind.RETURN),
+            elements
+                .last()
+                .mission
+                ?.itineraries
+                ?.map { it.first },
+        )
+        lib.back()
+        assertEquals(MissionScreen.Open(m), lib.screen)
     }
 }

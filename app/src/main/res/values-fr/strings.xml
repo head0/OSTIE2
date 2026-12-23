@@ -347,6 +347,7 @@
     <string name="paste_a_text_sub">Un message copié, ou partagé vers OSTIE</string>
     <string name="send_ticked">Envoyer les %1$d cochés</string>
     <string name="copied_messages">Copié · %1$s</string>
+    <string name="too_long_mission">Trop long pour 99 messages : cette mission a trop de points</string>
     <string name="too_long">Trop long pour 99 messages : choisis moins d\'éléments</string>
     <string name="share_in_a_message">Partager dans un message</string>
     <string name="copy_again">Copier à nouveau</string>
@@ -385,6 +386,10 @@
     <plurals name="n_tracks">
         <item quantity="one">%1$d trace</item>
         <item quantity="other">%1$d traces</item>
+    </plurals>
+    <plurals name="n_missions">
+        <item quantity="one">%1$d mission</item>
+        <item quantity="other">%1$d missions</item>
     </plurals>
     <plurals name="n_elements">
         <item quantity="one">%1$d élément</item>
@@ -549,6 +554,7 @@
     <string name="leave_and_arrive">Départ %1$s · arrivée %2$s</string>
     <string name="maps_and_relief">Cartes %1$s · relief %2$s</string>
     <string name="mission">Mission</string>
+    <string name="send_the_mission">Envoyer la mission</string>
     <!-- F6a : suivre une mission -->
     <string name="follow_reversed">Demi-tour fait</string>
     <string name="follow_off">Hors du chemin · %1$s</string>

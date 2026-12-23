@@ -1,7 +1,9 @@
 package ostie.core.paste
 
 import ostie.core.Colours
+import ostie.core.ItineraryKind
 import ostie.core.Kinds
+import ostie.core.Pace
 import ostie.core.PointRings
 import ostie.core.PointSector
 import ostie.core.PointSymbols
@@ -26,6 +28,19 @@ data class PasteElement(
     val rings: List<Int> = emptyList(),
     /** The sector of a point (F4, D-98); null for none and for anything but a point. */
     val sector: Sector? = null,
+    /** What a mission adds to its name (F6c); null for anything but a mission, which has no points. */
+    val mission: PasteMission? = null,
+)
+
+/**
+ * A mission in a text (F6c, D-92): its pace, when it leaves (milliseconds since 1970, to the minute; `null` for not
+ * set) and its itineraries in the order main, alternatives, returns, each with the line it is. The lines are elements
+ * of the same text: the text says where they are among its elements, and the reader puts them here.
+ */
+data class PasteMission(
+    val pace: Pace,
+    val leave: Long?,
+    val itineraries: List<Pair<ItineraryKind, PasteElement>>,
 )
 
 /**
@@ -38,7 +53,7 @@ object PasteFormat {
     /** The tables of the text, in their fixed order: new values are added at the end only. */
     val symbols: List<String> = PointSymbols.all.map { it.id }.let { it.take(9) + PointSymbols.CUSTOM + it.drop(9) }
     val colours: List<String> = Colours.all
-    val kinds: List<String> = listOf(Kinds.POI, Kinds.LINE, Kinds.AREA, Kinds.TRACK)
+    val kinds: List<String> = listOf(Kinds.POI, Kinds.LINE, Kinds.AREA, Kinds.TRACK, Kinds.MISSION)
 
     const val ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
     const val MARKER = "OST1"
@@ -48,6 +63,14 @@ object PasteFormat {
     const val MAX_PIECES = 99
 
     private const val SCALE = 100_000.0
+    private const val MINUTE_MS = 60_000L
+
+    /** A leaving time outside the years 2000 to 2100 reads as not set (a text is not trusted). */
+    private const val MIN_LEAVE_MINUTES = 15_778_080L
+    private const val MAX_LEAVE_MINUTES = 68_374_080L
+
+    /** At most [n] values, fewer when the column ends. */
+    private fun Iterator<Long>.take(n: Long): List<Long> = buildList { while (size < n && hasNext()) add(next()) }
 
     // ---------------------------------------------------------------- the text
 
@@ -112,6 +135,8 @@ object PasteFormat {
         val glyphs = Bytes()
         val rings = mutableListOf<Long>()
         val sectors = mutableListOf<Long>()
+        val missions = mutableListOf<Long>()
+        val leaves = mutableListOf<Long>()
         var last = intArrayOf(0, 0)
         for (e in elements) {
             kindsColumn += kinds.indexOf(e.kind).coerceAtLeast(0).toLong()
@@ -126,6 +151,22 @@ object PasteFormat {
                     sectors +=
                         listOf(PointSector.tenths(it.from), PointSector.tenths(it.to), it.range).map(Int::toLong)
                 }
+            } else if (e.kind == Kinds.MISSION) {
+                // F6c: a style and a count of 0, so that a reader without missions stays in step with the columns.
+                styles += 0
+                counts += 0
+                val m = e.mission ?: PasteMission(Pace.NORMAL, null, emptyList())
+                // Where its lines are among the elements; a line the text does not hold is left out.
+                val lines =
+                    m.itineraries.mapNotNull { (k, line) ->
+                        elements.indexOf(line).takeIf { it >= 0 }?.let {
+                            k to
+                                it
+                        }
+                    }
+                missions += listOf(m.pace.ordinal.toLong(), lines.size.toLong())
+                lines.forEach { (k, at) -> missions += listOf(k.ordinal.toLong(), at.toLong()) }
+                leaves += (m.leave ?: 0L) / MINUTE_MS
             } else {
                 styles += colours.indexOf(e.colour).coerceAtLeast(0).toLong()
                 counts += e.points.size.toLong()
@@ -140,13 +181,18 @@ object PasteFormat {
         out.packed(1, kindsColumn)
         out.raw(names)
         out.packed(3, styles)
-        out.packed(4, counts)
+        // F6c: the column of counts stays when a mission is there, though every count may be 0.
+        out.packed(4, counts, force = elements.any { it.kind == Kinds.MISSION })
         out.packed(5, coords)
         out.raw(glyphs)
         // F3: only when a point has rings, so that a text without any is what it was before.
         if (elements.any { it.rings.isNotEmpty() }) out.packed(7, rings)
         // F4: likewise only when a point has a sector.
         if (elements.any { it.sector != null }) out.packed(8, sectors)
+        // F6c: per mission, its pace, its number of itineraries, then each one's kind and the place of its line.
+        out.packed(9, missions, force = missions.isNotEmpty())
+        // F6c: per mission, when it leaves in minutes since 1970 (0: not set).
+        out.packed(10, leaves)
         return out.toByteArray()
     }
 
@@ -190,13 +236,24 @@ object PasteFormat {
         val coords = column[5].orEmpty().map { unzigzag(it) }.iterator()
         val radii = column[7].orEmpty().iterator()
         val arcs = column[8].orEmpty().iterator()
+        val routes = column[9].orEmpty().iterator()
+        val leaves = column[10].orEmpty().iterator()
         var last = intArrayOf(0, 0)
         var unreadable = 0
         val elements = mutableListOf<PasteElement>()
+        val found = arrayOfNulls<PasteElement>(names.size)
+        // F6c: a mission waits for the others, since its lines may come after it in the text.
+        val waiting = mutableListOf<Pair<PasteElement, PasteMission>>()
+        val pending = mutableListOf<List<Pair<ItineraryKind?, Int>>>()
         names.forEachIndexed { i, name ->
             val kind = kinds.getOrNull(kindsColumn.getOrElse(i) { 0 }.toInt())
             val style = styles.getOrElse(i) { 0 }.toInt()
-            val size = if (kind == Kinds.POI) 1 else counts.nextOrFail().toInt()
+            val size =
+                when {
+                    kind == Kinds.POI -> 1
+                    kind == Kinds.MISSION -> if (counts.hasNext()) counts.next().toInt() else 0
+                    else -> counts.nextOrFail().toInt()
+                }
             val units =
                 (0 until size).map {
                     last = intArrayOf(last[0] + coords.nextOrFail().toInt(), last[1] + coords.nextOrFail().toInt())
@@ -213,8 +270,7 @@ object PasteFormat {
             // F3: for every point, its number of rings then their radii; a short column gives no rings.
             val rings =
                 if (kind == Kinds.POI && radii.hasNext()) {
-                    val n = radii.next().toInt()
-                    (0 until n).mapNotNull { if (radii.hasNext()) radii.next().toInt() else null }
+                    radii.take(radii.next()).map { it.toInt() }
                 } else {
                     emptyList()
                 }
@@ -222,21 +278,50 @@ object PasteFormat {
             // the first that reads is kept (one per point today).
             val sector =
                 if (kind == Kinds.POI && arcs.hasNext()) {
-                    (0 until arcs.next().toInt())
-                        .map { (0 until 3).map { if (arcs.hasNext()) arcs.next() else -1L } }
-                        .firstNotNullOfOrNull { (from, to, range) ->
-                            PointSector.read("${from / 10.0} ${to / 10.0} $range".takeIf { from >= 0 && to >= 0 })
-                        }
+                    val n = arcs.next()
+                    // not a loop of the length the text says: a text is not trusted
+                    val read = mutableListOf<List<Long>>()
+                    while (read.size < n &&
+                        arcs.hasNext()
+                    ) {
+                        read += (0 until 3).map { if (arcs.hasNext()) arcs.next() else -1L }
+                    }
+                    read.firstNotNullOfOrNull { (from, to, range) ->
+                        PointSector.read("${from / 10.0} ${to / 10.0} $range".takeIf { from >= 0 && to >= 0 })
+                    }
                 } else {
                     null
                 }
             val points = runCatching { units.map { LatLon(degrees(it[0]), degrees(it[1])) } }.getOrNull()
-            val minimum = mapOf(Kinds.POI to 1, Kinds.LINE to 2, Kinds.AREA to 3, Kinds.TRACK to 2)
+            val minimum = mapOf(Kinds.POI to 1, Kinds.LINE to 2, Kinds.AREA to 3, Kinds.TRACK to 2, Kinds.MISSION to 0)
             if (kind == null || points == null || points.size < minimum.getValue(kind)) {
                 unreadable++
                 return@forEachIndexed
             }
-            elements +=
+            if (kind == Kinds.MISSION) {
+                val pace = Pace.entries.getOrElse(if (routes.hasNext()) routes.next().toInt() else 1) { Pace.NORMAL }
+                val n = if (routes.hasNext()) routes.next() else 0L
+                val ways =
+                    buildList {
+                        while (size < n && routes.hasNext()) {
+                            val k = routes.next().toInt()
+                            val at = if (routes.hasNext()) routes.next().toInt() else -1
+                            add(ItineraryKind.entries.getOrNull(k) to at)
+                        }
+                    }
+                val minutes = if (leaves.hasNext()) leaves.next() else 0L
+                // the lines are put in when every element is read
+                waiting +=
+                    PasteElement(kind, name, emptyList()) to
+                    PasteMission(
+                        pace,
+                        minutes.takeIf { it in MIN_LEAVE_MINUTES..MAX_LEAVE_MINUTES }?.times(MINUTE_MS),
+                        emptyList(),
+                    )
+                pending += ways
+                return@forEachIndexed
+            }
+            val element =
                 if (kind == Kinds.POI) {
                     PasteElement(
                         kind,
@@ -250,6 +335,23 @@ object PasteFormat {
                 } else {
                     PasteElement(kind, name, points, colour = colours.getOrElse(style) { Colours.DEFAULT })
                 }
+            found[i] = element
+            elements += element
+        }
+        waiting.forEachIndexed { n, (element, mission) ->
+            // A place that is not a line of the text (unreadable, out of range, a point) is no itinerary.
+            val lines = mutableListOf<Pair<ItineraryKind, PasteElement>>()
+            for ((k, at) in pending[n]) {
+                val line = found.getOrNull(at)?.takeIf { it.kind == Kinds.LINE } ?: continue
+                if (k == null ||
+                    lines.any { it.second === line } ||
+                    (k == ItineraryKind.MAIN && lines.any { it.first == k })
+                ) {
+                    continue
+                }
+                lines += k to line
+            }
+            elements += element.copy(mission = mission.copy(itineraries = lines))
         }
         return Decoded(elements, unreadable)
     }
@@ -292,8 +394,9 @@ object PasteFormat {
         fun packed(
             number: Int,
             values: List<Long>,
+            force: Boolean = false,
         ) {
-            if (values.all { it == 0L }) return
+            if (!force && values.all { it == 0L }) return
             val inner = Bytes()
             values.forEach(inner::varint)
             bytes(number, inner.toByteArray())

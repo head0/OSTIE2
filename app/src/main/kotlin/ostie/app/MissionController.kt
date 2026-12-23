@@ -89,6 +89,9 @@ sealed interface MissionLine {
 
     data object Relief : MissionLine
 
+    /** *Send the mission* (F6c): its text to paste, copied. */
+    data object Send : MissionLine
+
     data object Rename : MissionLine
 
     data object Delete : MissionLine
@@ -173,6 +176,7 @@ class MissionController(
                 MissionLine.Pace,
                 MissionLine.Maps,
                 MissionLine.Relief,
+                MissionLine.Send,
                 MissionLine.Rename,
             ) + (if (session().mayDecide(m.id)) listOf(MissionLine.Delete) else emptyList()) +
             MissionLine.BeforeYouGo
@@ -280,6 +284,7 @@ class MissionController(
                     }
                     MissionLine.Maps -> if (mapsCover(m) == false) host.openMaps()
                     MissionLine.Relief -> Unit
+                    MissionLine.Send -> lib.sendMission(m.id)
                     MissionLine.Rename -> lib.show(MissionScreen.Rename(m.id, m.name), 0)
                     MissionLine.Delete -> lib.show(MissionScreen.Delete(m.id), 0)
                     MissionLine.BeforeYouGo -> lib.show(MissionScreen.BeforeYouGo(m.id), 0)
@@ -424,6 +429,8 @@ class MissionController(
             m.itineraries.none { it.kind == ItineraryKind.RETURN } -> ItineraryKind.RETURN
             else -> ItineraryKind.ALT
         }
+
+    fun backToSend(mission: ObjectId) = backTo(mission, MissionLine.Send)
 
     private fun backTo(
         mission: ObjectId,

@@ -816,7 +816,7 @@ private fun ColumnScope.SentScreen(
     s: LibraryScreen.Sent,
 ) {
     if (s.pieces.isEmpty()) {
-        Note(stringResource(R.string.too_long))
+        Note(stringResource(if (s.mission != null) R.string.too_long_mission else R.string.too_long))
         return
     }
     val n = s.pieces.size
@@ -913,7 +913,7 @@ private fun ColumnScope.PasteScreen(
         Note(stringResource(R.string.nothing_new), bold = true)
     } else {
         val counts =
-            listOf(Kinds.POI, Kinds.LINE, Kinds.AREA, Kinds.TRACK).mapNotNull { kind ->
+            listOf(Kinds.POI, Kinds.LINE, Kinds.AREA, Kinds.TRACK, Kinds.MISSION).mapNotNull { kind ->
                 val n = preview.toAdd.count { it.kind == kind }
                 if (n == 0) null else pluralStringResource(kindLabel(kind), n, n)
             }
@@ -941,6 +941,7 @@ private fun kindLabel(kind: String): Int =
         Kinds.LINE -> R.plurals.n_lines
         Kinds.AREA -> R.plurals.n_areas
         Kinds.TRACK -> R.plurals.n_tracks
+        Kinds.MISSION -> R.plurals.n_missions
         else -> R.plurals.n_points
     }
 

@@ -20,7 +20,7 @@ A mission is a walk prepared in advance, then followed out there.
 Numbers are the pictures.
 
 1. **Menu › Missions** (1): the list (2, 3), each with its main length and its number of itineraries.
-2. **A mission** (4 to 6): its itineraries first, then the day and time of leaving, the pace, whether the maps and the relief cover every itinerary; at the bottom *Before you go* and **Start**. *Send the mission*, *Rename*, *Delete* lower in the list. In F5a **Start** is there but greyed (*Cannot act now*, DESIGN.md); touched, a short message says following comes in the next version. *Send the mission* waits for F6c.
+2. **A mission** (4 to 6): its itineraries first, then the day and time of leaving, the pace, whether the maps and the relief cover every itinerary; at the bottom *Before you go* and **Start**. *Send the mission*, *Rename*, *Delete* lower in the list. In F5a **Start** is there but greyed (*Cannot act now*, DESIGN.md); touched, a short message says following comes in the next version. *Send the mission* is built in F6c (the line above *Rename*; see *As built in F6c*).
 3. **Add an itinerary** (7): its kind, then *Draw it at the crosshair* (8, 9: the drawing panel the app already has) or *Take one of my lines*.
 4. **An itinerary** (10, 11): length, climb, walking time, profile with the steep parts hatched and the points marked, *Edit the points* (F9), its kind, *Reverse it*, the points on the way, *Take out of the mission*.
 5. **Before you go** (12 to 15): the answer first, in words: *Back before dark, 4 h 15 to spare*, or *Back after dark, 1 h 15 too late* (14). Then the main itinerary (length, walking time, climb, leaving and arriving), the return, the maps, the alternative.
@@ -50,6 +50,11 @@ What the app does differently from the drawings, and why:
 - One line style per kind on the map, as pictures 4 and 5 draw it: the main solid, an alternative in dashes, a return in dash and dot (`MapColours.WAY_*`). A line that is the main of one mission and the return of another is drawn as a main. The thicker line of the itinerary followed waits for F6a.
 - The kind of a line changes at each press, and never takes a line out of the mission: a line that becomes the main trades places with the old main, which takes the kind and the place the line had (`Missions.setKind`), and a short message says so. *Add an itinerary* still replaces the main, since its line says so (*there is one already: replace it*).
 - The leaving day and time change by − and + (a day, a quarter of an hour), the keys left and right doing the same on the line selected. With no time set, *Before you go* takes the next quarter hour.
+
+## As built in F6c
+
+- **Send the mission** is a line of the mission panel above *Rename*: it copies the text (the mission, its lines, the user's points within 50 m of them) and opens the message screen of *Send or paste*; back returns to the mission. *Send everything* and *Choose what to send* do not carry missions.
+- **The format** is the one proposed above (kind `4`, fields `9` and `10`); the details and the rule for pasting twice are in ADR 0006. Measured: three itineraries of 40 points, 7 messages; the fixture mission (11 line points, two points) 3 messages.
 
 ## As built in F6a
 

@@ -350,6 +350,7 @@
     <string name="paste_a_text_sub">A message copied, or shared to OSTIE</string>
     <string name="send_ticked">Send the %1$d ticked</string>
     <string name="copied_messages">Copied · %1$s</string>
+    <string name="too_long_mission">Too long for 99 messages: this mission has too many points</string>
     <string name="too_long">Too long for 99 messages: choose fewer elements</string>
     <string name="share_in_a_message">Share in a message</string>
     <string name="copy_again">Copy again</string>
@@ -388,6 +389,10 @@
     <plurals name="n_tracks">
         <item quantity="one">%1$d track</item>
         <item quantity="other">%1$d tracks</item>
+    </plurals>
+    <plurals name="n_missions">
+        <item quantity="one">%1$d mission</item>
+        <item quantity="other">%1$d missions</item>
     </plurals>
     <plurals name="n_elements">
         <item quantity="one">%1$d element</item>
@@ -553,6 +558,7 @@
     <string name="leave_and_arrive">Leave %1$s · arrive %2$s</string>
     <string name="maps_and_relief">Maps %1$s · relief %2$s</string>
     <string name="mission">Mission</string>
+    <string name="send_the_mission">Send the mission</string>
     <!-- F6a: following a mission -->
     <string name="follow_reversed">Turned back</string>
     <string name="follow_off">Off the way · %1$s</string>

@@ -84,16 +84,24 @@ syntax = "proto3";
 
 // The whole text to paste, before it is cut in pieces. Every repeated number is packed.
 message Paste {
-  repeated uint32 kind  = 1; // one per element: 0 point, 1 line, 2 area, 3 track; left out when all are points
+  repeated uint32 kind  = 1; // one per element: 0 point, 1 line, 2 area, 3 track, 4 mission (F6c); left out when all are points
   repeated string name  = 2; // one per element, in order: the number of names is the number of elements
   repeated uint32 style = 3; // one per element: the symbol of a point, the colour of the others; left out when all are 0
-  repeated uint32 count = 4; // one per element that is not a point: its number of points
+  repeated uint32 count = 4; // one per element that is not a point: its number of points (a mission: 0; with a mission it is written even if every count is 0)
   repeated sint32 coord = 5; // latitude then longitude of every point, in 1/100000 degree, each minus the previous one of its axis (the first minus 0)
   repeated string glyph = 6; // one per point whose symbol is custom, in order
   repeated uint32 rings = 7; // per point, in order: its number of rings, then each radius in metres; left out when no point has rings
   repeated uint32 sectors = 8; // per point, in order: its number of sectors (0 or 1), then for each its two edges in tenths of a degree from true north (0 to 3599) and its range in metres; left out when no point has a sector
+  repeated uint32 route = 9; // F6c, per mission in order: its pace (0 slow, 1 normal, 2 fast), its number of itineraries, then for each its kind (0 main, 1 alternative, 2 return) and the place of its line among the elements of the text (counted from 0, in the order written); written whenever a mission is there (a slow mission with no itinerary is all zeros), left out otherwise
+  repeated uint32 leave = 10; // F6c, one per mission in order: when it leaves, in minutes since 1970 (0: not set); left out when no mission has a time
 }
 ```
+
+**A mission** (kind 4, fields 9 and 10, F6c, December 2026, D-92). A mission is one element with no points: its name, a style of 0 and a count of 0 (so a reader that does not know the kind stays in step with the columns), and its places in fields 9 and 10. Sending a mission sends its itineraries' lines as elements of the same text, the user's points within 50 m of them (the points of the way), and the mission last; the mission points at its lines by their place among the elements. The reader gives the mission the pace, the leaving time and the itineraries (kind and line) in the order written; a place that is not a line of the text (unreadable, out of range, a point, a second main) is no itinerary. A text with only a mission still reads. A reader never loops as long as a number in the text says: a count of rings, sectors or itineraries stops where its column ends; a leaving time outside the years 2000 to 2100 reads as not set.
+
+**What a version before F6c does with it** (tested in `PasteMissionTest` and `tools/paste/make_vectors.py`, `decoded_by_a_version_before_missions`): kind 4 is a kind it does not know, so it skips the element (it takes its count of 0) and counts it with the elements that cannot be drawn (*1 could not be drawn*); fields 9 and 10 are fields it does not know and drops. It reads and adds every line and every point of the text. It never breaks.
+
+**Pasting a mission** (the rule for objects of 4 applies): it is *already there* when a mission of the same name has the same itineraries, in order and by kind, each one a line equal (same kind, name, number of points and positions to 1/100000 degree) to the pasted one. Its pace and leaving time are not compared and never overwrite. Otherwise it is added, and its lines are looked up on the phone first: a pasted line equal to one the phone has is that one, never a second copy; one it does not have is created. So pasting twice adds nothing, pasting a mission whose lines are already there adds only the mission, and a pasted mission never points at a line that is not there. A mission of the same name with other itineraries is another mission. *Undo* removes what was added.
 
 **Rings around a point** (field 7, F3, December 2026). Written only when at least one point of the text has rings, so a text without rings is byte for byte what it was. A version that knows field 7 reads, for each point, a count then that many radii (whole metres, 1 to 20 000, at most four: what `PointRings` keeps); a column cut short leaves the points after it without rings. An older version skips the unknown field (a decoder must skip any field number it does not know): the points, their names and symbols arrive, the rings alone are lost. Worked example and its reading by an older version: `rings` in `tools/paste/vectors.json`.
 

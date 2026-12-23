@@ -24,7 +24,9 @@ SYMBOLS = ["point", "danger", "rally", "resource", "vehicle", "person", "water",
 ] + ["high-seat", "hide", "game-seen", "shot", "blood", "found"]  # F3, December 2026
 SYMBOLS += ["base", "camp"]  # D-111, December 2026: a house and a tent (32, 33)
 COLOURS = ["red", "orange", "yellow", "green", "blue", "purple", "black", "white"]
-KINDS = ["poi", "line", "area", "track"]  # 0 is the default of proto3, so a point carries no kind
+KINDS = ["poi", "line", "area", "track", "mission"]  # 0 is the default of proto3, so a point carries no kind; mission: F6c
+PACES = ["slow", "normal", "fast"]  # a mission's pace, F6c
+ITINERARIES = ["main", "alt", "return"]  # the kind of an itinerary, F6c
 
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # Crockford base32: no I, L, O, U
 PIECE_MAX = 160  # one SMS in GSM 7-bit; under Rattlegram's 170 bytes and the 172 of D-78
@@ -62,8 +64,8 @@ def field_bytes(no: int, b: bytes) -> bytes:
     return varint(no << 3 | 2) + varint(len(b)) + b if b else b""
 
 
-def field_packed(no: int, values: list) -> bytes:
-    return field_bytes(no, b"".join(varint(v) for v in values)) if any(values) else b""
+def field_packed(no: int, values: list, force: bool = False) -> bytes:
+    return field_bytes(no, b"".join(varint(v) for v in values)) if force or any(values) else b""
 
 
 def encode(elements: list, scale: int = 100_000) -> bytes:
@@ -76,9 +78,15 @@ def encode(elements: list, scale: int = 100_000) -> bytes:
     radii in whole metres. A reader that does not know field 7 drops it and loses only the rings.
     sectors = 8 packed (F4, D-98), likewise only when a point has a sector: for every point in
     order, its number of sectors (0 or 1), then for each its two edges in tenths of a degree from
-    true north (0 to 3599) and its range in whole metres."""
+    true north (0 to 3599) and its range in whole metres.
+    A mission (F6c, kind 4) has no points: a style 0 and a count 0 so that an older reader stays in
+    step, then in field 9 (packed) its pace (0 slow, 1 normal, 2 fast), its number of itineraries and
+    for each its kind (0 main, 1 alt, 2 return) and the place of its line among the elements, and in
+    field 10 (packed) its leaving time in minutes since 1970 (0: not set), one per mission. Field 4
+    is written when a mission is there, even if every count is 0."""
     last = [0, 0]
     kinds, styles, counts, coords, names, glyphs, rings, sectors = [], [], [], [], b"", b"", [], []
+    routes, leaves = [], []
     for e in elements:
         kinds.append(KINDS.index(e["kind"]))
         names += varint(2 << 3 | 2) + varint(len(e.get("name", "").encode())) + e.get("name", "").encode()
@@ -89,6 +97,13 @@ def encode(elements: list, scale: int = 100_000) -> bytes:
             rings += [len(e.get("rings", []))] + e.get("rings", [])
             s = e.get("sector")
             sectors += [1, round(s["from"] * 10) % 3600, round(s["to"] * 10) % 3600, s["range"]] if s else [0]
+        elif e["kind"] == "mission":
+            styles.append(0)
+            counts.append(0)
+            routes += [PACES.index(e.get("pace", "normal")), len(e["itineraries"])]
+            for k, at in e["itineraries"]:
+                routes += [ITINERARIES.index(k), at]
+            leaves.append(e.get("leave", 0))
         else:
             styles.append(COLOURS.index(e.get("colour", "red")))
             counts.append(len(e["points"]))
@@ -100,8 +115,10 @@ def encode(elements: list, scale: int = 100_000) -> bytes:
         rings = []  # no point has rings: the text is what it was before F3
     if not any(e.get("sector") for e in elements):
         sectors = []  # likewise before F4
-    return (field_packed(1, kinds) + names + field_packed(3, styles) + field_packed(4, counts)
-            + field_packed(5, coords) + glyphs + field_packed(7, rings) + field_packed(8, sectors))
+    return (field_packed(1, kinds) + names + field_packed(3, styles)
+            + field_packed(4, counts, force=any(e["kind"] == "mission" for e in elements))
+            + field_packed(5, coords) + glyphs + field_packed(7, rings) + field_packed(8, sectors)
+            + field_packed(9, routes, force=bool(routes)) + field_packed(10, leaves))
 
 
 def per_element(elements: list, scale: int = 100_000) -> bytes:
@@ -160,11 +177,12 @@ def unpack(b: bytes) -> list:
     return values
 
 
-def decode(payload: bytes, scale: int = 100_000, rings: bool = True, sectors: bool = True) -> list:
+def decode(payload: bytes, scale: int = 100_000, rings: bool = True, sectors: bool = True, missions: bool = True) -> list:
     """`rings=False` reads as a version before F3 did: field 7 is a field it does not know;
-    `sectors=False` as a version before F4, field 8."""
-    col = {1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [], 8: []}
-    known = (1, 3, 4, 5) + ((7,) if rings else ()) + ((8,) if sectors else ())
+    `sectors=False` as a version before F4, field 8; `missions=False` as a version before F6c: kind 4
+    and fields 9 and 10 are unknown, so a mission is skipped and its lines and points are read."""
+    col = {1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [], 8: [], 9: [], 10: []}
+    known = (1, 3, 4, 5) + ((7,) if rings else ()) + ((8,) if sectors else ()) + ((9, 10) if missions else ())
     for no, v in read_fields(payload):
         if no in known:
             col[no] += unpack(v)  # a packed field may come in several parts
@@ -176,8 +194,9 @@ def decode(payload: bytes, scale: int = 100_000, rings: bool = True, sectors: bo
     styles = (col[3] + [0] * n)[:n]
     coords = [(z >> 1) ^ -(z & 1) for z in col[5]]
     counts, glyphs, radii, arcs, last, elements = iter(col[4]), iter(col[6]), iter(col[7]), iter(col[8]), [0, 0], []
+    routes, leaves, kind_table = iter(col[9]), iter(col[10]), KINDS if missions else KINDS[:4]
     for kind, name, style in zip(kinds, col[2], styles):
-        kind = KINDS[kind] if kind < len(KINDS) else None
+        kind = kind_table[kind] if kind < len(kind_table) else None
         size = 1 if kind == "poi" else next(counts)
         points = []
         for _ in range(size):
@@ -196,6 +215,10 @@ def decode(payload: bytes, scale: int = 100_000, rings: bool = True, sectors: bo
                 found = [[next(arcs) for _ in range(3)] for _ in range(next(arcs))]
                 if found:
                     out["sector"] = {"from": found[0][0] / 10, "to": found[0][1] / 10, "range": found[0][2]}
+        elif kind == "mission":
+            out["pace"] = PACES[next(routes)]
+            out["itineraries"] = [[ITINERARIES[next(routes)], next(routes)] for _ in range(next(routes))]
+            out["leave"] = next(leaves, 0)
         else:
             out["colour"] = COLOURS[style] if style < len(COLOURS) else "red"
         if kind:  # a kind of a newer version is skipped; any kind but a point has a count, so the rest still reads
@@ -378,6 +401,8 @@ def normalised(elements: list) -> list:
             if e.get("sector"):
                 s = e["sector"]
                 n["sector"] = {"from": round(s["from"] * 10) % 3600 / 10, "to": round(s["to"] * 10) % 3600 / 10, "range": s["range"]}
+        elif e["kind"] == "mission":
+            n.update(pace=e.get("pace", "normal"), itineraries=e["itineraries"], leave=e.get("leave", 0))
         else:
             n["colour"] = e.get("colour", "red")
         out.append(n)
@@ -423,6 +448,18 @@ SECTOR = [
     {"kind": "poi", "name": "Big oak", "symbol": "high-seat", "sector": {"from": 299.8, "to": 20.0, "range": 250},
      "points": [["49.611600", "6.131900"]]},
     {"kind": "poi", "name": "Parking", "symbol": "vehicle", "points": [["49.614210", "6.135530"]]},
+]
+
+
+# F6c: a mission with its three itineraries and a point (position 1, 2, 3 and 0 among the elements). Fields 9 and 10
+# are written, field 4 stays; an older reader skips the mission and reads the point and the lines.
+MISSION = [
+    {"kind": "poi", "name": "Source", "symbol": "water", "points": [["49.614210", "6.135530"]]},
+    {"kind": "line", "name": "Main way", "colour": "red", "points": [["49.611600", "6.131900"], ["49.612480", "6.133010"], ["49.613350", "6.134720"]]},
+    {"kind": "line", "name": "By the ridge", "colour": "orange", "points": [["49.611600", "6.131900"], ["49.614210", "6.135530"]]},
+    {"kind": "line", "name": "Back by the road", "colour": "red", "points": [["49.613350", "6.134720"], ["49.611600", "6.131900"]]},
+    {"kind": "mission", "name": "Mission 1", "pace": "slow", "leave": 29_436_930, "points": [],
+     "itineraries": [["main", 1], ["alt", 2], ["return", 3]]},
 ]
 
 
@@ -473,6 +510,13 @@ def build() -> dict:
             "decoded_by_a_version_before_sectors": decode(cut_and_join(SECTOR), sectors=False),
             "payload_hex": encode(SECTOR).hex(),
             "pieces": cut(encode(SECTOR)),
+        },
+        "mission": {
+            "elements": MISSION,
+            "decoded": decode(cut_and_join(MISSION)),
+            "decoded_by_a_version_before_missions": decode(cut_and_join(MISSION), missions=False),
+            "payload_hex": encode(MISSION).hex(),
+            "pieces": cut(encode(MISSION)),
         },
         "sizes": sizes,
     }

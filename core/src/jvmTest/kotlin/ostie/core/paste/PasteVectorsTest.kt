@@ -7,6 +7,9 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import ostie.core.Colours
+import ostie.core.ItineraryKind
+import ostie.core.Kinds
+import ostie.core.Pace
 import ostie.core.PointSymbols
 import ostie.core.Sector
 import ostie.core.grid.LatLon
@@ -130,5 +133,68 @@ class PasteVectorsTest {
             PasteFormat.decode(payload).elements.map { it.copy(sector = null) },
         )
         assertEquals(strings("pieces", sector), PasteFormat.cut(payload))
+    }
+
+    /** The lines of the vectors' mission are named by their place among its elements (the mission is last). */
+    private fun withMissions(
+        key: String,
+        from: JsonObject,
+    ): List<PasteElement> {
+        val plain = elements(key, from).filter { it.kind != Kinds.MISSION }
+        return plain +
+            from
+                .getValue(key)
+                .jsonArray
+                .map { it.jsonObject }
+                .filter {
+                    it.getValue("kind").jsonPrimitive.content ==
+                        "mission"
+                }.map { o ->
+                    PasteElement(
+                        Kinds.MISSION,
+                        o.getValue("name").jsonPrimitive.content,
+                        emptyList(),
+                        mission =
+                            PasteMission(
+                                Pace.from(o.getValue("pace").jsonPrimitive.content),
+                                o
+                                    .getValue("leave")
+                                    .jsonPrimitive.content
+                                    .toLong()
+                                    .takeIf { it > 0 }
+                                    ?.times(60_000),
+                                o.getValue("itineraries").jsonArray.map { i ->
+                                    ItineraryKind.valueOf(
+                                        i.jsonArray[0]
+                                            .jsonPrimitive.content
+                                            .uppercase(),
+                                    ) to
+                                        plain[
+                                            i.jsonArray[1]
+                                                .jsonPrimitive.content
+                                                .toInt(),
+                                        ]
+                                },
+                            ),
+                    )
+                }
+    }
+
+    @Test
+    fun F6c_aMissionTravelsInItsOwnKindAndFieldsAndAnOlderReaderSkipsOnlyIt() {
+        val mission = vectors.getValue("mission").jsonObject
+        val expected = withMissions("elements", mission)
+        val payload = PasteFormat.encode(expected)
+        assertEquals(
+            mission.getValue("payload_hex").jsonPrimitive.content,
+            payload.joinToString("") { "%02x".format(it) },
+        )
+        assertEquals(expected, PasteFormat.decode(payload).elements)
+        assertEquals(strings("pieces", mission), PasteFormat.cut(payload))
+        // What a version before F6c reads: every element but the mission (its kind is one it does not know).
+        assertEquals(
+            elements("decoded_by_a_version_before_missions", mission).map { it.name },
+            expected.filter { it.kind != Kinds.MISSION }.map { it.name },
+        )
     }
 }

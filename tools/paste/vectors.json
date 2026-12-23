@@ -50,7 +50,8 @@
     "poi",
     "line",
     "area",
-    "track"
+    "track",
+    "mission"
   ],
   "alphabet": "0123456789ABCDEFGHJKMNPQRSTVWXYZ",
   "example": {
@@ -370,6 +371,241 @@
     "payload_hex": "1207426967206f616b12075061726b696e671a021a042a0b90cedd048ced4a8a04d605420801b617c801fa0100",
     "pieces": [
       "OST1 1/1 DQ6X 283M4TB741QP2TRJ0X862WKBD5Q6E6G23822M2WGSVEG937D9A509NG588403DGQS00ZM080 HX52."
+    ]
+  },
+  "mission": {
+    "elements": [
+      {
+        "kind": "poi",
+        "name": "Source",
+        "symbol": "water",
+        "points": [
+          [
+            "49.614210",
+            "6.135530"
+          ]
+        ]
+      },
+      {
+        "kind": "line",
+        "name": "Main way",
+        "colour": "red",
+        "points": [
+          [
+            "49.611600",
+            "6.131900"
+          ],
+          [
+            "49.612480",
+            "6.133010"
+          ],
+          [
+            "49.613350",
+            "6.134720"
+          ]
+        ]
+      },
+      {
+        "kind": "line",
+        "name": "By the ridge",
+        "colour": "orange",
+        "points": [
+          [
+            "49.611600",
+            "6.131900"
+          ],
+          [
+            "49.614210",
+            "6.135530"
+          ]
+        ]
+      },
+      {
+        "kind": "line",
+        "name": "Back by the road",
+        "colour": "red",
+        "points": [
+          [
+            "49.613350",
+            "6.134720"
+          ],
+          [
+            "49.611600",
+            "6.131900"
+          ]
+        ]
+      },
+      {
+        "kind": "mission",
+        "name": "Mission 1",
+        "pace": "slow",
+        "leave": 29436930,
+        "points": [],
+        "itineraries": [
+          [
+            "main",
+            1
+          ],
+          [
+            "alt",
+            2
+          ],
+          [
+            "return",
+            3
+          ]
+        ]
+      }
+    ],
+    "decoded": [
+      {
+        "kind": "poi",
+        "name": "Source",
+        "points": [
+          [
+            "49.61421",
+            "6.13553"
+          ]
+        ],
+        "symbol": "water"
+      },
+      {
+        "kind": "line",
+        "name": "Main way",
+        "points": [
+          [
+            "49.6116",
+            "6.1319"
+          ],
+          [
+            "49.61248",
+            "6.13301"
+          ],
+          [
+            "49.61335",
+            "6.13472"
+          ]
+        ],
+        "colour": "red"
+      },
+      {
+        "kind": "line",
+        "name": "By the ridge",
+        "points": [
+          [
+            "49.6116",
+            "6.1319"
+          ],
+          [
+            "49.61421",
+            "6.13553"
+          ]
+        ],
+        "colour": "orange"
+      },
+      {
+        "kind": "line",
+        "name": "Back by the road",
+        "points": [
+          [
+            "49.61335",
+            "6.13472"
+          ],
+          [
+            "49.6116",
+            "6.1319"
+          ]
+        ],
+        "colour": "red"
+      },
+      {
+        "kind": "mission",
+        "name": "Mission 1",
+        "points": [],
+        "pace": "slow",
+        "itineraries": [
+          [
+            "main",
+            1
+          ],
+          [
+            "alt",
+            2
+          ],
+          [
+            "return",
+            3
+          ]
+        ],
+        "leave": 29436930
+      }
+    ],
+    "decoded_by_a_version_before_missions": [
+      {
+        "kind": "poi",
+        "name": "Source",
+        "points": [
+          [
+            "49.61421",
+            "6.13553"
+          ]
+        ],
+        "symbol": "water"
+      },
+      {
+        "kind": "line",
+        "name": "Main way",
+        "points": [
+          [
+            "49.6116",
+            "6.1319"
+          ],
+          [
+            "49.61248",
+            "6.13301"
+          ],
+          [
+            "49.61335",
+            "6.13472"
+          ]
+        ],
+        "colour": "red"
+      },
+      {
+        "kind": "line",
+        "name": "By the ridge",
+        "points": [
+          [
+            "49.6116",
+            "6.1319"
+          ],
+          [
+            "49.61421",
+            "6.13553"
+          ]
+        ],
+        "colour": "orange"
+      },
+      {
+        "kind": "line",
+        "name": "Back by the road",
+        "points": [
+          [
+            "49.61335",
+            "6.13472"
+          ],
+          [
+            "49.6116",
+            "6.1319"
+          ]
+        ],
+        "colour": "red"
+      }
+    ],
+    "payload_hex": "0a0500010101041206536f7572636512084d61696e20776179120c42792074686520726964676512104261636b2062792074686520726f616412094d697373696f6e20311a0506000100002204030202002a239ad2dd04e2f24a8904d505b001de01ae01d602dd02b3048a04d605ab01a101dd02b3044a080003000101020203520482d8840e",
+    "pieces": [
+      "OST1 1/2 XYEQ 182G0081042141JKDXTQ4RV52844TRB9DRG7ERBS28644Y90EHM6A83JD5J6ES8J21162RVB41H7J83MD1JJ0WKFC5J142ADD5SQ6TBFDRG326G50R002000482060G200N276PJVM JM9F.",
+      "OST1 2/2 XYEQ 0KHF4JM90KAGBC01VR0TW0EP0BEG5CR4H82DC1DB06GG3Q82PC24M2000C002082081N4142V220W R18R."
     ]
   },
   "sizes": [
