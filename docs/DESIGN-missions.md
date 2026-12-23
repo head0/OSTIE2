@@ -54,7 +54,7 @@ What the app does differently from the drawings, and why:
 ## As built in F6c
 
 - **Send the mission** is a line of the mission panel above *Rename*: it copies the text (the mission, its lines, the user's points within 50 m of them) and opens the message screen of *Send or paste*; back returns to the mission. *Send everything* and *Choose what to send* do not carry missions.
-- **The format** is the one proposed above (kind `4`, fields `9` and `10`); the details and the rule for pasting twice are in ADR 0006. Measured: three itineraries of 40 points, 7 messages; the fixture mission (11 line points, two points) 3 messages.
+- **The format** is the one proposed above (kind `4`, fields `9` and `10`); the details and the rule for pasting twice are in ADR 0006. On the iPhone the same: the line sits above *Rename* in the mission panel, the paste preview counts missions, and the words are Android's. Measured: three itineraries of 40 points, 7 messages; the fixture mission (11 line points, two points) 3 messages.
 
 ## As built in F6a
 

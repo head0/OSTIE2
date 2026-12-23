@@ -35,9 +35,9 @@ extension PanelView {
         line(tr("send_ticked", ticked.count), value: "›") { send(all.filter { ticked.contains("\($0.id)") }) }
     }
 
-    @ViewBuilder func sent(_ pieces: [String], _ p: Palette) -> some View {
+    @ViewBuilder func sent(_ pieces: [String], _ p: Palette, mission: Bool = false) -> some View {
         if pieces.isEmpty {
-            note(tr("too_long"))
+            note(tr(mission ? "too_long_mission" : "too_long"))
         } else {
             let all = pieces.joined(separator: "\n")
             note(tr("copied_messages", trN("messages", pieces.count)), bold: true)
@@ -65,7 +65,7 @@ extension PanelView {
                 if preview.toAdd.isEmpty {
                     note(tr("nothing_new"), bold: true)
                 } else {
-                    let counts = [Kinds.shared.POI, Kinds.shared.LINE, Kinds.shared.AREA, Kinds.shared.TRACK].compactMap { kind in
+                    let counts = [Kinds.shared.POI, Kinds.shared.LINE, Kinds.shared.AREA, Kinds.shared.TRACK, Kinds.shared.MISSION].compactMap { kind in
                         let n = preview.toAdd.filter { $0.kind == kind }.count
                         return n == 0 ? nil : trN("n_\(Self.kindKey(kind))s", n)
                     }
@@ -82,7 +82,8 @@ extension PanelView {
                         notebook.pasted = nil
                         panel = .added(ids.map { "\($0)" })
                     }
-                    line(tr("see_them_on_map")) { see(preview.toAdd.flatMap(\.points)) }
+                    // A mission has no point of its own: its itineraries' are what there is to see (F6c).
+                    line(tr("see_them_on_map")) { see(preview.toAdd.flatMap { $0.points + ($0.mission?.itineraries ?? []).flatMap { $0.second?.points ?? [] } }) }
                     line(tr("cancel")) { panel = .exchange }
                 }
             } else {
@@ -142,7 +143,28 @@ extension PanelView {
         }
         notebook.pasted = (result, preview)
         panel = .pasted
+        // The launch argument `-pasteDo add` (or `undo`) then touches *Add* (and *Undo*) a moment later (screenshots on the simulator).
+        if let todo = UserDefaults.standard.string(forKey: "pasteDo"), let preview, !preview.toAdd.isEmpty, !Self.didPasteDo {
+            Self.didPasteDo = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                let ids = PasteObjects.shared.add(session: notebook.session, elements: preview.toAdd)
+                notebook.save()
+                notebook.pasted = nil
+                panel = .added(ids.map { "\($0)" })
+                if todo == "mission", let m = ids.compactMap({ notebook.object("\($0)") }).first(where: { $0.kind == Kinds.shared.MISSION }) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { panel = .mission("\(m.id)") }
+                }
+                guard todo == "undo" else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                    for id in ids.map({ "\($0)" }) { if let o = notebook.object(id) { notebook.session.delete(id: o.id) } }
+                    notebook.save()
+                    panel = nil
+                }
+            }
+        }
     }
+
+    private static var didPasteDo = false
 
     private func note(_ text: String, colour: Color? = nil, bold: Bool = false) -> some View {
         Text(text).font(.system(size: Look.text, weight: bold ? .bold : .regular)).foregroundStyle(colour ?? Palette.of(theme).ink)
@@ -163,6 +185,7 @@ extension PanelView {
         case Kinds.shared.LINE: "line"
         case Kinds.shared.AREA: "area"
         case Kinds.shared.TRACK: "track"
+        case Kinds.shared.MISSION: "mission"
         default: "point"
         }
     }

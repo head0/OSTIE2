@@ -26,6 +26,8 @@ enum Panel: Equatable {
     case beforeYouGo(String), renameMission(String), deleteMission(String)
     /// The mission being followed (F6b): which way, turn back, end it; the end: name, metres walked, minutes, when, the track kept.
     case following, followDone(String, Double?, Int, Int64, String?)
+    /// *Send the mission* (F6c): the text made and copied, the message screen; back returns to the mission (its id).
+    case sentMission(String, [String])
 }
 
 /// The panel of the mock-up, as Android's `LibraryPanel.kt`: a side panel in landscape, from the bottom in portrait;
@@ -143,7 +145,7 @@ struct PanelView: View {
         case .rename: tr("rename")
         case .delete: tr("delete_for_good")
         case let .symbols(id): id.flatMap { notebook.object($0)?.name } ?? tr("new_point")
-        case .exchange, .choose, .sent: tr("send_paste")
+        case .exchange, .choose, .sent, .sentMission: tr("send_paste")
         case .pasted, .added: tr("paste_a_text")
         case let .maps(_, path) where !path.isEmpty: ([tr("download")] + path.map(Self.groupName)).joined(separator: " › ")
         case .maps: tr("maps_button")
@@ -162,6 +164,7 @@ struct PanelView: View {
         case .about, .shown: .settings
         case .exchange: exchangeFrom.map { .things($0) } ?? .menu
         case .choose, .sent, .pasted: .exchange
+        case let .sentMission(id, _): .mission(id)
         case let .sheet(id): .things(notebook.object(id).map { LibraryTab.companion.of(kind: $0.kind) } ?? .points)
         case let .rename(id), let .delete(id), let .symbols(id?): .sheet(id)
         case let .maps(_, path) where !path.isEmpty: .maps(MapTab.download, Array(path.dropLast()))
@@ -200,6 +203,7 @@ struct PanelView: View {
         case .exchange: exchange(p)
         case let .choose(ticked): choose(ticked, p)
         case let .sent(pieces): sent(pieces, p)
+        case let .sentMission(_, pieces): sent(pieces, p, mission: true)
         case .pasted: pasted(p)
         case let .added(ids): added(ids, p)
         case let .maps(tab, path): maps(tab, path, p)
