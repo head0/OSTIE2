@@ -983,6 +983,30 @@ class LibraryTest {
     }
 
     @Test
+    fun G1_theExplainingScreenIsALineOfSettingsAndConfirmGoesBackThere() {
+        lib.openSettings()
+        lib.show(LibraryScreen.Settings, settingLines().indexOf(SettingLine.Explain))
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(LibraryScreen.Explain(fromSettings = true), lib.screen)
+        keys(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(LibraryScreen.Settings, lib.screen)
+        assertEquals(settingLines().indexOf(SettingLine.Explain), lib.selected)
+    }
+
+    @Test
+    fun G1_atFirstStartClosingTheScreenOffersTheFirstMapOnce() {
+        var offered = 0
+        lib.afterExplain = { offered++ }
+        lib.show(LibraryScreen.Explain(fromSettings = false), 0)
+        keys(KeyEvent.KEYCODE_BACK)
+        assertEquals(null, lib.screen)
+        assertEquals(1, offered)
+        lib.show(LibraryScreen.Explain(fromSettings = false), 0)
+        lib.close()
+        assertEquals(1, offered)
+    }
+
+    @Test
     fun F6c_sendTheMissionCopiesItsTextAndBackGoesToTheMission() {
         val up = shape(Kinds.LINE, "Up", LatLon(49.80, 6.30), LatLon(49.81, 6.30))
         val back = shape(Kinds.LINE, "Back", LatLon(49.81, 6.30), LatLon(49.80, 6.30))

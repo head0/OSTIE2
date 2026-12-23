@@ -590,4 +590,33 @@
     <string name="follow_saved">Track saved: %1$s</string>
     <string name="follow_no_track">No track was recorded</string>
     <string name="follow_gone">The itinerary is no longer there: the mission ends.</string>
+    <!-- The screen that explains the app (D-114) -->
+    <string name="explain_close">Got it</string>
+    <string name="how_ostie_works">How OSTIE works</string>
+    <string name="explain_screen_title">The map screen</string>
+    <string name="explain_screen_body">The cross in the middle is the crosshair: everything happens where it is, you move the map under it.\nTop left: its position, large, then the short form to say aloud, the altitude and how far it is from you.\nBottom left: zoom in, zoom out and My position. The compass turns the map; a long press locks north up.\nThe grid is the thin lines with numbers.</string>
+    <string name="explain_wheel_title">The action wheel</string>
+    <string name="explain_wheel_body">The orange Actions button opens it, as does a long press on the map: eight actions that work where the crosshair is.\nPoint, Go there, Measure, Line, Keep the map, Area, Track, Copy position.\nTouch one to do it; touch the map around it, or Back, to close.</string>
+    <string name="explain_points_title">Points</string>
+    <string name="explain_points_body">Point drops a point at the crosshair, with a symbol if you want one. Touch a point on the map to open it.\nGo there guides you to the crosshair with an arrow and the distance.\nMenu › My points and tracks lists them, nearest first; the eye hides one from the map.</string>
+    <string name="explain_shapes_title">Lines and areas</string>
+    <string name="explain_shapes_body">Line and Area draw at the crosshair, point by point.\nThey are listed in My points and tracks, under Lines, with their length or surface and walking time; change the colour, edit the points, hide them.</string>
+    <string name="explain_measures_title">Measures</string>
+    <string name="explain_measures_body">Measure starts a measure from the crosshair: distance and bearing as you move the map.\nPlace it to keep it on the map with its circles, then tie it to a point so it follows it. Placed measures are listed under Measures.</string>
+    <string name="explain_tracks_title">Tracks</string>
+    <string name="explain_tracks_body">Track records the way you walk, even with the screen off. Touch it again to stop.\nTracks are listed in My points and tracks, with their length, climb and profile.</string>
+    <string name="explain_missions_title">Missions</string>
+    <string name="explain_missions_body">Menu › Missions prepares an outing: a main itinerary, alternatives and a return, each one of your lines.\nIt gives the walking time at your pace, whether your maps cover it, and the latest time to turn back before dark.\nStart follows the main itinerary and records your track.</string>
+    <string name="explain_search_title">Search</string>
+    <string name="explain_search_body">The magnifier looks for a place name or a position you type, then goes there.\nYou can also paste a position.</string>
+    <string name="explain_maps_title">Maps</string>
+    <string name="explain_maps_body">Map opens the Map panel: the view (map, photo, both), grid, relief and contour lines.\nMenu › My maps downloads regions for use without a network, imports a map file or adds open photo sources.\nKeep the map saves the area on screen.</string>
+    <string name="explain_send_title">Send or paste</string>
+    <string name="explain_send_body">Menu › Send or paste turns your points, lines, tracks and missions into a text to send by any message app.\nOn the other phone, Paste a text shows what it holds and adds it. Nothing is added twice.</string>
+    <string name="explain_menu_title">The menu</string>
+    <string name="explain_menu_body">Menu opens six lines: Missions, My points and tracks, Send or paste, My maps, Settings and All actions.\nAll actions lists every action of the app in three groups; each one can also be done with buttons or a gamepad.</string>
+    <string name="explain_settings_title">Settings</string>
+    <string name="explain_settings_body">Theme: day, night or red night. Position format and angles in degrees or mils.\nShow or hide the grid, choose what the readout and the sun and moon pills show, and keep OSTIE usable over the lock screen.\nThis screen is also here: How OSTIE works.</string>
+    <string name="explain_keys_title">Keys and licences</string>
+    <string name="explain_keys_body">The volume keys and a gamepad do the main actions without touching the screen: Settings › Volume keys says which.\nSettings › About, licences gives the version and where the map data comes from.</string>
 </resources>

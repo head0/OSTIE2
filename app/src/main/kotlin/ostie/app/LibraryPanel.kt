@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -75,6 +76,7 @@ import ostie.core.Kinds
 import ostie.core.PointSymbols
 import ostie.core.app.Credit
 import ostie.core.app.Credits
+import ostie.core.app.Explain
 import ostie.core.app.LibraryTab
 import ostie.core.app.PathRelief
 import ostie.core.app.ReadoutItem
@@ -131,6 +133,7 @@ fun LibraryPanel(
             LibraryScreen.Settings -> stringResource(R.string.settings)
             LibraryScreen.Shown -> stringResource(R.string.shown_on_map)
             is LibraryScreen.Note -> stringResource(settingLabel(s.line))
+            is LibraryScreen.Explain -> stringResource(R.string.how_ostie_works)
             is LibraryScreen.Formats -> stringResource(R.string.position_formats)
             is LibraryScreen.Exchange, is LibraryScreen.Sent -> stringResource(R.string.send_paste)
             is LibraryScreen.Choose -> stringResource(R.string.choose_what_to_send)
@@ -145,7 +148,9 @@ fun LibraryPanel(
             back =
                 if (s == LibraryScreen.Menu ||
                     s == LibraryScreen.Layers ||
-                    s is LibraryScreen.Formats
+                    s is LibraryScreen.Formats ||
+                    // At first start there is nothing to go back to: the button and the cross close it.
+                    (s is LibraryScreen.Explain && !s.fromSettings)
                 ) {
                     null
                 } else {
@@ -186,6 +191,7 @@ fun LibraryPanel(
                     // The credits are longer than a landscape panel.
                     modifier = Modifier.panelScroll(rememberScrollState()).padding(Dimension.PANEL_PADDING.dp),
                 )
+            is LibraryScreen.Explain -> ExplainScreen(lib)
             is LibraryScreen.Formats -> FormatsScreen(lib, s.place)
             is MissionScreen -> MissionContent(lib, s, along)
             is LibraryScreen.Exchange -> ExchangeScreen(lib)
@@ -680,7 +686,7 @@ private fun ColumnScope.SettingsScreen(
                             value = if (a.overLock) yes else no,
                             subLines = 3,
                         )
-                    SettingLine.Shown, SettingLine.VolumeKeys, SettingLine.About ->
+                    SettingLine.Shown, SettingLine.VolumeKeys, SettingLine.Explain, SettingLine.About ->
                         Line(on, choose, label, value = "›")
                 }
             }
@@ -1290,6 +1296,38 @@ private fun buildText(): String {
         }.getOrDefault(BuildConfig.BUILD_DAY)
     val text = stringResource(R.string.build, BuildConfig.COMMIT, day)
     return if (BuildConfig.CHANGED) "$text (${stringResource(R.string.build_changed)})" else text
+}
+
+/**
+ * The screen that explains the app (D-114): the sections of the core, each a bold title and its lines, in a scroll,
+ * and one button under it that closes it. The button is always in sight; the header's cross closes everything.
+ */
+@Composable
+private fun ExplainScreen(lib: LibraryController) {
+    val resources = LocalContext.current.resources
+    val pkg = LocalContext.current.packageName
+
+    @Composable
+    fun words(key: String) = stringResource(resources.getIdentifier(key, "string", pkg))
+    Column {
+        Column(
+            Modifier
+                .weight(1f, fill = false)
+                .panelScroll(rememberScrollState())
+                .padding(Dimension.PANEL_PADDING.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            for (section in Explain.sections) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    BasicText(words(section.titleKey), style = lineStyle().copy(fontWeight = FontWeight.Bold))
+                    BasicText(words(section.bodyKey), style = lineStyle())
+                }
+            }
+        }
+        Row(Modifier.padding(Dimension.PANEL_PADDING.dp)) {
+            SheetButton(keyLabel("A", stringResource(R.string.explain_close)), lib.selected == 0) { lib.confirm() }
+        }
+    }
 }
 
 /** *About, licences*: the version, the licence, and everyone credited, from the core as on iPhone (D-90). */

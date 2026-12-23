@@ -313,6 +313,7 @@ The sheet of a point, a line or an area shows the **walking time** (*Walk ≈ 25
 - **This phone** (Android): Over lock screen, with what it gives away written under it (*Keep OSTIE usable over the lock screen*, above). On iPhone the same place has **Screen**: *Switches off normally*, or *Stays on while OSTIE is in front* (the default).
 - **Volume keys ›** (Android): what Volume + and Volume − do, short and long. There is nothing to choose.
 - **About, licences ›**: the version of OSTIE, its licence, where the map data comes from.
+- **How OSTIE works ›**: the screen that explains the tools and the menus in a few lines each (the same one OSTIE shows the first time it starts, and once after an update that brings it).
 
 The relief and the contour lines are in the Map panel. Every choice is kept after a restart, where it was kept before.
 
