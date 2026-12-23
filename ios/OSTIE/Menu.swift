@@ -24,6 +24,8 @@ enum Panel: Equatable {
     /// (mission, kind), an itinerary's sheet (mission, line), *Before you go*, rename, the question before deleting.
     case missions, mission(String), addWay(String, String), takeLine(String, String), way(String, String)
     case beforeYouGo(String), renameMission(String), deleteMission(String)
+    /// The mission being followed (F6b): which way, turn back, end it; the end: name, metres walked, minutes, when, the track kept.
+    case following, followDone(String, Double?, Int, Int64, String?)
 }
 
 /// The panel of the mock-up, as Android's `LibraryPanel.kt`: a side panel in landscape, from the bottom in portrait;
@@ -42,6 +44,7 @@ struct PanelView: View {
     let choose: (WheelAction) -> Void
     let search: () -> Void
     @ObservedObject var notebook = Notebook.shared
+    @ObservedObject var follower = Follower.shared
     @ObservedObject var downloads = Downloads.shared
     @State var mapIndex = MapFolder.index()
     @State var row = 0
@@ -147,7 +150,7 @@ struct PanelView: View {
         case .deleteMap: tr("ios_delete_map_title")
         case let .cut(source, _): tr("cut_title", source.plainName)
         case .addSource: tr("ios_add_source_title")
-        case .missions, .mission, .addWay, .takeLine, .way, .beforeYouGo, .renameMission, .deleteMission: missionTitle
+        case .missions, .mission, .addWay, .takeLine, .way, .beforeYouGo, .renameMission, .deleteMission, .following, .followDone: missionTitle
         case let .renameSource(source): tr("source_rename_title", source.name)
         default: "OSTIE"
         }
@@ -203,10 +206,11 @@ struct PanelView: View {
         case let .deleteMap(stem): deleteMap(stem, p)
         case let .cut(source, area): cut(source, area, p)
         case .addSource: addSource(p)
-        case .missions, .mission, .addWay, .takeLine, .way, .beforeYouGo, .renameMission, .deleteMission: missionContent(p)
+        case .missions, .mission, .addWay, .takeLine, .way, .beforeYouGo, .renameMission, .deleteMission, .following, .followDone: missionContent(p)
         case let .renameSource(source): renameSource(source, p)
         default:
-            line(tr("missions"), value: "›") { panel = .missions }
+            // While a mission is followed, Menu › Missions is that mission's panel (F6b).
+            line(tr("missions"), value: "›") { panel = follower.state != nil ? .following : .missions }
             line(tr("my_things"), value: "›") { panel = .things(.points) }
             line(tr("send_paste"), value: "›") {
                 exchangeFrom = nil

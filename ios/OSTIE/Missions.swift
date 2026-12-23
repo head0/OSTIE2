@@ -1,3 +1,4 @@
+import CoreLocation
 import OstieCore
 import SwiftUI
 
@@ -36,6 +37,8 @@ extension PanelView {
         case .beforeYouGo: return tr("before_you_go")
         case .renameMission: return tr("rename")
         case .deleteMission: return tr("delete")
+        case .following: return follower.way()?.mission.name ?? ""
+        case .followDone: return tr("follow_ended")
         default: return ""
         }
     }
@@ -86,14 +89,7 @@ extension PanelView {
         m.leave?.int64Value ?? (Int64(Date().timeIntervalSince1970 * 1000) / quarter + 1) * quarter
     }
 
-    /// The end of daylight (civil twilight) at `place` on the local day of `at`; `nil` where the sun does not set.
-    private func dark(_ place: LatLon, _ at: Int64) -> Int64? {
-        let calendar = Calendar.current
-        let start = calendar.startOfDay(for: Date(timeIntervalSince1970: Double(at) / 1000))
-        let end = calendar.date(byAdding: .day, value: 1, to: start)!
-        let day = SkyKt.skyDay(place: place, dayStart: Int64(start.timeIntervalSince1970 * 1000), dayEnd: Int64(end.timeIntervalSince1970 * 1000))
-        return day.twilight.sets?.int64Value
-    }
+    private func dark(_ place: LatLon, _ at: Int64) -> Int64? { Follower.dark(place, at) }
 
     /// A day or a quarter of an hour on the phone's calendar, so that the clock time stays when the summer time changes.
     private func step(_ m: Mission, day: Bool, by: Int) {
@@ -131,6 +127,8 @@ extension PanelView {
             case let .beforeYouGo(id): if let m = mission(id) { beforeYouGo(m, p) }
             case let .renameMission(id): renameMission(id, p)
             case let .deleteMission(id): deleteMission(id, p)
+            case .following: followingScreen(p)
+            case let .followDone(name, metres, minutes, at, track): followDone(name, metres, minutes, at, track, p)
             default: EmptyView()
             }
         }
@@ -218,9 +216,9 @@ extension PanelView {
             }
             HStack(spacing: 8) {
                 wide(tr("before_you_go"), p, filled: false) { panel = .beforeYouGo(id) }
-                // Following comes with F6: the button is there, dimmed, and says so.
-                wide(tr("start_mission"), p, filled: true) { here.show(tr("start_later")) }
-                    .opacity(Double(Design.shared.DISABLED_ALPHA))
+                // Greyed without a main itinerary; touched, it says so.
+                wide(tr("start_mission"), p, filled: true) { startMission(m) }
+                    .opacity(m.main == nil ? Double(Design.shared.DISABLED_ALPHA) : 1)
             }
             .padding(Look.padding)
         }
@@ -360,6 +358,71 @@ extension PanelView {
         }
     }
 
+    /// *Start*: follows the main itinerary and records the track under the mission's name and the date; a track already recording is
+    /// renamed and goes on (F6b).
+    func startMission(_ m: Mission) {
+        guard m.main != nil else { return here.show(tr("no_main_yet")) }
+        guard follower.start(m.id) else { return }
+        let date = DateFormatter()
+        date.dateStyle = .medium
+        let named = tr("follow_track_name", m.name, date.string(from: Date()))
+        if Track.shared.recording {
+            Track.shared.rename(named)
+        } else {
+            Track.shared.nextName = named
+            Track.shared.toggle(here.me)
+        }
+        if ![.denied, .restricted].contains(CLLocationManager().authorizationStatus), let map = here.map { Here.show(map) }
+        panel = nil
+        follower.tucked = false
+        follower.update(here.me, now: Date())
+        here.show(tr("follow_started", m.name))
+    }
+
+    /// Ends the mission: the track is kept, and the summary shown.
+    func endMission() {
+        if let summary = follower.endMission() { panel = summary }
+    }
+
+    /// The mission being followed (design 8): the itineraries as a choice, turn back, end it.
+    private func followingScreen(_ p: Palette) -> some View {
+        let state = follower.state
+        let ways = follower.way()?.mission.itineraries.filter { !$0.missing } ?? []
+        return Group {
+            ForEach(Array(ways.enumerated()), id: \.offset) { i, way in
+                if i == 0 { section(tr("follow_which_way"), first: true) }
+                let here = "\(way.line)" == state.map { "\($0.line)" }
+                let off = follower.distanceTo(way.line)
+                let sub: String? = off == nil ? way.shape?.name : here ? tr("follow_here_on") : tr("follow_here", Search.shared.distanceText(meters: off!))
+                line(kindName(way.kind), sub: sub, value: here ? "✓" : nil) { follower.switchTo(way.line) }
+            }
+            section(tr("mission"))
+            line(tr(state?.reversed == true ? "follow_turn_again" : "follow_turn_back"), sub: tr("follow_turn_back_sub")) { follower.turnBack() }
+            Button { endMission() } label: {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(tr("follow_end")).font(.system(size: Look.text)).foregroundStyle(p.error)
+                    Text(tr("follow_end_sub")).font(.system(size: Look.small)).foregroundStyle(p.muted)
+                }
+                .padding(.horizontal, Look.padding).padding(.vertical, 6)
+                .frame(maxWidth: .infinity, minHeight: Look.line, alignment: .leading).contentShape(Rectangle())
+            }
+        }
+    }
+
+    /// The end of a mission (design 9): what was walked, in how long, when, and the track kept.
+    private func followDone(_ name: String, _ metres: Double?, _ minutes: Int, _ at: Int64, _ track: String?, _ p: Palette) -> some View {
+        let texts = [name,
+                     metres.map { tr("follow_walked", Search.shared.distanceText(meters: $0), span(minutes)) },
+                     tr("follow_back_home", clock(at)),
+                     track.map { tr("follow_saved", $0) } ?? tr("follow_no_track")].compactMap { $0 }
+        return VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(texts.enumerated()), id: \.offset) { i, t in
+                Text(t).font(.system(size: Look.text, weight: i == 0 ? .bold : .regular))
+            }
+        }
+        .padding(Look.padding)
+    }
+
     /// *Edit the points* (F9) of an itinerary; its sheet opens again after.
     private func editWay(_ id: String, _ w: Itinerary) {
         guard let shape = w.shape else { return }
@@ -420,8 +483,8 @@ extension PanelView {
             Text(tr("maps_and_relief", maps ? tr("state_yes") : tr("state_no"), relief ? tr("state_yes") : tr("state_no")))
                 .font(.system(size: Look.text)).padding(pad)
         }
-        wide(tr("start_mission"), p, filled: true) { here.show(tr("start_later")) }
-            .opacity(Double(Design.shared.DISABLED_ALPHA))
+        wide(tr("start_mission"), p, filled: true) { startMission(m) }
+            .opacity(m.main == nil ? Double(Design.shared.DISABLED_ALPHA) : 1)
             .padding(Look.padding)
     }
 

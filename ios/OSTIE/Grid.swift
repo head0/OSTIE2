@@ -14,6 +14,7 @@ final class Grid: NSObject, MLNMapViewDelegate {
     private var watch: AnyCancellable?
     private var toolsWatch: AnyCancellable?
     private var aimWatch: AnyCancellable?
+    private var followWatch: AnyCancellable?
     private let tools = ToolLayers()
     private weak var view: MLNMapView?
 
@@ -29,6 +30,8 @@ final class Grid: NSObject, MLNMapViewDelegate {
         }
         // F9: the point or side chosen at the crosshair changes as the map moves: only its ring is drawn again.
         aimWatch = Tools.shared.$aim.dropFirst().removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.tools.drawLive() }
+        // F6: the line followed and the dashed line to the way, when they change.
+        followWatch = Follower.shared.$mapChanged.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.tools.drawShapes() }
         // The drawing, the measure and the target, at each change of a tool (after it, hence `DispatchQueue.main`).
         let t = Tools.shared
         toolsWatch = t.$draft.map { _ in () }.merge(with: t.$target.map { _ in () }, t.$measureFrom.map { _ in () }, t.$keepFrame.map { _ in () },
@@ -122,7 +125,7 @@ final class Grid: NSObject, MLNMapViewDelegate {
         if let at = location, at.horizontalAccuracy >= 0 { here.setMe(Here.latLon(at.coordinate)) }
         // `trueHeading` is negative until the phone knows true north: the magnetic one then, as `Me`. Only while
         // guiding, by 2° steps: each change draws the screen again.
-        if Tools.shared.target != nil, let h = heading, h.headingAccuracy >= 0 {
+        if Tools.shared.target != nil || Follower.shared.state != nil, let h = heading, h.headingAccuracy >= 0 {
             let degrees = h.trueHeading >= 0 ? h.trueHeading : h.magneticHeading
             if abs(degrees - (here.heading ?? -99)) >= 2 { here.heading = degrees }
         }

@@ -24,6 +24,7 @@ struct MapScreen: View {
     @State private var wheel = false
     @State private var wheelState = WheelState()
     @ObservedObject private var tools = Tools.shared
+    @ObservedObject private var follower = Follower.shared
     @State private var mapsNotice: String?
     @State private var zoomAim: (to: Double, at: Date)?
     @State private var safe = EdgeInsets()
@@ -73,6 +74,11 @@ struct MapScreen: View {
                 if panel == nil, tools.draft == nil, !covered, let place = here.place {
                     HStack(alignment: .top, spacing: 6) {
                         if let target = tools.target { NavPanel(target: target, here: here, theme: theme, angles: angles) }
+                        // The mission being followed (F6); *Go there* hides it while it runs.
+                        if tools.target == nil, let info = follower.info {
+                            FollowBanner(info: info, heading: here.heading, theme: theme, angles: angles, tucked: follower.tucked,
+                                         tuck: { follower.tucked.toggle() }, open: { panel = .following })
+                        }
                         // In portrait beside the navigation, above the crosshair's clear square; in landscape at the right of the
                         // crosshair (below), never over it (F8).
                         if !landscape, let from = tools.measureFrom, let map = here.map {
@@ -160,6 +166,9 @@ struct MapScreen: View {
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safe = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height0 = $0 }
         .onChange(of: grid) { here.redraw?() }
+        // F6: the banner is worked out again at each fix, and when the session changes (a mission or an itinerary deleted).
+        .onChange(of: here.me) { follower.update(here.me, now: Date()) }
+        .onReceive(Notebook.shared.$changes) { _ in follower.update(here.me, now: Date()) }
         .onChange(of: panel) {
             if panel != nil { skyOpen = false }
             if case .maps = panel {} else { mapsNotice = nil }
@@ -177,17 +186,34 @@ struct MapScreen: View {
                 openWheel()
             }
             Notebook.shared.say = { here.show($0) }
+            // F6: a mission followed comes back after the app was killed; the banner waits for the first fix.
+            follower.magnetic = { here.magnetic($0, $1) }
+            follower.onGone = { here.show(tr("follow_gone")) }
+            follower.restore()
+            // The app was killed while a mission was followed: the recording went with it (a track is not kept across a kill, unlike
+            // Android's), so it starts again, under the same name, when the position is already allowed: a second track, not a new question.
+            if let s = follower.state, !Track.shared.recording, let m = follower.way()?.mission,
+               [.authorizedWhenInUse, .authorizedAlways].contains(CLLocationManager().authorizationStatus) {
+                let date = DateFormatter()
+                date.dateStyle = .medium
+                Track.shared.nextName = tr("follow_track_name", m.name, date.string(from: Date(timeIntervalSince1970: Double(s.startedAt) / 1000)))
+                Track.shared.toggle(here.me)
+            }
+            follower.update(here.me, now: Date())
             Track.shared.say = { here.show($0) }
             if Notebook.shared.unreadable > 0 {
                 here.show(tr("session_unreadable"))
             }
             // Once the map is up, the launch argument `-wheel YES` opens the action wheel, `-point YES` chooses its
             // *Point*: a new point, or the sheet of the point under the crosshair (screenshots on the simulator).
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            // On a busy Mac the map may not be up after 3 s: wait for it, up to 30 s, rather than do nothing.
+            func launchTools(_ waited: Int) {
+                if here.map == nil, waited < 30 { return DispatchQueue.main.asyncAfter(deadline: .now() + 1) { launchTools(waited + 1) } }
                 demo(UserDefaults.standard.string(forKey: "tool"))
                 if UserDefaults.standard.bool(forKey: "wheel") { openWheel() }
                 if UserDefaults.standard.bool(forKey: "point") { choose(.point) }
             }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { launchTools(0) }
             // The launch argument `-open <path>` opens that file as if sent to OSTIE (screenshots on the simulator).
             if let path = UserDefaults.standard.string(forKey: "open") { Import.open(URL(fileURLWithPath: path)) }
             // The launch argument `-search <text>` opens the search with that text typed (screenshots on the simulator),
@@ -591,6 +617,73 @@ extension MapScreen {
                 default: break
                 }
             }
+        // F6b (screenshots and tests on the simulator): `follow` makes the mission of `mission` (once), starts it, and `-followOps` then moves "me"
+        // one step every 0.7 s along the itinerary followed: `at:0.3` (that share of its length), `off:150` (150 m north of the last place),
+        // `none` (no fix), `tuck`, `turn`, `heading:20` (where the phone points), `panel` (the mission panel), `end` (End the mission, the summary), `delline` (the line followed is deleted). `-followDays 1` starts it that many days ago (its latest time to turn back is then past).
+        // A restart finds the state kept by the app: nothing is started again.
+        case "follow":
+            demo("mission")
+            let follower = Follower.shared
+            if follower.state == nil, UserDefaults.standard.string(forKey: Follower.key) == nil,
+               let m = Missions.shared.all(objects: Notebook.shared.session.state().objects).first {
+                let days = UserDefaults.standard.integer(forKey: "followDays")
+                _ = follower.start(m.id, now: Date().addingTimeInterval(-Double(days) * 86_400))
+                let date = DateFormatter()
+                date.dateStyle = .medium
+                Track.shared.nextName = tr("follow_track_name", m.name, date.string(from: Date()))
+                Track.shared.toggle(nil)
+            }
+            let ops = (UserDefaults.standard.string(forKey: "followOps") ?? "").split(separator: ";").map(String.init)
+            func place(_ f: Double) -> LatLon? {
+                guard let path = follower.way()?.path, path.count > 1 else { return nil }
+                let total = Following.shared.length(path: path)
+                var left = f * total
+                for (a, b) in zip(path, path.dropFirst()) {
+                    let d = UtmProjection.shared.distanceMeters(a: a, b: b)
+                    if left <= d || b.lat == path.last!.lat && b.lon == path.last!.lon {
+                        let t = d == 0 ? 0 : min(left / d, 1)
+                        return LatLon(lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t)
+                    }
+                    left -= d
+                }
+                return path.last
+            }
+            func run(_ i: Int) {
+                guard i < ops.count else { return }
+                let op = ops[i], arg = op.split(separator: ":").dropFirst().first.map(String.init) ?? ""
+                switch op.split(separator: ":").first.map(String.init) ?? "" {
+                case "at":
+                    if let f = Double(arg), let p = place(f) {
+                        here.setMe(p)
+                        map.setCenter(CLLocationCoordinate2D(latitude: p.lat, longitude: p.lon), animated: false)
+                        here.update(map)
+                    }
+                case "off":
+                    if let me = here.me, let metres = Double(arg) {
+                        let p = UtmProjection.shared.destination(from: me, degrees: 0, meters: metres)
+                        here.setMe(p)
+                        map.setCenter(CLLocationCoordinate2D(latitude: p.lat, longitude: p.lon), animated: false)
+                        here.update(map)
+                    }
+                case "heading": here.heading = Double(arg) // the compass the simulator has not
+                case "none": follower.update(nil, now: Date())
+                case "tuck": follower.tucked.toggle()
+                case "turn": follower.turnBack()
+                case "panel": panel = .following
+                case "end": panel = follower.endMission()
+                // The line followed is deleted (simulator only: it is how the "no longer there" message is seen).
+                case "delline":
+                    #if targetEnvironment(simulator)
+                    if let line = follower.state?.line, let o = Notebook.shared.object("\(line)") {
+                        Notebook.shared.session.delete(id: o.id)
+                        Notebook.shared.save()
+                    }
+                    #endif
+                default: break
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { run(i + 1) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { run(0) }
         case "keep": choose(.keepMap)
         case "renameSource":
             if let source = Sources.all().compactMap(Sources.source).first { panel = .renameSource(source) }

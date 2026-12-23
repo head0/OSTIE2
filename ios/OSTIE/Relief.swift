@@ -44,6 +44,8 @@ enum ReliefFiles {
 
     /// The last paths read, by their places to about 10 m: a path is read once, not at each frame.
     private static var alongs: [String: PathRelief.Along?] = [:]
+    private static var noRelief: [String: Date] = [:]
+    private static let noReliefSeconds = 10.0
     /// The readers and the caches belong to one thread at a time: a path is read off the main thread (F7), the readout
     /// at every frame of a move on it. Held for one altitude only, so that neither waits long for the other.
     private static let lock = NSRecursiveLock()
@@ -60,12 +62,15 @@ enum ReliefFiles {
         let key = key(path)
         lock.lock()
         let kept = alongs[key]
+        // A way found outside the relief is read again after 10 s, not kept for good: the files may not have been ready (F6).
+        let wait = noRelief[key].map { Date().timeIntervalSince($0) < noReliefSeconds } ?? false
         lock.unlock()
-        if let kept { return kept }
+        if let kept, kept != nil || wait { return kept }
         let read = PathRelief.shared.along(path: path) { elevation($0).map { KotlinDouble(value: $0) } }
         lock.lock()
-        if alongs.count >= 16 { alongs = [:] }
+        if alongs.count >= 16 { alongs = [:]; noRelief = [:] }
         alongs[key] = .some(read)
+        if read == nil { noRelief[key] = Date() } else { noRelief[key] = nil }
         lock.unlock()
         return read
     }
@@ -103,6 +108,7 @@ enum ReliefFiles {
         lock.lock()
         covered = nil
         alongs = [:] // a region downloaded fills a gap: the paths are read again
+        noRelief = [:]
         lock.unlock()
     }
 
