@@ -92,7 +92,7 @@ final class FollowTests: XCTestCase {
 
     /// The line followed is deleted while followed: following ends with its message.
     func testItineraryGone() {
-        let app = launch(ops: "heading:20;at:0.35;delline")
+        let app = launch(ops: "heading:20;at:0.35;delline", extra: ["-reset", "YES"])
         XCTAssertTrue(has(app, "The itinerary is no longer there"), "the message")
         XCTAssertTrue(gone(app, "Main ·"), "the banner is gone")
     }

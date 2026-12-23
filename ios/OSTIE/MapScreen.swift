@@ -190,6 +190,15 @@ struct MapScreen: View {
             follower.magnetic = { here.magnetic($0, $1) }
             follower.onGone = { here.show(tr("follow_gone")) }
             follower.restore()
+            // The app was killed while a mission was followed: the recording went with it (a track is not kept across a kill, unlike
+            // Android's), so it starts again, under the same name, when the position is already allowed: a second track, not a new question.
+            if let s = follower.state, !Track.shared.recording, let m = follower.way()?.mission,
+               [.authorizedWhenInUse, .authorizedAlways].contains(CLLocationManager().authorizationStatus) {
+                let date = DateFormatter()
+                date.dateStyle = .medium
+                Track.shared.nextName = tr("follow_track_name", m.name, date.string(from: Date(timeIntervalSince1970: Double(s.startedAt) / 1000)))
+                Track.shared.toggle(here.me)
+            }
             follower.update(here.me, now: Date())
             Track.shared.say = { here.show($0) }
             if Notebook.shared.unreadable > 0 {

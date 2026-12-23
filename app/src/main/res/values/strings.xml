@@ -519,7 +519,6 @@
     <string name="cover_relief">Relief for every itinerary</string>
     <string name="before_you_go">Before you go</string>
     <string name="start_mission">Start</string>
-    <!-- Used by the iPhone until F6b (IphoneWordsTest): Android follows now. -->
     <string name="reverse_it">Reverse it</string>
     <string name="main_swapped">New main. The old one, %1$s, is now: %2$s.</string>
     <string name="way_reversed">Reversed</string>
