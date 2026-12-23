@@ -200,7 +200,7 @@ extension PanelView {
                 let o = target.flatMap(notebook.object)
                 // The launch argument `-pick 20` starts a new point there (screenshots on the simulator).
                 pick = PointSymbols.shared.choices.firstIndex(of: o?.fields[Fields.shared.SYMBOL] ?? "")
-                    ?? min(UserDefaults.standard.integer(forKey: "pick"), PointSymbols.shared.choices.count - 1)
+                    ?? min(Launch.integer("pick"), PointSymbols.shared.choices.count - 1)
                 glyph = o?.fields[Fields.shared.GLYPH] ?? ""
             }
     }

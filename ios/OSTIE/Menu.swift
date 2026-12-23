@@ -28,6 +28,8 @@ enum Panel: Equatable {
     case following, followDone(String, Double?, Int, Int64, String?)
     /// *Send the mission* (F6c): the text made and copied, the message screen; back returns to the mission (its id).
     case sentMission(String, [String])
+    /// The screen that explains the app (G1, D-114); `true`: opened from Settings, so back returns there.
+    case explain(Bool)
 }
 
 /// The panel of the mock-up, as Android's `LibraryPanel.kt`: a side panel in landscape, from the bottom in portrait;
@@ -107,6 +109,8 @@ struct PanelView: View {
             // Out of the scrolled list, so that they are seen however long the list is, as on Android.
             if case let .maps(tab, path) = panel { mapButtons(browsing(tab, path), p) }
             if case let .symbols(id) = panel { symbolButtons(id, p) }
+            // *Got it*: under the scroll, so it is in sight however long the screen is.
+            if case .explain = panel { wide(tr("explain_close"), p, filled: true) { panel = nil }.padding(Look.padding) }
         }
         .foregroundStyle(p.ink)
         .monospacedDigit() // a changing figure does not shift (D-76)
@@ -138,6 +142,7 @@ struct PanelView: View {
         case .actions: tr("all_actions")
         case .layers: tr("map_panel_title")
         case .about: tr("about")
+        case .explain: tr("how_ostie_works")
         case .shown: tr("shown_on_map")
         case .formats: tr("position_formats")
         case .things: tr("my_things")
@@ -161,7 +166,7 @@ struct PanelView: View {
     private var back: Panel? {
         switch panel {
         case .settings, .actions, .things: .menu
-        case .about, .shown: .settings
+        case .about, .shown, .explain(true): .settings
         case .exchange: exchangeFrom.map { .things($0) } ?? .menu
         case .choose, .sent, .pasted: .exchange
         case let .sentMission(id, _): .mission(id)
@@ -184,6 +189,7 @@ struct PanelView: View {
         case .actions: allActions(p)
         case .layers: layers(p)
         case .about: about
+        case .explain: explain(p)
         case .shown:
             section(tr("under_the_position"), first: true)
             ForEach(ReadoutItem.entries, id: \.name) { item in
@@ -442,6 +448,7 @@ struct PanelView: View {
         }
         section("")
         line(tr("about"), value: "›") { panel = .about }
+        line(tr("how_ostie_works"), value: "›") { panel = .explain(true) }
     }
 
     /// "Build f0c88e5 · 13 Dec 2026", from `build.txt`, written into the app by the build (its script phase).

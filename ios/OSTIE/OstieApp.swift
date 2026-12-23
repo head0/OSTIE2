@@ -26,7 +26,7 @@ struct OstieApp: App {
                 PanelView.applyScreen()
                 // Landscape first: the app opens turned, the phone can still bring it upright.
                 // The launch argument `-portrait YES` opens it upright (screenshots on the simulator).
-                guard !UserDefaults.standard.bool(forKey: "portrait") else { return }
+                guard !Launch.bool("portrait") else { return }
                 let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
                 scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
             }

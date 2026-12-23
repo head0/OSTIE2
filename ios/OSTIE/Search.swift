@@ -97,7 +97,7 @@ struct SearchPanel: View {
     let onGo: (Hit) -> Void
     let onClose: () -> Void
     // The launch argument `-pad YES` opens the search on its digit pad (screenshots on the simulator).
-    @State private var digits = UserDefaults.standard.bool(forKey: "pad")
+    @State private var digits = Launch.bool("pad")
     @FocusState private var typing: Bool
     @Environment(\.verticalSizeClass) private var height
 
