@@ -1,0 +1,65 @@
+import XCTest
+
+/// G1: the screen that explains the app opens at the first start, *Got it* leads to the first-map offer, a second start does not
+/// show it, and Settings opens it again. Pictures are written to `/tmp/g1-*.png` for the README.
+final class ExplainTests: XCTestCase {
+    private func launch(_ args: [String], language: String = "en", portrait: Bool = false) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(\(language))", "-lat", "49.61", "-lon", "6.13", "-zoom", "14"]
+            + (portrait ? ["-portrait", "YES"] : []) + args
+        app.launch()
+        return app
+    }
+    private func has(_ app: XCUIApplication, _ text: String, timeout: TimeInterval = 15) -> Bool {
+        let p = NSPredicate(format: "label CONTAINS %@", text)
+        return app.staticTexts.matching(p).firstMatch.waitForExistence(timeout: timeout)
+            || app.buttons.matching(p).firstMatch.waitForExistence(timeout: 1)
+    }
+    private func tap(_ app: XCUIApplication, _ text: String) {
+        let b = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        XCTAssertTrue(b.waitForExistence(timeout: 10), "button \(text): \(app.debugDescription)")
+        b.tap()
+    }
+    private func picture(_ name: String) {
+        Thread.sleep(forTimeInterval: 1)
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/g1-\(name).png"))
+    }
+
+    func testFirstStartGotItAndSecondStart() {
+        let app = launch(["-explain", "YES", "-explainOffer", "YES"])
+        XCTAssertTrue(has(app, "The map screen"), "the first section: \(app.debugDescription)")
+        XCTAssertTrue(has(app, "Got it"), "the button is in sight")
+        picture("1-first-start")
+        tap(app, "Got it")
+        XCTAssertTrue(has(app, "Download"), "the first map is offered: \(app.debugDescription)")
+        XCTAssertFalse(app.staticTexts["The map screen"].exists, "the explanation is closed")
+        picture("2-got-it-then-the-map-offer")
+        app.terminate()
+        let again = launch([])
+        XCTAssertFalse(again.staticTexts["The map screen"].waitForExistence(timeout: 6), "a second start does not show it")
+        picture("3-second-start")
+    }
+
+    func testSettingsLineOpensItAndBackReturns() {
+        let app = launch(["-panel", "settings"])
+        let line = app.buttons.matching(NSPredicate(format: "label CONTAINS 'How OSTIE works'")).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 15), "the last line of Settings: \(app.debugDescription)")
+        for _ in 0..<6 where !line.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        picture("4-settings-last-line")
+        line.tap()
+        XCTAssertTrue(has(app, "The map screen"))
+        picture("5-opened-from-settings")
+        tap(app, "‹")
+        XCTAssertTrue(has(app, "Theme"), "back returns to Settings")
+    }
+
+    func testFrenchPortrait() {
+        let app = launch(["-explain", "YES"], language: "fr", portrait: true)
+        XCTAssertTrue(has(app, "L'écran de la carte") || has(app, "écran"), "French title: \(app.debugDescription)")
+        XCTAssertTrue(has(app, "Compris"))
+        picture("6-french-portrait")
+        for _ in 0..<12 { app.scrollViews.firstMatch.swipeUp() }
+        picture("7-french-portrait-end")
+        XCTAssertTrue(has(app, "Compris"), "the button stays in sight at the end")
+    }
+}

@@ -10,6 +10,7 @@ git apply tools/ios-tap-probe/hooks.patch            # counters in MapScreen, a 
 cp tools/ios-tap-probe/Probe.swift.txt ios/OSTIE/Probe.swift
 mkdir ios/OSTIEUITests && cp tools/ios-tap-probe/TapTests.swift.txt ios/OSTIEUITests/TapTests.swift
 cp tools/ios-tap-probe/DriftTests.swift.txt ios/OSTIEUITests/DriftTests.swift   # presses that drift, round buttons and the Map panel
+cp tools/ios-tap-probe/ExplainTests.swift.txt ios/OSTIEUITests/ExplainTests.swift   # G1: the screen that explains the app
 cp tools/ios-tap-probe/FollowTests.swift.txt ios/OSTIEUITests/FollowTests.swift   # F6b: following a mission (grant the location first: xcrun simctl privacy booted grant location org.ostie.app)
 cp tools/ios-tap-probe/CompassTests.swift.txt ios/OSTIEUITests/CompassTests.swift   # F7: short and long press on the compass
 cp tools/ios-tap-probe/MeasureTests.swift.txt ios/OSTIEUITests/MeasureTests.swift   # F8: frames of the measure panel and bar

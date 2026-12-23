@@ -171,7 +171,7 @@ struct MapScreen: View {
         .onReceive(Notebook.shared.$changes) { _ in follower.update(here.me, now: Date()) }
         // G1: closed after the first start, the screen leaves the first map to be offered, as Android does (D-23, D-114).
         .onChange(of: panel) { old, new in
-            if case .explain(false) = old, new != .explain(false), MapFolder.index().maps.isEmpty { panel = .maps(MapTab.download, []) }
+            if case .explain(false) = old, new != .explain(false), (MapFolder.index().maps.isEmpty || Launch.bool("explainOffer")) { panel = .maps(MapTab.download, []) }
         }
         .onChange(of: panel) {
             if panel != nil { skyOpen = false }
