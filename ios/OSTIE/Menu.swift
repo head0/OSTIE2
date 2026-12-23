@@ -104,6 +104,12 @@ struct PanelView: View {
                     .onChange(of: row) { list.scrollTo(row, anchor: .center) }
                     // The point's own symbol, when it is further down.
                     .onChange(of: pick) { list.scrollTo("symbol-\(pick)") }
+                    // Simulator pictures: `-explainEnd YES` shows the screen that explains the app scrolled to its end.
+                    .onAppear {
+                        if case .explain = panel, Launch.bool("explainEnd") {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { list.scrollTo("explain-end", anchor: .bottom) }
+                        }
+                    }
                     .scrollHint(p.muted)
             }
             // Out of the scrolled list, so that they are seen however long the list is, as on Android.

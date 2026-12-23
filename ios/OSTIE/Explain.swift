@@ -1,3 +1,4 @@
+import OstieCore
 import SwiftUI
 
 /// The screen that explains the app (G1, D-114): the core's sections in order, each a bold title and its lines.
@@ -8,13 +9,15 @@ extension PanelView {
                 .padding(EdgeInsets(top: 10, leading: Look.padding, bottom: 2, trailing: Look.padding))
             Text(Self.explainWords(section.bodyKey)).font(.system(size: Look.text))
                 .padding(.horizontal, Look.padding)
+                .id(section.key == Explain.shared.sections.last?.key ? "explain-end" : section.key)
         }
     }
 
     /// Android's words under Android's key, unless the iPhone has its own true sentence under `ios_` + the key.
     static func explainWords(_ key: String) -> String {
-        let own = NSLocalizedString("ios_" + key, value: "", comment: "")
-        return own.isEmpty ? tr(key) : own
+        let none = "\u{1}" // `value: ""` would give the key back
+        let own = NSLocalizedString("ios_" + key, value: none, comment: "")
+        return own == none ? tr(key) : own
     }
 
     /// Shown once, the first time OSTIE starts (a phone that updates sees it once too): the flag is set when it is shown.
