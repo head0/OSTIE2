@@ -10,3 +10,4 @@ The simulator already had a map, so the test passes `-explain YES` (shows the sc
 4. `04` a second start: the map, no explanation.
 5. `05`, `06` Settings: *How OSTIE works* is its last line; it opens the screen; back returns to Settings (checked by the test).
 6. `07`, `08` first start in French, portrait, at the top and scrolled to the end: *Compris* in sight.
+7. `09`, `10` the bare map screen, landscape and portrait: readout top left (the short form only in landscape), zoom in, zoom out and My position bottom left, compass top right.

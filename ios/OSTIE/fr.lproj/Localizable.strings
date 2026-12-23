@@ -195,7 +195,8 @@
 "ios_downloading_percent" = "Téléchargement %1$ld %%";
 "ios_explain_keys_body" = "Réglages › À propos, licences donne la version et l'origine des données de carte.";
 "ios_explain_keys_title" = "Licences";
-"ios_explain_menu_body" = "Menu ouvre six lignes : Missions, Mes points et traces, Envoyer ou coller, Mes cartes, Réglages et Toutes les actions.\nToutes les actions liste chaque action de l'app en trois groupes ; chacune se fait aussi avec des boutons.";
+"ios_explain_menu_body" = "Menu ouvre six lignes : Missions, Mes points et traces, Envoyer ou coller, Mes cartes, Réglages et Toutes les actions.\nToutes les actions liste chaque action de l'app en trois groupes .";
+"ios_explain_screen_body" = "La croix au centre est le réticule : tout se passe là où il est, on déplace la carte dessous.\nEn haut à gauche : sa position en grand, puis l'altitude et la distance qui t'en sépare ; en travers, la forme courte à dire à voix haute s'ajoute.\nEn bas à gauche : zoom avant, zoom arrière et Ma position. La boussole, en haut à droite, tourne la carte ; un appui long verrouille le nord en haut.\nLa grille, ce sont les lignes fines numérotées.";
 "ios_explain_settings_body" = "Thème : jour, nuit ou nuit rouge. Format de position, et angles en degrés ou en millièmes.\nGrille, oui ou non ; Position, soleil et lune choisit ce que montrent l'indication de position et les pastilles du soleil et de la lune ; Écran garde l'écran allumé tant qu'OSTIE est devant.\nCet écran s'y trouve aussi : Comment fonctionne OSTIE.";
 "ios_explain_wheel_body" = "Le bouton orange Actions l'ouvre, comme un appui long sur la carte : huit actions qui agissent là où est le réticule.\nPoint, Y aller, Mesurer, Ligne, Garder la carte, Zone, Trace, Copier position.\nToucher une action la fait ; toucher la carte autour ferme la roue.";
 "ios_from_me_no_bearing" = "De moi : %1$@";
